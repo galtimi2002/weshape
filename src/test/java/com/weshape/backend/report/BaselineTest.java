@@ -138,7 +138,8 @@ class BaselineTest {
         Line d = line(r, Energy.DISTRICT_HEAT);
         assertThat(d.costYear()).isEqualTo(2800);
         assertThat(d.kwhYear().typical()).isCloseTo(1.2 * 7 * 1163, within(1.0)); // 1 Gcal = 1,163 kWh
-        assertThat(r.flags()).contains(Baseline.DISTRICT_CO2_UNKNOWN);
+        assertThat(r.flags()).contains(Baseline.DISTRICT_CO2_ESTIMATE);
+        assertThat(d.co2Kg().typical()).isCloseTo(1.2 * 7 * 1163 * 0.240, within(1.0)); // 240 g/kWh, as gas
 
         a.put("districtWholeYear", true).put("districtNotOnBill", true);
         var all = Baseline.of(a, "RO", CLUJ);

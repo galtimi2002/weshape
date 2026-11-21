@@ -54,8 +54,11 @@ Yearly use (in its own unit and in kWh), yearly cost, price per kWh, and CO₂ a
 - **District heat**: the monthly payment and heat; **the app asks whether it is paid all year or only
   in the heating season**. The heating season: the months whose heating need is at least 20% of the
   coldest month's (Cluj: October–April) [Judgement, WeShape]; without the climate, 7 months. Heat not
-  on the bill: its energy is not known (flagged). No CO₂ factor for district heat yet (flagged; to be
-  researched).
+  on the bill: its energy is not known (flagged). **CO₂ of district heat: a general range until
+  there is a country table**: 240 g/kWh (as heat from natural gas), 50–420 (biomass to coal); per
+  fuel at 85% efficiency: gas 236–242, hard coal 393–407, biomass 5–8 g/kWh (VDA, Emission factors
+  2025, from IEA data, 2021). No free world table by country was found (the IEA's is paid). The
+  report says it is an estimate.
 - **Generator**: its fuel is not asked, so it is not counted (flagged).
 - **The expert's climate zones from the heating need a year** (heating degree days, base 15.5 °C):
   3,500 and above cold, 1,800–3,500 cool-temperate (Cluj about 2,540), 600–1,800 mild, below 600 no

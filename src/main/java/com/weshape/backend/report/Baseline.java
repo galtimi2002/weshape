@@ -38,7 +38,8 @@ import java.util.Set;
  * </ul>
  * Amounts in kWh are ranges where the conversion is uncertain (gas per m³, firewood, bottles); the cost
  * is what the bills say, so it is one figure. CO₂: electricity by country (Ember), fuels by kind
- * (IPCC), as in {@link Co2}; district heat has no factor yet ({@link #DISTRICT_CO2_UNKNOWN}).
+ * (IPCC), as in {@link Co2}; district heat a general range until there is a country table
+ * ({@link #DISTRICT_HEAT_G_PER_KWH}, {@link #DISTRICT_CO2_ESTIMATE}).
  */
 public final class Baseline {
 
@@ -50,8 +51,17 @@ public final class Baseline {
     public static final String HEATING_FROM_BUILDING = "HEATING_FROM_BUILDING";
     /** District heat is not on the bill: its energy is not known. */
     public static final String DISTRICT_HEAT_UNKNOWN = "DISTRICT_HEAT_UNKNOWN";
-    /** No CO₂ factor for district heat yet. */
-    public static final String DISTRICT_CO2_UNKNOWN = "DISTRICT_CO2_UNKNOWN";
+    /** District heat's CO₂ is a general estimate, not the country's own. */
+    public static final String DISTRICT_CO2_ESTIMATE = "DISTRICT_CO2_ESTIMATE";
+
+    /**
+     * g CO₂e per kWh of district heat, until there is a country table (decided with Timi,
+     * 2026-11-21): typical as heat from natural gas, low towards biomass, high towards coal. Per fuel,
+     * at 85% generation efficiency, 2021: natural gas 236–242, hard coal 393–407, biomass 5–8 g/kWh
+     * [VDA, Emission factors 2025, from IEA data]. Low end [Judgement, WeShape: mostly biomass with
+     * some gas].
+     */
+    public static final Range DISTRICT_HEAT_G_PER_KWH = new Range(50, 240, 420);
     /** A generator is used, but its fuel is not asked: it is not counted. */
     public static final String GENERATOR_NOT_COUNTED = "GENERATOR_NOT_COUNTED";
 
@@ -187,7 +197,6 @@ public final class Baseline {
     private Line district() {
         int months = bool("districtWholeYear", true) ? 12 : heatingMonths();
         double cost = num("districtPerMonth") * months;
-        flags.add(DISTRICT_CO2_UNKNOWN);
         if (bool("districtNotOnBill")) {
             flags.add(DISTRICT_HEAT_UNKNOWN);
             return new Line(Energy.DISTRICT_HEAT, 0, "", null, cost, null, null);
@@ -195,8 +204,9 @@ public final class Baseline {
         DistrictHeat.Unit unit = DistrictHeat.Unit.valueOf(text("districtUnit", "kwh").toUpperCase(Locale.ROOT));
         double amount = num("districtHeatAmount") * months;
         double kwh = DistrictHeat.kwh(amount, unit);
+        flags.add(DISTRICT_CO2_ESTIMATE);
         return new Line(Energy.DISTRICT_HEAT, amount, unit.name().toLowerCase(Locale.ROOT), Range.exactly(kwh), cost,
-                kwh > 0 ? cost / kwh : null, null);
+                kwh > 0 ? cost / kwh : null, Co2.kg(Range.exactly(kwh), DISTRICT_HEAT_G_PER_KWH));
     }
 
     private Line firewood() {
