@@ -1,0 +1,124 @@
+package com.weshape.backend.report;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.time.LocalDate;
+import java.util.Base64;
+import java.util.List;
+
+import static com.weshape.backend.report.ReportFormat.esc;
+
+/**
+ * The frame of every report page, as agreed with Timi from the prototype (pages 9–13): the logo, the
+ * address and coordinates at the top; "Made", "Valid until" and the page number at the bottom; the
+ * WeShape Energy watermark across the page. XHTML and CSS 2.1 for openhtmltopdf ({@link ReportPdf}):
+ * tables instead of flex or grid, the header and footer as running elements.
+ */
+public final class ReportHtml {
+
+    static final String NAVY = "#1E3A6E";
+    static final String GREEN = "#2E8B57";
+    static final String MUTED = "#5B6577";
+    static final String LINE = "#E3E7EE";
+    /** The watermark: the green at about 6% on white, drawn under the text. */
+    static final String WATERMARK = "#F1F8F4";
+
+    private static final String LOGO = "data:image/png;base64," + Base64.getEncoder().encodeToString(resource("report/logo.png"));
+
+    /** What the header and footer say. */
+    public record Frame(String reportNumber, String address, double latitude, double longitude,
+                        LocalDate madeOn, LocalDate validUntil) {
+    }
+
+    private ReportHtml() {
+    }
+
+    /** A whole report: each page's content starts on a new page. */
+    public static String document(Frame frame, ReportFormat f, List<String> pages) {
+        StringBuilder b = new StringBuilder(32_000);
+        b.append("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"UTF-8\"/>")
+                .append("<title>WeShape Energy report ").append(esc(frame.reportNumber())).append("</title>")
+                .append("<meta name=\"author\" content=\"WeShape Energy\"/>")
+                .append("<meta name=\"subject\" content=\"").append(esc(frame.address())).append("\"/>")
+                .append("<style>").append(CSS).append("</style></head><body>");
+        b.append(header(frame, f)).append(footer(frame, f));
+        b.append("<div class=\"wm\">WeShape Energy</div>");
+        for (int i = 0; i < pages.size(); i++) {
+            b.append(i == 0 ? "<div class=\"page first\">" : "<div class=\"page\">").append(pages.get(i)).append("</div>");
+        }
+        return b.append("</body></html>").toString();
+    }
+
+    private static String header(Frame frame, ReportFormat f) {
+        return "<div class=\"header\"><table class=\"frame\"><tr>"
+                + "<td class=\"logo\"><img src=\"" + LOGO + "\" alt=\"WeShape Energy\"/></td>"
+                + "<td class=\"who\"><b>Energy report · " + esc(frame.reportNumber()) + "</b><br/>"
+                + esc(frame.address()) + "<br/>"
+                + "<span class=\"mono\">" + esc(f.coordinates(frame.latitude(), frame.longitude())) + "</span></td>"
+                + "</tr></table></div>";
+    }
+
+    private static String footer(Frame frame, ReportFormat f) {
+        return "<div class=\"footer\"><table class=\"frame\"><tr>"
+                + "<td>Made: " + esc(f.date(frame.madeOn())) + "</td>"
+                + "<td class=\"c\">Valid until: " + esc(f.date(frame.validUntil())) + "</td>"
+                + "<td class=\"r\">Page <span class=\"pg\"></span> of <span class=\"pgs\"></span></td>"
+                + "</tr></table></div>";
+    }
+
+    static final String CSS = """
+            @page {
+              size: A4;
+              margin: 34mm 15mm 20mm 15mm;
+              @top-center { content: element(header); vertical-align: bottom; }
+              @bottom-center { content: element(footer); vertical-align: top; }
+            }
+            body { font-family: 'Inter'; color: #1F2A3D; font-size: 9.6px; line-height: 1.42; margin: 0; }
+            .header { position: running(header); padding-bottom: 2.5mm; border-bottom: 1px solid LINE; }
+            .footer { position: running(footer); padding-top: 2.5mm; border-top: 1px solid LINE; color: MUTED; font-size: 9.5px; }
+            .pg::after { content: counter(page); }
+            .pgs::after { content: counter(pages); }
+            table.frame { width: 100%; border-collapse: collapse; }
+            table.frame td { padding: 0; border: 0; vertical-align: middle; }
+            .logo img { height: 13mm; }
+            .who { text-align: right; font-size: 10.5px; color: MUTED; line-height: 1.35; }
+            .who b { color: #3E4A60; }
+            .mono { font-family: 'DejaVu Sans Mono'; font-size: 9.5px; }
+            .wm { position: fixed; z-index: -1; left: -25mm; top: 105mm; width: 230mm; text-align: center;
+                  font-weight: 800; font-size: 118px; color: WATERMARK; letter-spacing: 2px;
+                  transform: rotate(-55deg); transform-origin: 50% 50%; }
+            .page { page-break-before: always; }
+            .page.first { page-break-before: auto; }
+            h1 { font-size: 22px; font-weight: 700; color: NAVY; margin: 0 0 1mm 0; }
+            h2 { font-size: 12.5px; font-weight: 700; color: NAVY; margin: 5mm 0 1.5mm 0; page-break-after: avoid; }
+            p { margin: 0 0 6px 0; }
+            b { font-weight: 700; }
+            .sub { color: MUTED; font-size: 10.5px; margin-bottom: 3mm; }
+            .small { color: MUTED; font-size: 8.8px; margin: 3px 0 0 0; }
+            .notes { margin-top: 2mm; }
+            table.facts { width: 100%; border-collapse: collapse; }
+            table.facts td.fact { width: 50%; vertical-align: top; border-bottom: 1px solid LINE;
+                                  padding: 5px 9px 6px 0; font-size: 10.2px; }
+            .fl { display: block; font-size: 8.3px; letter-spacing: 0.6px; color: MUTED; font-weight: 600; }
+            table.data { width: 100%; border-collapse: collapse; }
+            table.data th { text-align: left; font-size: 8.4px; font-weight: 600; color: MUTED; padding: 4px 6px;
+                            border-bottom: 1.5px solid #CBD3DF; }
+            table.data td { padding: 4px 6px; border-bottom: 1px solid LINE; vertical-align: top; }
+            table.data tr { page-break-inside: avoid; }
+            .r { text-align: right; white-space: nowrap; }
+            .c { text-align: center; }
+            tr.total td { background-color: #EEF7F1; border-top: 1.5px solid #CBD3DF; font-weight: 700; }
+            """
+            .replace("NAVY", NAVY).replace("GREEN", GREEN).replace("MUTED", MUTED)
+            .replace("WATERMARK", WATERMARK).replace("LINE", LINE);
+
+    static byte[] resource(String path) {
+        try (InputStream in = ReportHtml.class.getClassLoader().getResourceAsStream(path)) {
+            if (in == null) throw new IllegalStateException("Missing " + path);
+            return in.readAllBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

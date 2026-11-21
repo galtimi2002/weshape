@@ -85,6 +85,19 @@
             <artifactId>duckdb_jdbc</artifactId>
             <version>2.0.0.1</version>
         </dependency>
+        <!-- The report as PDF: XHTML + CSS to PDF, pure Java on PDFBox 2 (see report/ReportPdf). -->
+        <dependency>
+            <groupId>com.openhtmltopdf</groupId>
+            <artifactId>openhtmltopdf-pdfbox</artifactId>
+            <version>1.0.10</version>
+            <exclusions>
+                <!-- Spring brings its own (spring-jcl). -->
+                <exclusion>
+                    <groupId>commons-logging</groupId>
+                    <artifactId>commons-logging</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

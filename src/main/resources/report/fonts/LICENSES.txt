@@ -1,0 +1,11 @@
+Fonts used in the PDF report (report/ReportPdf.java)
+
+Inter-Regular.ttf, Inter-SemiBold.ttf, Inter-Bold.ttf, Inter-ExtraBold.ttf
+  Inter, by Rasmus Andersson and the Inter Project Authors (https://rsms.me/inter/).
+  SIL Open Font License, Version 1.1: Inter-OFL.txt.
+  Converted from the OpenType (CFF) release to TrueType outlines with fontTools, unchanged otherwise,
+  because PDFBox 2 embeds TrueType outlines only. The OFL allows this; the fonts are not sold on their own.
+
+DejaVuSansMono.ttf
+  DejaVu Fonts (https://dejavu-fonts.github.io/), derived from Bitstream Vera.
+  Bitstream Vera Fonts licence and the Arev Fonts licence: free to use, copy and embed.
