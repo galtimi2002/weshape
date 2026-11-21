@@ -34,8 +34,24 @@ public final class CropResidue {
         }
     }
 
-    /** The unit the person chose for the area. */
-    public enum AreaUnit { HECTARE, ACRE }
+    /**
+     * The unit the person chose for the area, with its hectares: also the local ones the app offers
+     * by country (ar in Romania, сотка in Russia and Ukraine, kataszteri hold in Hungary, 亩 in China).
+     */
+    public enum AreaUnit {
+        HECTARE(1),
+        ACRE(0.40468564224),
+        ARE(0.01),
+        SOTKA(0.01),
+        HOLD(0.5754642),
+        MU(1.0 / 15);
+
+        public final double hectares;
+
+        AreaUnit(double hectares) {
+            this.hectares = hectares;
+        }
+    }
 
     static final Range FIELD = new Range(0.3, 0.4, 0.5);
     static final Range PRUNINGS = new Range(0.6, 0.75, 0.9);
@@ -50,7 +66,7 @@ public final class CropResidue {
 
     public static double hectares(double area, AreaUnit unit) {
         if (!(area >= 0)) throw new IllegalArgumentException("The area cannot be negative");
-        return unit == AreaUnit.HECTARE ? area : area * HA_PER_ACRE;
+        return area * unit.hectares;
     }
 
     /** Residue that can be taken away each year, tonnes of dry matter. */

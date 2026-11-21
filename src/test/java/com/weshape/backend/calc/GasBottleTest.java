@@ -2,6 +2,7 @@ package com.weshape.backend.calc;
 
 import static com.weshape.backend.calc.GasBottle.Unit.GALLON;
 import static com.weshape.backend.calc.GasBottle.Unit.KG;
+import static com.weshape.backend.calc.GasBottle.Unit.LB;
 import static com.weshape.backend.calc.GasBottle.Unit.LITRE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -45,6 +46,16 @@ class GasBottleTest {
     }
 
     @Test
+    @DisplayName("pounds are pounds of gas, as US tanks are labelled: a 20 lb tank is 9.07 kg")
+    void pounds() {
+        Range kg = GasBottle.kgPerBottle(20, LB);
+        assertThat(kg.low()).isCloseTo(9.0718474, within(E));
+        assertThat(kg.high()).isCloseTo(9.0718474, within(E));
+        // About what the lightest propane in a 4.7 gal fill weighs.
+        assertThat(GasBottle.kgPerBottle(4.7, GALLON).low()).isCloseTo(kg.typical(), within(0.01));
+    }
+
+    @Test
     @DisplayName("energy: 12.7–12.9 kWh a kg; an 11 kg bottle about 141 kWh")
     void energy() {
         Range kwh = GasBottle.kwhPerBottle(11, KG);
@@ -70,5 +81,15 @@ class GasBottleTest {
         assertThatThrownBy(() -> GasBottle.kgPerBottle(-1, KG)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> GasBottle.kgPerBottle(Double.NaN, LITRE)).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> GasBottle.kwhPerYear(-2, 11, KG)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("litres of liquid put in: no fill share, so more gas than the same litres of bottle size")
+    void liquidLitres() {
+        Range liquid = GasBottle.kgPerBottle(21, GasBottle.Unit.LITRE_LIQUID);
+        assertThat(liquid.typical()).isCloseTo(21 * 0.54, within(E));
+        // 21 L of liquid is about what a 26 L bottle holds.
+        assertThat(GasBottle.kgPerBottle(26, GasBottle.Unit.LITRE).typical()).isCloseTo(liquid.typical(), within(0.2));
+        assertThat(liquid.typical()).isGreaterThan(GasBottle.kgPerBottle(21, GasBottle.Unit.LITRE).typical());
     }
 }

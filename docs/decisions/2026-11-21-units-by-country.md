@@ -1,0 +1,55 @@
+# Units that differ by country (decided with Timi, 2026-11-21)
+
+## Decided and built
+
+- **Metric or US units**: chosen at registration (and when completing the profile), starting on the
+  country's usual ones (US and its territories, Liberia, Palau, Micronesia, the Marshall Islands: US);
+  changed later in the account window. Saved on the profile (`users.unit_system`, null = follow the
+  country). Everything stays metric inside the app and on the server; only what is shown and typed
+  is converted.
+- **Decimal mark**: a dot or a comma is a decimal mark in every language, so "1.200" is 1.2. When a
+  number looks like a thousands separator was meant (1–3 digits, a dot or comma, exactly 3 digits), a
+  note under the field asks: "Did you mean 1,2? If you meant 1200, type 1200.", with a button for 1200.
+- **Defaults follow the person's units first, then the country; every unit can always be picked**
+  (someone in Romania can enter gallons).
+- **Gas bottles**: kg by default; L in Romania and Moldova (26 L bottles); lb in US units. With litres
+  the app asks whether they are the bottle's size (filled to about 80%) or the liquid gas put in
+  (where bottles are refilled by the litre), and says why it asks. Backend `GasBottle.Unit`:
+  LITRE, LITRE_LIQUID, KG, GALLON, LB.
+- **Firewood**: stacked m³ (erdei m³, metru ster, Raummeter, stère), loose m³ (Schüttraummeter),
+  solid m³ (Festmeter), 100 kg (mázsa, quintal), tonnes, cords. 1 solid ≈ 1.4 stacked ≈ 2 loose; a
+  cord is 128 ft³ stacked; weights at 2.3–4.2 kWh/kg (fresh to seasoned). The price is asked per
+  the unit picked. Backend `Firewood.Unit`.
+- **Piped gas**: m³, kWh, MJ (Hungarian bills), therm, CCF. m³ are turned into kWh with a per-country
+  calorific value table (`GasBill.KWH_PER_M3`), each value with its source; Belgium, Slovakia, Ireland,
+  Spain, Ukraine, Serbia and Russia are still estimates. The table, the firewood and area conversions
+  are in the English summary: [2026-11-21-units-summary-en.md](2026-11-21-units-summary-en.md).
+- **Local area units**, offered by country beside m² (sq ft): négyszögöl and kataszteri hold (HU),
+  ar (RO, MD), сотка (RU, UA, BY, KZ), 亩 (CN), 평 (KR), 坪 (JP); hectares and acres for land and
+  fields. Fields of crops start on acres in US units, 亩 in China, hectares elsewhere. Backend
+  `CropResidue.AreaUnit`.
+
+- **Pellets** (Timi, 14:11): bags (15 kg; 40 lb in US units; the bag's weight can be typed), kg,
+  tonnes, and in US units the US ton (907 kg). Backend `Pellets`, about 5 kWh/kg. (It was tonnes only
+  before because the backend calculation used tonnes, not because people buy them that way.)
+
+## Agreed next (Timi, 13:53)
+
+- Dot or comma typed is the decimal mark, shown the language's way (comma in Hungarian, dot in
+  English); the "did you mean 1200?" note only where a thousands separator was likely meant (amounts
+  that are normally large, like kWh or m³ a month).
+- Units follow only the person's choice, not the country (the Romanian litre default goes); the report
+  is exported in the units it was filled in.
+- Switching units with a report under way: a red warning that the report must start again; only if
+  accepted.
+
+## Still to discuss (not built)
+
+- **Bills for two months** (Italy, Portugal, parts of the US) and **advance payments** that are only
+  estimates (Hungarian átalány, German Abschlag): ask whether a figure is measured use or an advance,
+  allow a yearly figure.
+- **Other calendars**: Iranian (Solar Hijri), Ethiopian (13 months) and Nepali (Bikram Sambat) bills do
+  not use the Gregorian months the app asks about.
+- **District heating** is billed in Gcal (RO), GJ (HU), MWh or by m²: today only the amount paid is asked.
+- **Roof load safety**: ask building type, age, material and renovation of everyone assessing a place,
+  or only of those who pick heating? (open since before this.)

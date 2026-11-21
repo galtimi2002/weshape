@@ -2,9 +2,13 @@ package com.weshape.backend.dto;
 
 import com.weshape.backend.model.ThemeMode;
 
-/** Either field may be left out; only what is sent changes. */
+/**
+ * Any field may be left out; only what is sent changes.
+ * unitSystem: METRIC or US, or AUTO to go back to the usual units in the person's country.
+ */
 public record UpdatePreferencesRequest(
         String preferredLanguage,
-        ThemeMode themeMode
+        ThemeMode themeMode,
+        String unitSystem
 ) {
 }

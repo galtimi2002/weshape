@@ -1,0 +1,88 @@
+# WeShape Energy – units that differ by country (summary, 21 Nov 2026)
+
+We went through every place where the app asks for a measured amount and settled how each is shown,
+typed and calculated. Everything is stored and calculated in metric on the server; only what people
+see and type is converted.
+
+## Decided and built
+
+**Metric or US units.** Chosen at registration (pre-set from the country: US units for the US and its
+territories, Liberia, Palau, Micronesia, the Marshall Islands; metric elsewhere) and changeable later in
+the account window. Saved on the profile.
+
+**Local area units.** Next to m² (sq ft), each country is offered its own units: négyszögöl and
+kataszteri hold (Hungary), ar (Romania, Moldova), sotka (Russia, Ukraine, Belarus, Kazakhstan),
+mu (China), pyeong (Korea), tsubo (Japan); hectares and acres for land and fields.
+
+| Unit | m² | | Unit | m² |
+|---|---|---|---|---|
+| négyszögöl | 3.5966 | | ar / sotka | 100 |
+| kataszteri hold | 5,754.64 (1,600 négyszögöl) | | mu | 666.67 |
+| pyeong / tsubo | 3.3058 | | hectare | 10,000 |
+| sq ft | 0.0929 | | acre | 4,046.86 |
+
+**Gas bottles.** kg, litres, US gallons or lb. With litres the app asks whether they are the bottle's
+size or the liquid gas put in, and explains why: a bottle is filled to only about 80%, so a 26 L
+bottle holds about 21 L of liquid (about 11 kg), while where bottles are refilled by the litre people
+pay for the liquid put in. Liquid gas weighs 0.51–0.58 kg/L (propane to butane), 12.7–12.9 kWh/kg.
+
+**Firewood.** People measure it in very different ways, so the unit is picked; the backend works in
+stacked m³ (one cubic metre of stacked split logs: Raummeter, metru ster, erdei m³, stère).
+
+| Unit | Stacked m³ | Note |
+|---|---|---|
+| stacked m³ (Raummeter, metru ster, erdei m³, stère) | 1 | the reference |
+| solid m³ (Festmeter, tömör m³) | 1.4 | the wood itself, no gaps |
+| loose m³ (Schüttraummeter, ömlesztett m³) | 0.7 | split logs tipped in, not stacked |
+| cord (US) | 3.62 | 4 × 4 × 8 ft = 128 ft³ stacked |
+| 100 kg (mázsa, quintal) / tonne | by weight | 2.3–4.2 kWh/kg, fresh to seasoned |
+
+Energy per stacked m³ depends on the species (Bavarian State Institute of Forestry): hardwood
+1,591–1,907 kWh, softwood 1,199–1,533 kWh. The price is asked per the unit picked.
+
+**Pellets.** Bought mostly in bags, so the unit is picked: bags (15 kg in Europe, 40 lb = 18.14 kg in
+the US; the bag's weight can be changed), kg, tonnes, and with US units the US ton (2,000 lb = 907 kg,
+i.e. 50 bags of 40 lb). Energy about 5 kWh per kg (5,000 kWh a tonne).
+
+**Piped gas.** The bill's unit is picked: m³, kWh, MJ (Hungarian bills), therm or CCF (US).
+kWh = MJ ÷ 3.6; 1 therm = 29.3071 kWh; 1 CCF = 2.832 m³. Cubic metres are turned into kWh with the
+gas's energy in each country (gross calorific value per m³ as read on the meter):
+
+| Country | kWh/m³ (low–typical–high) | Source |
+|---|---|---|
+| Hungary | 9.44 – 9.8 – 10.2 | MVM Next (63,645 MJ ≈ 1,729 m³); 34 MJ/m³ EU H-gas minimum |
+| Romania | 10.5 – 11.0 – 11.5 | PCS on bills, set by Transgaz (alba24.ro citing ANRE) |
+| Germany | 8.0 – 10.6 – 12.4 | Bundesnetzagentur: L-gas 8.4–11.2, H-gas 10–13.1 kWh/m³ × Zustandszahl ≈ 0.95 |
+| Austria | 10.5 – 10.8 – 11.1 | Salzburg Netz 2024: 11.30–11.52 kWh/Nm³ × ≈ 0.95 |
+| Netherlands | 9.5 – 9.75 – 10.0 | CBS: 31.65 MJ/m³ net → ≈ 35.1 gross |
+| France | 9.0 – 10.75 – 12.5 | Energie-Info: 9–12.5 kWh/m³ |
+| Italy | 10.4 – 10.7 – 11.0 | ARERA: P = 0.038576 GJ/Smc |
+| Poland | 9.44 – 10.97 – 11.2 | Tauron/PSG tariff: standard 39.5 MJ/m³, floor 38.0 |
+| Czechia | 10.3 – 10.55 – 10.8 | ČEZ: 1 m³ ≈ 10.55 kWh |
+| United Kingdom | 10.79 – 11.22 – 11.65 | GOV.UK: 38–41 MJ/m³ × 1.02264 ÷ 3.6 |
+| Türkiye | 10.4 – 10.64 – 10.9 | EPDK: 9,155 kcal/m³ = 10.64 kWh/m³ |
+| United States | 10.6 – 10.73 – 10.9 | EIA: 1,037 Btu/ft³ (2024) |
+| Belgium, Slovakia, Ireland, Spain, Ukraine, Serbia, Russia | estimates | no official figure found yet; to be checked |
+| others | 10.0 – 10.6 – 11.4 | European H-gas, estimate |
+
+The figure printed on a person's own bill is always more exact than these averages.
+
+## Agreed, being built next
+
+- **Decimal mark.** A dot or comma typed is always the decimal mark; the field shows it as the
+  language writes it (comma in Hungarian, Romanian, German …; dot in English). Whole numbers are typed
+  without dot or comma. Only where a thousands separator was likely meant (e.g. "1,200" kWh in a
+  month), a note asks: "Did you mean 1.2? If you meant 1200, type 1200."
+- **Units follow the user's choice only**, not the country: whoever picks US units gets gallons and
+  cords in Romania too. The report is exported in the units it was filled in.
+- **Switching units during a report**: a red warning first ("This report was started in metric units;
+  switching clears your answers and starts it again"); only if accepted does it switch and restart.
+
+## Still to discuss (not built)
+
+- Bills covering two months (Italy, Portugal, parts of the US) and advance payments that are only
+  estimates (Hungarian átalány, German Abschlag).
+- Non-Gregorian calendars on bills: Iran (Solar Hijri), Ethiopia (13 months), Nepal (Bikram Sambat).
+- District heating billed in Gcal (Romania), GJ (Hungary), MWh or by m².
+- Roof-load safety: ask building type, age, material and renovation of everyone, or only of those
+  who pick heating?

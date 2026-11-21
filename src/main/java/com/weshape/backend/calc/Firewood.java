@@ -29,7 +29,51 @@ public final class Firewood {
         }
     }
 
+    /**
+     * How the person measured the wood (the app's unit choice). Volumes are turned into stacked m³:
+     * 1 solid m³ (Festmeter) ≈ 1.4 stacked m³ (Raummeter, ster) ≈ 2 loose m³ (Schüttraummeter), the usual
+     * conversion for split logs [Reference, firewood measures]; a US cord is 128 cubic feet stacked.
+     * Weights use {@link #KWH_PER_KG}.
+     */
+    public enum Unit {
+        STACKED(1),
+        LOOSE(0.7),
+        SOLID(1.4),
+        /** 100 kg: mázsa, quintal, Doppelzentner. */
+        QUINTAL(0),
+        TONNE(0),
+        CORD(128 * 0.028316846592);
+
+        /** Stacked m³ in one unit; 0 for weights. */
+        public final double stackedM3;
+
+        Unit(double stackedM3) {
+            this.stackedM3 = stackedM3;
+        }
+
+        public boolean isWeight() {
+            return this == QUINTAL || this == TONNE;
+        }
+
+        public double kg() {
+            return this == QUINTAL ? 100 : this == TONNE ? 1000 : 0;
+        }
+    }
+
+    /**
+     * kWh in a kg of firewood: fresh (about 50% water) to seasoned (15–20%), lower heating value
+     * [Reference, firewood measures]. Per kg the species hardly matters; the water does.
+     */
+    public static final Range KWH_PER_KG = new Range(2.3, 3.8, 4.2);
+
     private Firewood() {
+    }
+
+    /** Energy in an amount of wood in the unit the person chose, kWh. */
+    public static Range energyKwh(double amount, Unit unit, Kind kind) {
+        if (!(amount >= 0)) throw new IllegalArgumentException("Wood cannot be negative");
+        if (unit.isWeight()) return KWH_PER_KG.times(amount * unit.kg());
+        return energyKwh(amount * unit.stackedM3, kind);
     }
 
     /** Energy in the wood burnt in a season, kWh. */

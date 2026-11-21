@@ -2,6 +2,7 @@ package com.weshape.backend.dto;
 
 import com.weshape.backend.model.AuthProvider;
 import com.weshape.backend.model.ThemeMode;
+import com.weshape.backend.model.UnitSystem;
 import com.weshape.backend.model.User;
 
 import java.time.Instant;
@@ -16,6 +17,8 @@ public record UserDto(
         String country,
         String preferredLanguage,
         ThemeMode themeMode,
+        /** Null: the usual units in [country]. */
+        UnitSystem unitSystem,
         AuthProvider authProvider,
         /** False until first name, last name and country are set; the app routes on this. */
         boolean profileComplete,
@@ -31,6 +34,7 @@ public record UserDto(
                 user.getCountry(),
                 user.getPreferredLanguage(),
                 user.getThemeMode(),
+                user.getUnitSystem(),
                 user.getAuthProvider(),
                 user.isProfileComplete(),
                 user.getCreatedAt()

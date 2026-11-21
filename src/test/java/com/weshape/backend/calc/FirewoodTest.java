@@ -57,4 +57,56 @@ class FirewoodTest {
         assertThat(m3.typical()).isCloseTo(4.25, within(0.01));
         assertThatThrownBy(() -> Firewood.energyKwh(-1, Firewood.Kind.MIXED)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("units: 1 solid m³ is 1.4 stacked, 1 loose m³ is 0.7, a cord is 3.62 stacked m³")
+    void units() {
+        Range stacked = Firewood.energyKwh(1, Firewood.Kind.HARDWOOD);
+        assertThat(Firewood.energyKwh(1, Firewood.Unit.STACKED, Firewood.Kind.HARDWOOD)).isEqualTo(stacked);
+        assertThat(Firewood.energyKwh(1, Firewood.Unit.SOLID, Firewood.Kind.HARDWOOD).typical())
+                .isCloseTo(1.4 * stacked.typical(), within(1e-6));
+        assertThat(Firewood.energyKwh(1, Firewood.Unit.LOOSE, Firewood.Kind.HARDWOOD).typical())
+                .isCloseTo(0.7 * stacked.typical(), within(1e-6));
+        assertThat(Firewood.Unit.CORD.stackedM3).isCloseTo(3.6246, within(1e-4));
+    }
+
+    @Test
+    @DisplayName("weights: a mázsa is 100 kg and a tonne 1,000 kg, whatever the species")
+    void weights() {
+        Range quintal = Firewood.energyKwh(10, Firewood.Unit.QUINTAL, Firewood.Kind.HARDWOOD);
+        Range tonne = Firewood.energyKwh(1, Firewood.Unit.TONNE, Firewood.Kind.SOFTWOOD);
+        assertThat(quintal).isEqualTo(tonne);
+        assertThat(tonne.typical()).isCloseTo(1000 * Firewood.KWH_PER_KG.typical(), within(1e-6));
+        // A tonne of seasoned wood is roughly 2 stacked m³ of hardwood.
+        assertThat(tonne.typical()).isBetween(3000.0, 4500.0);
+    }
+
+    @Test
+    @DisplayName("every unit against stacked m³ (Raummeter, metru ster, erdei m³, stère): the backend counts in stacked m³")
+    void everyUnitAgainstStacked() {
+        // Volumes: how many stacked m³ one unit is.
+        assertThat(Firewood.Unit.STACKED.stackedM3).isEqualTo(1.0);   // 1 Raummeter = 1 metru ster = 1 erdei m³ = 1 stère
+        assertThat(Firewood.Unit.SOLID.stackedM3).isEqualTo(1.4);     // 1 Festmeter (tömör m³) ≈ 1.4 stacked
+        assertThat(Firewood.Unit.LOOSE.stackedM3).isEqualTo(0.7);     // 1 Schüttraummeter (ömlesztett m³) ≈ 0.7 stacked
+        assertThat(Firewood.Unit.CORD.stackedM3).isCloseTo(3.6246, within(1e-4)); // 4 × 4 × 8 ft
+        // So the same pile, measured three ways, gives the same energy.
+        Range asSolid = Firewood.energyKwh(1, Firewood.Unit.SOLID, Firewood.Kind.MIXED);
+        Range asStacked = Firewood.energyKwh(1.4, Firewood.Unit.STACKED, Firewood.Kind.MIXED);
+        Range asLoose = Firewood.energyKwh(2, Firewood.Unit.LOOSE, Firewood.Kind.MIXED);
+        assertThat(asSolid.typical()).isCloseTo(asStacked.typical(), within(1e-6));
+        assertThat(asLoose.typical()).isCloseTo(asStacked.typical(), within(1e-6));
+        // Weights are not volumes: 100 kg and 1,000 kg.
+        assertThat(Firewood.Unit.QUINTAL.isWeight()).isTrue();
+        assertThat(Firewood.Unit.QUINTAL.kg()).isEqualTo(100);
+        assertThat(Firewood.Unit.TONNE.kg()).isEqualTo(1000);
+        assertThat(Firewood.Unit.STACKED.isWeight()).isFalse();
+    }
+
+    @Test
+    @DisplayName("negative amounts are refused in every unit")
+    void negativeInAnyUnit() {
+        for (Firewood.Unit u : Firewood.Unit.values()) {
+            assertThatThrownBy(() -> Firewood.energyKwh(-1, u, Firewood.Kind.MIXED)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
 }

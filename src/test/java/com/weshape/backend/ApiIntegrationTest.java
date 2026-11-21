@@ -134,6 +134,55 @@ class ApiIntegrationTest {
     }
 
     @Test
+    @DisplayName("units picked on the registration form are saved with the profile")
+    void unitSystemAtRegistration() throws Exception {
+        mockMvc.perform(put("/api/v1/users/me").header("Authorization", ADA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"firstName":"Ada","lastName":"Lovelace","country":"US","unitSystem":"US"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unitSystem").value("US"));
+
+        mockMvc.perform(get("/api/v1/users/me").header("Authorization", ADA))
+                .andExpect(jsonPath("$.unitSystem").value("US"));
+    }
+
+    @Test
+    @DisplayName("units: none picked at first, METRIC or US kept, AUTO clears, nonsense refused")
+    void unitSystemPreference() throws Exception {
+        mockMvc.perform(get("/api/v1/users/me").header("Authorization", ADA))
+                .andExpect(jsonPath("$.unitSystem").doesNotExist());
+
+        mockMvc.perform(put("/api/v1/users/me/preferences").header("Authorization", ADA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"unitSystem":"US"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unitSystem").value("US"));
+
+        // Changing the theme leaves the units alone.
+        mockMvc.perform(put("/api/v1/users/me/preferences").header("Authorization", ADA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"themeMode":"DARK"}"""))
+                .andExpect(jsonPath("$.unitSystem").value("US"));
+
+        mockMvc.perform(put("/api/v1/users/me/preferences").header("Authorization", ADA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"unitSystem":"auto"}"""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unitSystem").doesNotExist());
+
+        mockMvc.perform(put("/api/v1/users/me/preferences").header("Authorization", ADA)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"unitSystem":"furlongs"}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.unitSystem").exists());
+    }
+
+    @Test
     @DisplayName("unknown languages and countries are refused with a field error")
     void validation() throws Exception {
         mockMvc.perform(put("/api/v1/users/me/preferences").header("Authorization", ADA)

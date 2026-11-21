@@ -6,6 +6,7 @@ import com.weshape.backend.exception.NotFoundException;
 import com.weshape.backend.exception.ValidationException;
 import com.weshape.backend.i18n.SupportedLanguages;
 import com.weshape.backend.model.AuthProvider;
+import com.weshape.backend.model.UnitSystem;
 import com.weshape.backend.model.User;
 import com.weshape.backend.repository.UserRepository;
 import com.weshape.backend.security.VerifiedToken;
@@ -139,10 +140,13 @@ public class UserService {
         if (request.themeMode() != null) {
             user.setThemeMode(request.themeMode());
         }
+        if (request.unitSystem() != null) {
+            user.setUnitSystem(requireUnitSystem(request.unitSystem()));
+        }
         return userRepository.save(user);
     }
 
-    /** Language and theme, saved whenever the person flips them in the app. */
+    /** Language, theme and units, saved whenever the person flips them in the app. */
     @Transactional
     public User updatePreferences(UUID id, UpdatePreferencesRequest request) {
         User user = requireById(id);
@@ -152,7 +156,21 @@ public class UserService {
         if (request.themeMode() != null) {
             user.setThemeMode(request.themeMode());
         }
+        if (request.unitSystem() != null) {
+            user.setUnitSystem(requireUnitSystem(request.unitSystem()));
+        }
         return userRepository.save(user);
+    }
+
+    /** METRIC or US; AUTO clears the choice (null: the country's usual units). */
+    private static UnitSystem requireUnitSystem(String value) {
+        String normalized = value.trim().toUpperCase(Locale.ROOT);
+        if (normalized.equals("AUTO")) return null;
+        try {
+            return UnitSystem.valueOf(normalized);
+        } catch (IllegalArgumentException e) {
+            throw new ValidationException("unitSystem", "Unknown unit system: %s. Use METRIC, US or AUTO.".formatted(value));
+        }
     }
 
     private static String requireLanguage(String code) {

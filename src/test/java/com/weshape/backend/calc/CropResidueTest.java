@@ -66,4 +66,14 @@ class CropResidueTest {
         assertThat(CropResidue.tonnes(MAIZE, 0, HECTARE)).isEqualTo(Range.exactly(0));
         assertThatThrownBy(() -> CropResidue.hectares(-1, HECTARE)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    @DisplayName("local area units: an ar and a сотка are 100 m², a hold 0.575 ha, 15 mu a hectare")
+    void localAreaUnits() {
+        assertThat(CropResidue.hectares(100, CropResidue.AreaUnit.ARE)).isCloseTo(1, within(1e-9));
+        assertThat(CropResidue.hectares(100, CropResidue.AreaUnit.SOTKA)).isCloseTo(1, within(1e-9));
+        assertThat(CropResidue.hectares(1, CropResidue.AreaUnit.HOLD)).isCloseTo(0.5754642, within(1e-9));
+        assertThat(CropResidue.hectares(15, CropResidue.AreaUnit.MU)).isCloseTo(1, within(1e-9));
+        assertThat(CropResidue.hectares(1, CropResidue.AreaUnit.ACRE)).isCloseTo(CropResidue.HA_PER_ACRE, within(1e-12));
+    }
 }

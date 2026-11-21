@@ -55,6 +55,11 @@ public class User {
     @Column(name = "theme_mode", nullable = false, length = 8)
     private ThemeMode themeMode = ThemeMode.SYSTEM;
 
+    /** Picked by hand; null: the usual units in [country]. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "unit_system", length = 8)
+    private UnitSystem unitSystem;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "auth_provider", nullable = false, length = 16)
     private AuthProvider authProvider = AuthProvider.UNKNOWN;

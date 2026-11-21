@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 /**
  * Sent once at the end of registration (or after a first Google sign-in) to
  * fill in the profile. The language is optional: left out, it follows the country.
+ * The units too: METRIC or US, left out (or AUTO) the country's usual ones.
  */
 public record UpdateProfileRequest(
         @NotBlank @Size(max = 80)
@@ -21,6 +22,8 @@ public record UpdateProfileRequest(
 
         String preferredLanguage,
 
-        ThemeMode themeMode
+        ThemeMode themeMode,
+
+        String unitSystem
 ) {
 }
