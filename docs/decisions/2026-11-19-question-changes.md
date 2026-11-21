@@ -81,3 +81,12 @@ Already asked: stacked m³ a heating season, the kind of wood and the price (`Fi
 ## Tests
 
 `BatteryPlanTest`, `GasBottleTest`, `BiogasTest`, `CropResidueTest`, `KeptFreeTest`, `RoofSafetyTest`.
+
+## Update 21 November 2026: "Why?" is one list
+
+For each part kept free the app now asks one list, no sub-question: there is a chimney,
+there is a window (then its rough size), I don't want anything there, hard to reach for
+upkeep, the rules don't allow it (e.g. a listed building). More than one can be picked.
+"Something else" is no longer offered. For the calculation: if any of the last three is
+picked, nothing goes on the part (`NOT_WANTED` / `HARD_TO_REACH` / `RULES`); otherwise it is
+`SOMETHING_THERE` with the chimney and/or the window as the things on it.
