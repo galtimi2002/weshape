@@ -21,8 +21,8 @@
   cord is 128 ft³ stacked; weights at 2.3–4.2 kWh/kg (fresh to seasoned). The price is asked per
   the unit picked. Backend `Firewood.Unit`.
 - **Piped gas**: m³, kWh, MJ (Hungarian bills), therm, CCF. m³ are turned into kWh with a per-country
-  calorific value table (`GasBill.KWH_PER_M3`), each value with its source; Belgium, Slovakia, Ireland,
-  Spain, Ukraine, Serbia and Russia are still estimates. The table, the firewood and area conversions
+  calorific value table (`GasBill.KWH_PER_M3`), each value with its source (the last seven looked up on 21 Nov,
+  15:55; Belgium's and Slovakia's spans are estimated around a single published figure). The table, the firewood and area conversions
   are in the English summary: [2026-11-21-units-summary-en.md](2026-11-21-units-summary-en.md).
 - **Local area units**, offered by country beside m² (sq ft): négyszögöl and kataszteri hold (HU),
   ar (RO, MD), сотка (RU, UA, BY, KZ), 亩 (CN), 평 (KR), 坪 (JP); hectares and acres for land and
@@ -67,6 +67,15 @@ saying they are for the roof's load. Insulation and windows stay with heating.
 
 Electricity under 50 kWh in a month gets a note ("very little for a home, is this right?"); it does
 not stop the person, as an empty or holiday home can use that little (Timi, 15:13).
+
+## Gas values: how they were worked out, what is uncertain
+
+Normal m³ (0 °C) × about 0.95 gives the metered m³ (Germany, Austria, Serbia); a net value × 1.108 gives
+the gross that bills use (Netherlands, Ukraine, Russia); where only a range was published (Hungary,
+Romania, France) the middle is the typical value. Belgium and Slovakia: one published figure, the span
+is ours (Slovakia's from a finance site). Ukraine and Russia: billed by volume, no gross value published;
+worked back from the net 8,000–8,250 kcal/m³ and the GOST 5542 minimum. Every country's source is in the
+English summary and above each row of GasBill.KWH_PER_M3.
 
 ## Still to discuss (not built)
 

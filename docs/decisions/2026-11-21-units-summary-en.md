@@ -62,10 +62,33 @@ gas's energy in each country (gross calorific value per m³ as read on the meter
 | United Kingdom | 10.79 – 11.22 – 11.65 | GOV.UK: 38–41 MJ/m³ × 1.02264 ÷ 3.6 |
 | Türkiye | 10.4 – 10.64 – 10.9 | EPDK: 9,155 kcal/m³ = 10.64 kWh/m³ |
 | United States | 10.6 – 10.73 – 10.9 | EIA: 1,037 Btu/ft³ (2024) |
-| Belgium, Slovakia, Ireland, Spain, Ukraine, Serbia, Russia | estimates | no official figure found yet; to be checked |
+| Belgium | 11.0 – 11.5 – 11.9 | Energuide (Sibelga): Brussels "usually around 11.5 kWh per m³" |
+| Slovakia | 10.4 – 10.55 – 10.7 | totalmoney.sk: m³ × about 10.55 (bills show the distributor's monthly mean) |
+| Ireland | 10.85 – 11.15 – 11.45 | SEAI: GCV 39.33 MJ/m³ (2025); bills × 1.02264 show 10.85–11.44 |
+| Spain | 10.8 – 11.7 – 12.0 | Selectra: billing PCS 10.8–12.0, 11.70 usual; Enagás per municipality |
+| Ukraine | 10.3 – 10.45 – 10.6 | lb.ua: 8,000–8,250 kcal/m³ net published by gas companies (GOST 5542 min 7,600) × 1.108; billed by volume |
+| Serbia | 10.4 – 10.65 – 10.9 | Srbijagas: GCV 10.97–11.49 kWh per normal m³ (0 °C) × ≈ 0.95 |
+| Russia | 9.8 – 10.3 – 10.6 | GOST 5542: net ≥ 31.8 MJ/m³ (20 °C); usual about 8,000 kcal/m³ net; billed by volume |
 | others | 10.0 – 10.6 – 11.4 | European H-gas, estimate |
 
 The figure printed on a person's own bill is always more exact than these averages.
+
+**How the values were worked out, and what is still uncertain:**
+
+- *Normal vs. metered m³.* Where a source gives kWh per normal m³ (0 °C; Germany, Austria, Serbia), it is
+  multiplied by about 0.95 to get kWh per m³ as the meter reads it (gas at about 15 °C).
+- *Net vs. gross.* Bills use the gross (upper) calorific value. Where only the net (lower) value is
+  published (the Netherlands, Ukraine, Russia), the gross is taken as net × 1.108, the usual ratio
+  for natural gas.
+- *Typical value.* Where a source gives only a range (Hungary, Romania, France), the middle is used.
+- *Belgium and Slovakia:* only one typical figure was found; the span around it is our estimate.
+  Slovakia's figure comes from a finance site, not an authority.
+- *Ukraine and Russia:* households pay by the cubic metre, and no gross value is published; ours is
+  worked back from the net values the gas companies publish (8,000–8,250 kcal/m³) and the GOST 5542
+  minimum (31.8 MJ/m³ net at 20 °C).
+- *Hungary:* the upper end comes from MVM's 63,645 MJ ≈ "at least 1,729 m³" (36.8 MJ/m³); the lower end
+  is the 34 MJ/m³ minimum for high-methane gas.
+- *Other countries* fall back to European H-gas, 10.0–10.6–11.4 kWh/m³ (an estimate).
 
 ## Agreed and built (second round)
 
