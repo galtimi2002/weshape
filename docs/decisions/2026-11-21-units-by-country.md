@@ -33,15 +33,31 @@
   tonnes, and in US units the US ton (907 kg). Backend `Pellets`, about 5 kWh/kg. (It was tonnes only
   before because the backend calculation used tonnes, not because people buy them that way.)
 
-## Agreed next (Timi, 13:53)
+## Agreed (Timi, 13:53) and built
 
 - Dot or comma typed is the decimal mark, shown the language's way (comma in Hungarian, dot in
   English); the "did you mean 1200?" note only where a thousands separator was likely meant (amounts
   that are normally large, like kWh or m³ a month).
 - Units follow only the person's choice, not the country (the Romanian litre default goes); the report
   is exported in the units it was filled in.
+- The gas bill unit starts on m³ and the person switches to what their bill says (Timi, 14:43); it is
+  not a metric/US question, so the country and the unit system do not pick it.
+- Pellets are a source of their own beside "firewood or charcoal" (Timi, 14:43), so nobody types 0 for
+  the one they do not use; old saves with pellets typed get the pellets source.
+- "Next" stays off until everything on a page is answered (Timi, 14:41), also on the gas page (the
+  unit, then each month) and the fuels page (firewood, pellets, bottles, district heating). This
+  replaces 2026-11-12-firewood-and-missing-data ("continue after a warning"). "I don't know" for the
+  kind of wood counts as an answer.
 - Switching units with a report under way: a red warning that the report must start again; only if
   accepted.
+
+## Assessing another place (Timi, 14:50)
+
+"Assess this place" on the map with an assessment of another place under way asks first: finish the
+started one (back to where it stopped; the new place is left out) or start a new one here (the old one
+is deleted, it cannot be brought back). Closing the question stays on the map. It does not ask when
+nothing is started yet, for the same place, or when the assessment itself sent the person to the map
+to pick its place.
 
 ## Still to discuss (not built)
 

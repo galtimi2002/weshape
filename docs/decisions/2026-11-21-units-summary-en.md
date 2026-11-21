@@ -67,16 +67,27 @@ gas's energy in each country (gross calorific value per m³ as read on the meter
 
 The figure printed on a person's own bill is always more exact than these averages.
 
-## Agreed, being built next
+## Agreed and built (second round)
 
 - **Decimal mark.** A dot or comma typed is always the decimal mark; the field shows it as the
   language writes it (comma in Hungarian, Romanian, German …; dot in English). Whole numbers are typed
   without dot or comma. Only where a thousands separator was likely meant (e.g. "1,200" kWh in a
   month), a note asks: "Did you mean 1.2? If you meant 1200, type 1200."
 - **Units follow the user's choice only**, not the country: whoever picks US units gets gallons and
-  cords in Romania too. The report is exported in the units it was filled in.
+  cords in Romania too (the country only adds its local area units as options). The gas bill unit
+  starts on m³ and people switch to what their bill says (kWh, MJ, therm, CCF). The report is exported in the units it was filled in.
 - **Switching units during a report**: a red warning first ("This report was started in metric units;
   switching clears your answers and starts it again"); only if accepted does it switch and restart.
+
+- **Nothing missing**: "Next" stays off until every question on a page is answered, including the
+  gas bill unit and each month, and every firewood, pellet, bottle and district-heating question
+  ("I don't know" for the kind of wood counts as an answer). Pellets are a source of their own beside
+  "firewood or charcoal", so nobody has to type 0 for the one they do not use.
+
+## Assessing another place
+
+Choosing "Assess this place" on the map while an assessment of another place is under way asks first:
+finish the started one, or start a new one here (the old one is deleted and cannot be brought back).
 
 ## Still to discuss (not built)
 
