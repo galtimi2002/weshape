@@ -118,9 +118,23 @@ The building's type, age, material and renovation are now asked of everyone who 
 roof (roof picked as a free space, or "not sure"), not only of those who heat, because the age and
 material tell how much load the roof can take. Insulation and windows stay with heating.
 
+## Bills and calendars
+
+- **Bills that are not monthly** (two months in Italy, Portugal, parts of the US): a link "My bill is not
+  monthly: I'll give the yearly total" on the electricity and gas pages; then the last 12 months' kWh
+  (or gas in its unit) and the amount paid are asked instead of three months. Back with "I have the
+  exact numbers".
+- **Advances** (Hungarian átalány, German Abschlag): only a note under the electricity and gas
+  questions: take the figures from the yearly settlement bill.
+- **Other calendars**: in Iran (Solar Hijri), Ethiopia (Ethiopian) and Nepal (Bikram Sambat) the month
+  pickers show the local month, then the Gregorian one it mostly falls in ("فروردین (April)"); the
+  answers stay Gregorian months. Each local month starts in the second half of a Gregorian month and is
+  shown with the next one (Farvardin 21 Mar – 20 Apr = April, Meskerem 11 Sep – 10 Oct = September,
+  Baisakh mid-Apr – mid-May = April); Ethiopia's 13th month (Pagume, 5–6 days) is left out.
+- **District heating**: besides the amount paid, the heat on a month's bill with its unit (kWh, MWh,
+  GJ, Gcal), or "not on my bill (I pay by m² or a flat fee)". Backend `DistrictHeat`: 1 GJ = 277.78 kWh,
+  1 Gcal = 4.1868 GJ = 1,163 kWh, 1 MWh = 1,000 kWh.
+
 ## Still to discuss (not built)
 
-- Bills covering two months (Italy, Portugal, parts of the US) and advance payments that are only
-  estimates (Hungarian átalány, German Abschlag).
-- Non-Gregorian calendars on bills: Iran (Solar Hijri), Ethiopia (13 months), Nepal (Bikram Sambat).
-- District heating billed in Gcal (Romania), GJ (Hungary), MWh or by m².
+- The report and sending the answers to the backend: Timi sends what the report must look like.

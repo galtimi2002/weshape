@@ -77,11 +77,23 @@ is ours (Slovakia's from a finance site). Ukraine and Russia: billed by volume, 
 worked back from the net 8,000–8,250 kcal/m³ and the GOST 5542 minimum. Every country's source is in the
 English summary and above each row of GasBill.KWH_PER_M3.
 
+## Bills and calendars (Timi, 16:05)
+
+- **Bills that are not monthly** (two months in Italy, Portugal, parts of the US): a link "My bill is not
+  monthly: I'll give the yearly total" on the electricity and gas pages; then the last 12 months' kWh
+  (or gas in its unit) and the amount paid are asked instead of three months. Back with "I have the
+  exact numbers".
+- **Advances** (Hungarian átalány, German Abschlag): only a note under the electricity and gas
+  questions: take the figures from the yearly settlement bill.
+- **Other calendars**: in Iran (Solar Hijri), Ethiopia (Ethiopian) and Nepal (Bikram Sambat) the month
+  pickers show the local month, then the Gregorian one it mostly falls in ("فروردین (April)"); the
+  answers stay Gregorian months. Each local month starts in the second half of a Gregorian month and is
+  shown with the next one (Farvardin 21 Mar – 20 Apr = April, Meskerem 11 Sep – 10 Oct = September,
+  Baisakh mid-Apr – mid-May = April); Ethiopia's 13th month (Pagume, 5–6 days) is left out.
+- **District heating**: besides the amount paid, the heat on a month's bill with its unit (kWh, MWh,
+  GJ, Gcal), or "not on my bill (I pay by m² or a flat fee)". Backend `DistrictHeat`: 1 GJ = 277.78 kWh,
+  1 Gcal = 4.1868 GJ = 1,163 kWh, 1 MWh = 1,000 kWh.
+
 ## Still to discuss (not built)
 
-- **Bills for two months** (Italy, Portugal, parts of the US) and **advance payments** that are only
-  estimates (Hungarian átalány, German Abschlag): ask whether a figure is measured use or an advance,
-  allow a yearly figure.
-- **Other calendars**: Iranian (Solar Hijri), Ethiopian (13 months) and Nepali (Bikram Sambat) bills do
-  not use the Gregorian months the app asks about.
-- **District heating** is billed in Gcal (RO), GJ (HU), MWh or by m²: today only the amount paid is asked.
+- The report and sending the answers to the backend: Timi sends what the report must look like.
