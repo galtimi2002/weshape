@@ -59,6 +59,15 @@ is deleted, it cannot be brought back). Closing the question stays on the map. I
 nothing is started yet, for the same place, or when the assessment itself sent the person to the map
 to pick its place.
 
+## Roof load (Timi, 15:05)
+
+The building's type, age, material and renovation are asked of everyone for whom the roof is in play
+(roof picked as a free space, or "not sure"), not only of those who heat: after the sizes, with notes
+saying they are for the roof's load. Insulation and windows stay with heating.
+
+Electricity under 50 kWh in a month gets a note ("very little for a home, is this right?"); it does
+not stop the person, as an empty or holiday home can use that little (Timi, 15:13).
+
 ## Still to discuss (not built)
 
 - **Bills for two months** (Italy, Portugal, parts of the US) and **advance payments** that are only
@@ -67,5 +76,3 @@ to pick its place.
 - **Other calendars**: Iranian (Solar Hijri), Ethiopian (13 months) and Nepali (Bikram Sambat) bills do
   not use the Gregorian months the app asks about.
 - **District heating** is billed in Gcal (RO), GJ (HU), MWh or by m²: today only the amount paid is asked.
-- **Roof load safety**: ask building type, age, material and renovation of everyone assessing a place,
-  or only of those who pick heating? (open since before this.)

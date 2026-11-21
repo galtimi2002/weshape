@@ -89,11 +89,15 @@ The figure printed on a person's own bill is always more exact than these averag
 Choosing "Assess this place" on the map while an assessment of another place is under way asks first:
 finish the started one, or start a new one here (the old one is deleted and cannot be brought back).
 
+## Roof load
+
+The building's type, age, material and renovation are now asked of everyone who may put panels on the
+roof (roof picked as a free space, or "not sure"), not only of those who heat, because the age and
+material tell how much load the roof can take. Insulation and windows stay with heating.
+
 ## Still to discuss (not built)
 
 - Bills covering two months (Italy, Portugal, parts of the US) and advance payments that are only
   estimates (Hungarian átalány, German Abschlag).
 - Non-Gregorian calendars on bills: Iran (Solar Hijri), Ethiopia (13 months), Nepal (Bikram Sambat).
 - District heating billed in Gcal (Romania), GJ (Hungary), MWh or by m².
-- Roof-load safety: ask building type, age, material and renovation of everyone, or only of those
-  who pick heating?
