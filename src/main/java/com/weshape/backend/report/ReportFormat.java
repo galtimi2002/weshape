@@ -146,6 +146,30 @@ public final class ReportFormat {
         return number(wM * k, 1) + " × " + number(hM * k, 1) + NBSP + (us ? "ft" : "m");
     }
 
+    /** A wind speed, one decimal: "4.1 m/s", "9.2 mph". */
+    public String speed(double ms) {
+        return us ? number(ms * 3600 / 1609.344, 1) + NBSP + "mph" : number(ms, 1) + NBSP + "m/s";
+    }
+
+    /** A distance given in km: metres under 1 km, one decimal under 10, whole from there; "300 m", "2 km", "1.2 mi". */
+    public String distance(double km) {
+        if (!us && km < 1) return whole(Math.max(10, Math.round(km * 100) * 10)) + NBSP + "m";
+        double v = us ? km / 1.609344 : km;
+        String n = Math.abs(v - Math.rint(v)) < 0.05 || v >= 10 ? whole(v) : number(v, 1);
+        return n + NBSP + (us ? "mi" : "km");
+    }
+
+    /** A river flow given in m³/s: litres a second under 1 m³/s, else three digits: "400 L/s", "12.4 m³/s", "14.1 cfs". */
+    public String flow(double m3s) {
+        if (us) return significant(m3s * 35.3146667) + NBSP + "cfs";
+        return m3s < 1 ? whole(m3s * 1000) + NBSP + "L/s" : significant(m3s) + NBSP + "m³/s";
+    }
+
+    /** A temperature given in °C, one decimal: "10.5 °C", "50.9 °F". */
+    public String temperature(double c) {
+        return us ? number(c * 1.8 + 32, 1) + NBSP + "°F" : number(c, 1) + NBSP + "°C";
+    }
+
     /** A mass given in kg, whole: "1,173 kg", "2,586 lb". */
     public String mass(double kg) {
         return us ? whole(kg / 0.45359237) + NBSP + "lb" : whole(kg) + NBSP + "kg";

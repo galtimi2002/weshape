@@ -108,6 +108,13 @@ public final class ReportHtml {
             table.data tr { page-break-inside: avoid; }
             .r { text-align: right; white-space: nowrap; }
             .c { text-align: center; }
+            td.src { color: MUTED; font-size: 8.6px; }
+            td.res { white-space: nowrap; }
+            .ok { color: GREEN; font-weight: 600; }
+            .maybe { color: #B7791F; font-weight: 600; }
+            .bad { color: #C0432B; font-weight: 600; }
+            .grey { color: MUTED; font-weight: 600; }
+            .why { color: MUTED; font-size: 8.4px; white-space: normal; font-weight: 400; }
             tr.total td { background-color: #EEF7F1; border-top: 1.5px solid #CBD3DF; font-weight: 700; }
             """
             .replace("NAVY", NAVY).replace("GREEN", GREEN).replace("MUTED", MUTED)

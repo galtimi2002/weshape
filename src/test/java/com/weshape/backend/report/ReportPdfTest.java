@@ -46,7 +46,8 @@ class ReportPdfTest {
     @Test
     @DisplayName("the sample house: header, footer and page 2 with its figures, readable as text")
     void sampleHouse() throws IOException {
-        String html = ReportService.html(sample(), SampleAnswers.answers(), BaselineTest.CLUJ);
+        String html = ReportService.html(sample(), SampleAnswers.answers(), BaselineTest.CLUJ,
+                ResourcesTest.found(ResourcesTest.wind(4.1), null));
         byte[] pdf = ReportPdf.render(html);
         // Kept for a look: target/report-sample.pdf.
         Files.createDirectories(Path.of("target"));
@@ -54,7 +55,7 @@ class ReportPdfTest {
 
         assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
         try (PDDocument doc = PDDocument.load(pdf)) {
-            assertThat(doc.getNumberOfPages()).isEqualTo(1);
+            assertThat(doc.getNumberOfPages()).isEqualTo(2);
             assertThat(doc.getDocumentInformation().getTitle()).isEqualTo("WeShape Energy report WSE-2026-11-00001");
         }
         String t = text(pdf);
@@ -63,7 +64,8 @@ class ReportPdfTest {
         assertThat(t).contains("46.7712° N · 23.5897° E");
         assertThat(t).contains("Made: 14 November 2026");
         assertThat(t).contains("Valid until: 31 October 2027");
-        assertThat(t).contains("Page 1 of 1");
+        assertThat(t).contains("Page 1 of 2").contains("Page 2 of 2");
+        assertThat(t).contains("Resource data at the address").contains("1,220 kWh/kWp");
         assertThat(t).contains("Your situation and energy today");
         assertThat(t).contains("Back of the roof: there is a chimney");
         assertThat(t).contains("4,675 kWh").contains("6,313 RON");
@@ -77,7 +79,7 @@ class ReportPdfTest {
     void oddAddress() throws IOException {
         Assessment a = sample();
         a.setAddress("Smith & Sons <Farm>, \"Old\" road");
-        String t = text(ReportPdf.render(ReportService.html(a, SampleAnswers.answers(), null)));
+        String t = text(ReportPdf.render(ReportService.html(a, SampleAnswers.answers(), null, null)));
         assertThat(t).contains("Smith & Sons <Farm>, \"Old\" road");
     }
 }

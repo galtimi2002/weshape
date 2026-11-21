@@ -3,6 +3,10 @@ package com.weshape.backend.report;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.weshape.backend.calc.Co2;
 import com.weshape.backend.calc.DegreeDays;
+import com.weshape.backend.calc.Eligibility;
+import com.weshape.backend.calc.Hydro;
+import com.weshape.backend.calc.Wind;
+import com.weshape.backend.hydro.HydroData;
 import com.weshape.backend.calc.Range;
 import com.weshape.backend.calc.YearFromMonths;
 import com.weshape.backend.climate.ClimateData;
@@ -35,6 +39,7 @@ public final class SituationPage {
     private final Baseline.Result baseline;
     private final double[] hdd;
     private final String country;
+    private final List<Resources.Row> resources;
 
     /**
      * @param monthlyMeanC the place's monthly mean temperatures, January first, or null (the baseline
@@ -42,6 +47,13 @@ public final class SituationPage {
      */
     public SituationPage(JsonNode answers, String country, ReportFormat format, Baseline.Result baseline,
                          double[] monthlyMeanC) {
+        this(answers, country, format, baseline, monthlyMeanC, null);
+    }
+
+    /** @param resources the resource rows ({@link Resources}); null leaves that part out */
+    public SituationPage(JsonNode answers, String country, ReportFormat format, Baseline.Result baseline,
+                         double[] monthlyMeanC, List<Resources.Row> resources) {
+        this.resources = resources;
         this.a = answers;
         this.f = format;
         this.baseline = baseline;
@@ -56,6 +68,12 @@ public final class SituationPage {
         b.append("<p class=\"sub\">What you told us, and what your home uses and pays for energy today: the ")
                 .append("baseline every option in this report is compared against.</p>");
         b.append(facts());
+        if (resources != null) {
+            b.append("<h2>Resource data at the address</h2>").append(resourceTable());
+            b.append("<div class=\"notes\">");
+            for (String n : resourceNotes()) b.append("<p class=\"small\">").append(n).append("</p>");
+            b.append("</div>");
+        }
         b.append("<h2>Energy baseline: what you use and pay today</h2>");
         b.append(baselineTable());
         b.append("<div class=\"notes\">");
@@ -86,6 +104,78 @@ public final class SituationPage {
 
     private static String fact(Situation.Fact fact) {
         return "<td class=\"fact\"><span class=\"fl\">" + esc(fact.label()) + "</span>" + esc(fact.value()) + "</td>";
+    }
+
+    // ------------------------------------------------------------------ resources at the address
+
+    private String resourceTable() {
+        StringBuilder b = new StringBuilder("<table class=\"data\"><thead><tr>")
+                .append("<th>Resource</th><th>Value at this place</th><th>Source</th><th>Confidence</th>")
+                .append("<th>Result</th></tr></thead><tbody>");
+        for (Resources.Row r : resources) {
+            String css = switch (r.result()) {
+                case AVAILABLE, GOOD -> "ok";
+                case POSSIBLE -> "maybe";
+                case RULED_OUT -> "bad";
+                case NOT_ASSESSED, NO_DATA -> "grey";
+            };
+            b.append("<tr><td><b>").append(esc(resourceName(r.kind()))).append("</b></td>")
+                    .append("<td>").append(esc(r.value())).append("</td>")
+                    .append("<td class=\"src\">").append(esc(r.source())).append("</td>")
+                    .append("<td>").append(esc(confidence(r.confidence()))).append("</td>")
+                    .append("<td class=\"res\"><span class=\"").append(css).append("\">").append(esc(r.result().label))
+                    .append("</span>");
+            if (r.why() != null) b.append("<br/><span class=\"why\">").append(esc(r.why())).append("</span>");
+            b.append("</td></tr>");
+        }
+        return b.append("</tbody></table>").toString();
+    }
+
+    static String resourceName(Resources.Kind k) {
+        return switch (k) {
+            case SOLAR -> "Solar";
+            case WIND -> "Wind";
+            case HYDRO -> "Hydro";
+            case BIOMASS -> "Biomass";
+            case GEOTHERMAL -> "Geothermal";
+        };
+    }
+
+    private static String confidence(Resources.Confidence c) {
+        return switch (c) {
+            case HIGH -> "High";
+            case MEDIUM -> "Medium";
+            case LOW -> "Low";
+        };
+    }
+
+    /** How each value was found and judged, so the reader sees how carefully it was done. */
+    List<String> resourceNotes() {
+        List<String> out = new ArrayList<>();
+        out.add(esc("Solar: PVGIS 5.3 of the European Commission’s Joint Research Centre, from satellite measurements, "
+                + "for 1 kWp of panels with 14% system losses. Your roof’s direction is counted with the expert’s factors: "
+                + "facing the equator 100%, east or west 75–85%, flat 85–88%, away from the equator 40–55%. "
+                + "Confidence high: satellite yields are within about 5% of measured ones."));
+        out.add(esc("Wind: Global Wind Atlas 4.0 (DTU, World Bank Group), the long-term mean. Taken down to a "
+                + f.roundLength(Resources.TOWER_M) + " tower by the usual height law and the expert’s factor for the "
+                + "surroundings (wide open 1.00, some trees or buildings 0.89, lots 0.65). Limits: below "
+                + f.speed(Wind.POSSIBLE_MS) + " ruled out, up to " + f.speed(Wind.GOOD_MS) + " possible, above it good. "
+                + "A turbine also needs about " + f.area(Wind.MIN_LAND_M2) + " of open land, checked with the options. "
+                + "Confidence medium: trees and buildings close by change the wind a lot."));
+        out.add(esc("Hydro: RiverATLAS (HydroSHEDS), the nearest river reach and its monthly flows; "
+                + f.whole(HydroData.ECOLOGICAL_SHARE * 100) + "% of the flow stays in the river for nature. "
+                + "Limits (expert): within " + f.roundLength(Hydro.MAX_STREAM_DISTANCE_M) + " of the home, a pipe of at most "
+                + f.roundLength(Hydro.MAX_PIPE_M) + ", at least " + f.roundLength(Hydro.MIN_HEAD_M) + " of drop, "
+                + f.whole(Hydro.MIN_FLOW_LPS) + " L/s in the driest month and " + f.whole(Hydro.MIN_POWER_W) + " W. "
+                + "Confidence medium: small streams are often missing, and the drop along a reach is an average."));
+        out.add(esc("Biomass: biogas from your own answers, with the manure of each animal from the expert’s table; a "
+                + "digester needs at least " + f.mass(Eligibility.MIN_MANURE_KG_PER_DAY) + " a day. The residues around "
+                + "you (MapSPAM 2020, IFPRI; ESA CCI Biomass) show the local supply of wood and pellets, for information "
+                + "(confidence medium)."));
+        out.add(esc("Geothermal: SoilTemp (Lembrechts et al. 2022), the mean soil temperature near the surface, which a "
+                + "ground-source heat pump draws on; the temperature deeper down from the Global Heat Flow Database 2024 "
+                + "(IHFC), for information. Confidence medium; deeper down low where measurements are far away."));
+        return out;
     }
 
     // ------------------------------------------------------------------ the baseline
