@@ -1,0 +1,166 @@
+package com.weshape.backend.report;
+
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.weshape.backend.assessment.SampleAnswers;
+import com.weshape.backend.calc.Co2;
+import com.weshape.backend.calc.DegreeDays;
+import com.weshape.backend.calc.HeatDemand;
+import com.weshape.backend.report.Baseline.Energy;
+import com.weshape.backend.report.Baseline.Line;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+/** docs/decisions/2026-11-21-baseline-today.md: what the home uses and pays today. */
+@DisplayName("The baseline: what the home uses and pays today")
+class BaselineTest {
+
+    /** About the monthly averages of Cluj-Napoca (°C), January first. */
+    static final double[] CLUJ = {-1.5, 0.5, 5, 10.5, 15, 19.5, 21.5, 21, 15.5, 10, 4.5, -0.5};
+
+    private static Line line(Baseline.Result r, Energy e) {
+        return r.lines().stream().filter(l -> l.energy() == e).findFirst().orElseThrow();
+    }
+
+    @Test
+    @DisplayName("the sample house in Cluj: electricity and gas from January–March bills, at its own prices")
+    void sampleHouse() {
+        // Electricity 420 + 390 + 360 kWh for 567 + 527 + 486 lei; gas 250 + 220 + 180 m³ for 840 + 740 + 600 lei.
+        var r = Baseline.of(SampleAnswers.answers(), "RO", CLUJ);
+        assertThat(r.flags()).isEmpty();
+
+        Line e = line(r, Energy.ELECTRICITY);
+        assertThat(e.amountYear()).isCloseTo(4674.7, within(0.1));
+        assertThat(e.pricePerKwh()).isCloseTo(1580.0 / 1170, within(1e-9)); // 1.35 lei/kWh, from the bills
+        assertThat(e.costYear()).isCloseTo(6312.9, within(0.1));
+        assertThat(e.co2Kg().typical())
+                .isCloseTo(4674.7 * Co2.electricity("RO").gPerKwh().typical() / 1000, within(0.1));
+
+        Line g = line(r, Energy.GAS);
+        assertThat(g.amountYear()).isCloseTo(1478.66, within(0.01)); // m³
+        assertThat(g.amountUnit()).isEqualTo("m3");
+        assertThat(g.kwhYear().typical()).isCloseTo(1478.66 * 11.0, within(0.5)); // Romania 11.0 kWh/m³
+        assertThat(g.costYear()).isCloseTo(4959.2, within(0.1)); // 3.35 lei/m³ from the bills
+        assertThat(g.pricePerKwh()).isCloseTo(2180.0 / 650 / 11.0, within(1e-9));
+        assertThat(g.co2Kg().typical())
+                .isCloseTo(g.kwhYear().typical() * Co2.perKwh(Co2.Fuel.NATURAL_GAS).typical() / 1000, within(0.1));
+
+        assertThat(r.costYear()).isCloseTo(6312.9 + 4959.2, within(0.2));
+        assertThat(r.kwhYear().typical()).isCloseTo(4674.7 + 16265.2, within(1.0));
+    }
+
+    @Test
+    @DisplayName("a yearly total or an average month is used as it is")
+    void yearAndAverage() {
+        ObjectNode a = SampleAnswers.answers();
+        a.put("useYear", true).put("electricityYearKwh", 4200).put("paidYear", 5670);
+        a.put("gasUseYear", true).put("gasYearAmount", 1350).put("gasYearPaid", 4520);
+        var r = Baseline.of(a, "RO", CLUJ);
+        assertThat(line(r, Energy.ELECTRICITY).costYear()).isEqualTo(5670);
+        assertThat(line(r, Energy.ELECTRICITY).pricePerKwh()).isCloseTo(1.35, within(1e-9));
+        assertThat(line(r, Energy.GAS).amountYear()).isEqualTo(1350);
+        assertThat(line(r, Energy.GAS).costYear()).isEqualTo(4520);
+
+        a.put("useYear", false).put("useAverage", true).put("electricityAverageKwh", 350).put("paidAverage", 472.5);
+        var avg = line(Baseline.of(a, "RO", CLUJ), Energy.ELECTRICITY);
+        assertThat(avg.amountYear()).isEqualTo(4200);
+        assertThat(avg.costYear()).isCloseTo(5670, within(1e-9));
+    }
+
+    @Test
+    @DisplayName("without the climate: three months × 4, flagged")
+    void noClimate() {
+        var r = Baseline.of(SampleAnswers.answers(), "RO", null);
+        assertThat(line(r, Energy.ELECTRICITY).amountYear()).isEqualTo(1170 * 4);
+        assertThat(line(r, Energy.GAS).amountYear()).isEqualTo(650 * 4);
+        assertThat(r.flags()).contains(Baseline.NO_CLIMATE);
+    }
+
+    @Test
+    @DisplayName("summer gas bills: hot water from the bills, heating from the building (120 m², 1960–89, older double glazing)")
+    void summerGas() {
+        ObjectNode a = SampleAnswers.answers();
+        a.set("months", JsonNodeFactory.instance.arrayNode().add(5).add(6).add(7));
+        a.set("gasAmount", JsonNodeFactory.instance.arrayNode().add(30).add(28).add(30));
+        a.set("gasPaid", JsonNodeFactory.instance.arrayNode().add(100).add(94).add(100));
+        var r = Baseline.of(a, "RO", CLUJ);
+        assertThat(r.flags()).contains(Baseline.HEATING_FROM_BUILDING);
+        // 120 m² × 160 kWh/m² (1960–89) = 19,200 kWh of heat; ÷ 0.83 (gas boiler) ÷ 11.0 kWh/m³.
+        double heating = 120 * 160 / 0.83 / 11.0;
+        assertThat(line(r, Energy.GAS).amountYear()).isCloseTo(88 * 4 + heating, within(0.01));
+        assertThat(line(r, Energy.GAS).costYear()).isCloseTo((88 * 4 + heating) * 294 / 88, within(0.01));
+    }
+
+    @Test
+    @DisplayName("firewood and pellets: the season's amount × the price given")
+    void woodAndPellets() {
+        ObjectNode a = SampleAnswers.answers();
+        a.set("sources", JsonNodeFactory.instance.arrayNode().add("mains").add("wood").add("pellets"));
+        a.put("firewoodAmount", 8).put("firewoodUnit", "stacked").put("firewoodKind", "hardwood").put("firewoodPrice", 300);
+        a.put("pelletsAmount", 120).put("pelletsUnit", "bag").put("pelletsPrice", 25);
+        var r = Baseline.of(a, "RO", CLUJ);
+        Line wood = line(r, Energy.FIREWOOD);
+        assertThat(wood.costYear()).isEqualTo(2400);
+        assertThat(wood.kwhYear().typical()).isCloseTo(8 * 1800, within(1e-6)); // hardwood 1,800 kWh per stacked m³
+        Line pellets = line(r, Energy.PELLETS);
+        assertThat(pellets.costYear()).isEqualTo(3000);
+        assertThat(pellets.kwhYear().typical()).isCloseTo(120 * 15 / 1000.0 * 5000, within(1e-6)); // 15 kg bags, 5,000 kWh/t
+        assertThat(r.lines()).extracting(Line::energy).doesNotContain(Energy.GAS);
+    }
+
+    @Test
+    @DisplayName("bottled gas: 3 bottles in a winter month and 1 in a summer month make about 21.6 a year in Cluj")
+    void bottles() {
+        double[] hdd = DegreeDays.heating(CLUJ);
+        assertThat(Baseline.bottlesAYear(3, 1, hdd)).isCloseTo(21.63, within(0.01));
+        assertThat(Baseline.bottlesAYear(3, 1, null)).isEqualTo(24);
+        assertThat(Baseline.bottlesAYear(2, 2, hdd)).isCloseTo(24, within(1e-9));
+
+        ObjectNode a = SampleAnswers.answers();
+        a.set("sources", JsonNodeFactory.instance.arrayNode().add("mains").add("gasBottles"));
+        a.put("gasBottlesWinter", 3).put("gasBottlesSummer", 1).put("bottleSize", 11).put("bottleUnit", "kg").put("bottlePrice", 120);
+        Line b = line(Baseline.of(a, "RO", CLUJ), Energy.GAS_BOTTLES);
+        assertThat(b.costYear()).isCloseTo(21.63 * 120, within(1.5));
+        assertThat(b.kwhYear().typical()).isCloseTo(21.63 * 11 * 12.8, within(2.0)); // 12.8 kWh per kg
+    }
+
+    @Test
+    @DisplayName("district heat: all year or the heating season (Cluj: October–April, 7 months); not on the bill: flagged")
+    void district() {
+        assertThat(Baseline.heatingMonths(DegreeDays.heating(CLUJ))).isEqualTo(7);
+        ObjectNode a = SampleAnswers.answers();
+        a.set("sources", JsonNodeFactory.instance.arrayNode().add("mains").add("district"));
+        a.put("districtPerMonth", 400).put("districtWholeYear", false).put("districtHeatAmount", 1.2).put("districtUnit", "gcal");
+        var r = Baseline.of(a, "RO", CLUJ);
+        Line d = line(r, Energy.DISTRICT_HEAT);
+        assertThat(d.costYear()).isEqualTo(2800);
+        assertThat(d.kwhYear().typical()).isCloseTo(1.2 * 7 * 1163, within(1.0)); // 1 Gcal = 1,163 kWh
+        assertThat(r.flags()).contains(Baseline.DISTRICT_CO2_UNKNOWN);
+
+        a.put("districtWholeYear", true).put("districtNotOnBill", true);
+        var all = Baseline.of(a, "RO", CLUJ);
+        assertThat(line(all, Energy.DISTRICT_HEAT).costYear()).isEqualTo(4800);
+        assertThat(line(all, Energy.DISTRICT_HEAT).kwhYear()).isNull();
+        assertThat(all.flags()).contains(Baseline.DISTRICT_HEAT_UNKNOWN);
+    }
+
+    @Test
+    @DisplayName("the expert's zone from the heating need: Cluj cool-temperate, Lisbon mild, Lagos no heating")
+    void zones() {
+        assertThat(Baseline.zone(2539)).isEqualTo(HeatDemand.Zone.COOL_TEMPERATE);
+        assertThat(Baseline.zone(4200)).isEqualTo(HeatDemand.Zone.COLD);
+        assertThat(Baseline.zone(900)).isEqualTo(HeatDemand.Zone.MILD);
+        assertThat(Baseline.zone(5)).isEqualTo(HeatDemand.Zone.HOT_HUMID);
+    }
+
+    @Test
+    @DisplayName("a generator is not counted, and says so")
+    void generator() {
+        ObjectNode a = SampleAnswers.answers();
+        a.set("sources", JsonNodeFactory.instance.arrayNode().add("mains").add("generator"));
+        assertThat(Baseline.of(a, "RO", CLUJ).flags()).contains(Baseline.GENERATOR_NOT_COUNTED);
+    }
+}

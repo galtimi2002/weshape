@@ -8,7 +8,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
  * report, heated by gas, with mains electricity, the roof and a balcony free, a chimney on the back
  * of the roof.
  */
-final class SampleAnswers {
+public final class SampleAnswers {
 
     static final String JSON = """
             {
@@ -91,7 +91,7 @@ final class SampleAnswers {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     /** A fresh copy to change in a test. */
-    static ObjectNode answers() {
+    public static ObjectNode answers() {
         try {
             return (ObjectNode) MAPPER.readTree(JSON);
         } catch (Exception e) {

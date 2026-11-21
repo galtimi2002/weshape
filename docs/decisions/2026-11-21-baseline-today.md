@@ -36,3 +36,27 @@ Yearly use (in its own unit and in kWh), yearly cost, price per kWh, and CO₂ a
    - Copernicus also publishes ready-made degree days, but worldwide only one value per country,
      which does not follow the climate within large countries (USA, Russia, China, Brazil, Canada);
      so the grid was chosen.
+
+## Source by source (agreed the same evening)
+
+- **Electricity**: three months to a year as above; price = paid ÷ kWh on the same bills. CO₂ by the
+  country's electricity (Ember).
+- **Gas**: in the bill's unit, a year as above, at the bills' price per unit; in kWh by our country
+  table. Gas heats when the home is heated and makes hot water when hot water is used (the questions
+  do not say which source does which) [Judgement, WeShape]; for neither (cooking) the same every
+  month. Summer bills: the heating from the building (the expert's method) through a gas boiler of
+  83% (field average, `Boiler.GAS_CONDENSING`), flagged.
+- **Firewood, pellets**: a heating season's amount × the price per unit. **The pellet price is now
+  asked** in the app, like the firewood price.
+- **Bottled gas**: **two numbers are asked: a winter month and a summer month**; the coldest month
+  gets the winter count, the others in between by the heating need. Where no heating is needed, half
+  the year each. **The price of a bottle is asked.**
+- **District heat**: the monthly payment and heat; **the app asks whether it is paid all year or only
+  in the heating season**. The heating season: the months whose heating need is at least 20% of the
+  coldest month's (Cluj: October–April) [Judgement, WeShape]; without the climate, 7 months. Heat not
+  on the bill: its energy is not known (flagged). No CO₂ factor for district heat yet (flagged; to be
+  researched).
+- **Generator**: its fuel is not asked, so it is not counted (flagged).
+- **The expert's climate zones from the heating need a year** (heating degree days, base 15.5 °C):
+  3,500 and above cold, 1,800–3,500 cool-temperate (Cluj about 2,540), 600–1,800 mild, below 600 no
+  heating [Judgement, WeShape; to be checked by the expert].

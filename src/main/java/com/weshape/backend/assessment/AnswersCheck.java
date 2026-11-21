@@ -263,6 +263,7 @@ public final class AnswersCheck {
     private void fuels(Set<String> sources) {
         if (sources.contains("district")) {
             number("districtPerMonth", 0, MAX_MONEY, true);
+            bool("districtWholeYear", true); // or only in the heating season
             if (bool("districtNotOnBill", false) != Boolean.TRUE) {
                 number("districtHeatAmount", 0, MAX_FUEL_AMOUNT, true);
                 one("districtUnit", DISTRICT_UNIT, false);
@@ -277,13 +278,17 @@ public final class AnswersCheck {
             }
         }
         if (sources.contains("pellets")) {
-            number("pelletsAmount", 0, MAX_FUEL_AMOUNT, true);
+            Double amount = number("pelletsAmount", 0, MAX_FUEL_AMOUNT, true);
             one("pelletsUnit", PELLET_UNIT, false);
             number("pelletBagKg", 1, 100, false);
+            if (amount != null && amount > 0) number("pelletsPrice", 0, MAX_MONEY, true);
         }
         if (sources.contains("gasBottles")) {
-            number("gasBottlesPerMonth", 0, MAX_BOTTLES_MONTH, true);
+            // A winter month and a summer month (decided with Timi, 2026-11-21).
+            number("gasBottlesWinter", 0, MAX_BOTTLES_MONTH, true);
+            number("gasBottlesSummer", 0, MAX_BOTTLES_MONTH, true);
             number("bottleSize", 0.1, 1_000, true);
+            number("bottlePrice", 0, MAX_MONEY, true);
             String unit = one("bottleUnit", BOTTLE_UNIT, false);
             if (unit == null) unit = units == UnitSystem.US ? "lb" : "kg"; // the app's default
             if (unit.equals("litre")) one("bottleLitres", BOTTLE_LITRES, true);

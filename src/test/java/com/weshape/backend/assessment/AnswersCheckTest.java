@@ -260,13 +260,13 @@ class AnswersCheckTest {
         }
 
         @Test
-        @DisplayName("bottled gas: how many and how big; in litres also whether that is the bottle or the gas")
+        @DisplayName("bottled gas: how many in a winter and a summer month, how big, the price; in litres also whether that is the bottle or the gas")
         void bottles() {
             var a = SampleAnswers.answers();
             a.set("sources", list("mains", "gasBottles"));
-            assertThat(check(a).errors()).containsKeys("gasBottlesPerMonth", "bottleSize");
-            a.put("gasBottlesPerMonth", 1);
-            a.put("bottleSize", 26);
+            assertThat(check(a).errors()).containsKeys("gasBottlesWinter", "gasBottlesSummer", "bottleSize", "bottlePrice");
+            a.put("gasBottlesWinter", 2).put("gasBottlesSummer", 1);
+            a.put("bottleSize", 26).put("bottlePrice", 120);
             assertThat(check(a).errors()).isEmpty(); // kg when no unit is given
             a.put("bottleUnit", "litre");
             assertThat(check(a).errors()).containsKey("bottleLitres");
@@ -275,13 +275,15 @@ class AnswersCheckTest {
         }
 
         @Test
-        @DisplayName("pellets need the amount; district heat the payment and the heat unless the bill does not show it")
+        @DisplayName("pellets need the amount and price; district heat the payment, whether all year, and the heat unless the bill does not show it")
         void pelletsAndDistrict() {
             var a = SampleAnswers.answers();
             a.set("sources", list("mains", "pellets", "district"));
-            assertThat(check(a).errors()).containsKeys("pelletsAmount", "districtPerMonth", "districtHeatAmount");
+            assertThat(check(a).errors()).containsKeys("pelletsAmount", "districtPerMonth", "districtWholeYear", "districtHeatAmount");
             a.put("pelletsAmount", 120);
-            a.put("districtPerMonth", 300);
+            assertThat(check(a).errors()).containsKey("pelletsPrice");
+            a.put("pelletsPrice", 25);
+            a.put("districtPerMonth", 300).put("districtWholeYear", false);
             a.put("districtNotOnBill", true);
             assertThat(check(a).errors()).isEmpty();
         }
