@@ -15,6 +15,12 @@ public class ValidationException extends RuntimeException {
         this.fieldErrors = Map.of(field, message);
     }
 
+    /** Several faults at once: field → why. */
+    public ValidationException(String message, Map<String, String> fieldErrors) {
+        super(message);
+        this.fieldErrors = java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(fieldErrors));
+    }
+
     public Map<String, String> getFieldErrors() {
         return fieldErrors;
     }

@@ -1,0 +1,33 @@
+package com.weshape.backend.assessment;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.JsonNode;
+
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+/** A saved assessment: the list shows it without the answers, one assessment with them. */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record AssessmentDto(
+        String reportNumber,
+        Instant createdAt,
+        LocalDate madeOn,
+        LocalDate validUntil,
+        String language,
+        String country,
+        String unitSystem,
+        String currency,
+        double latitude,
+        double longitude,
+        String address,
+        List<String> flags,
+        JsonNode answers) {
+
+    static AssessmentDto of(Assessment a, JsonNode answers) {
+        List<String> flags = a.getFlags().isEmpty() ? List.of() : List.of(a.getFlags().split(","));
+        return new AssessmentDto(a.getReportNumber(), a.getCreatedAt(), a.getMadeOn(), a.getValidUntil(),
+                a.getLanguage(), a.getCountry(), a.getUnitSystem().name(), a.getCurrency(),
+                a.getLatitude(), a.getLongitude(), a.getAddress(), flags, answers);
+    }
+}

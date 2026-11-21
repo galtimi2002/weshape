@@ -1,0 +1,29 @@
+package com.weshape.backend.assessment;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.time.LocalDate;
+
+/**
+ * A finished assessment as the app sends it.
+ *
+ * @param language   the language the report is written in (ISO 639-1)
+ * @param country    the country whose formats and currency the report uses (ISO 3166-1 alpha-2)
+ * @param unitSystem METRIC or US, the units the assessment was answered in
+ * @param currency   ISO 4217, the currency the bills were given in
+ * @param madeOn     the person's calendar day when sending (their time zone); optional
+ * @param address    the place as the app names it ("Strada X 29, Cluj-Napoca"); optional
+ * @param answers    every answer, exactly as the app keeps them
+ */
+public record SubmitAssessmentRequest(
+        @NotBlank @Size(max = 8) String language,
+        @NotBlank @Size(min = 2, max = 2) String country,
+        @NotBlank String unitSystem,
+        @NotBlank @Size(min = 3, max = 3) String currency,
+        LocalDate madeOn,
+        @Size(max = 400) String address,
+        @NotNull JsonNode answers) {
+}

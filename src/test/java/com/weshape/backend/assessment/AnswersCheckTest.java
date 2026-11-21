@@ -1,0 +1,377 @@
+package com.weshape.backend.assessment;
+
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.weshape.backend.model.UnitSystem;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import static com.weshape.backend.assessment.AnswersCheck.LOW_ELECTRICITY;
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** The same rules as the app's "Next" button: docs in AnswersCheck. */
+@DisplayName("Checking a finished assessment")
+class AnswersCheckTest {
+
+    private static final JsonNodeFactory F = JsonNodeFactory.instance;
+
+    private static AnswersCheck.Result check(ObjectNode a) {
+        return AnswersCheck.check(a, UnitSystem.METRIC);
+    }
+
+    private static ArrayNode list(String... values) {
+        ArrayNode n = F.arrayNode();
+        for (String v : values) n.add(v);
+        return n;
+    }
+
+    private static ArrayNode numbers(double... values) {
+        ArrayNode n = F.arrayNode();
+        for (double v : values) n.add(v);
+        return n;
+    }
+
+    @Test
+    @DisplayName("the sample house passes, with nothing flagged")
+    void samplePasses() {
+        var r = check(SampleAnswers.answers());
+        assertThat(r.errors()).isEmpty();
+        assertThat(r.flags()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("no answers at all, or not an object")
+    void noAnswers() {
+        assertThat(AnswersCheck.check(null, UnitSystem.METRIC).errors()).containsKey("answers");
+        assertThat(AnswersCheck.check(F.arrayNode(), UnitSystem.METRIC).errors()).containsKey("answers");
+    }
+
+    @Test
+    @DisplayName("an answer missing, an unknown value and a wrong type are all named")
+    void faultsAreNamed() {
+        var a = SampleAnswers.answers();
+        a.remove("priority");
+        a.put("ownership", "castle");
+        a.put("people", "four");
+        var r = check(a);
+        assertThat(r.errors()).containsEntry("priority", "missing")
+                .containsEntry("ownership", "unknown value")
+                .containsEntry("people", "a number from 1 to 30");
+    }
+
+    @Test
+    @DisplayName("the units in the answers must be the units the report is made in")
+    void unitsMatch() {
+        assertThat(AnswersCheck.check(SampleAnswers.answers(), UnitSystem.US).errors()).containsKey("unitSystem");
+    }
+
+    @Test
+    @DisplayName("the place needs coordinates on the globe")
+    void place() {
+        var a = SampleAnswers.answers();
+        ((ObjectNode) a.get("place")).put("lat", 95);
+        assertThat(check(a).errors()).containsKey("place.lat");
+        a.remove("place");
+        assertThat(check(a).errors()).containsEntry("place", "missing");
+    }
+
+    @Nested
+    @DisplayName("the building")
+    class Building {
+
+        @Test
+        @DisplayName("with heating: insulation and windows are needed; \"don't know\" is an answer")
+        void heating() {
+            var a = SampleAnswers.answers();
+            a.remove("roofInsulation");
+            a.putNull("windows");
+            assertThat(check(a).errors()).containsKeys("roofInsulation", "windows");
+            assertThat(check(SampleAnswers.answers()).errors()).doesNotContainKey("floorInsulation"); // "unknown"
+        }
+
+        @Test
+        @DisplayName("without heating and without the roof: no building questions at all")
+        void notAsked() {
+            var a = SampleAnswers.answers();
+            a.set("uses", list("appliances", "cooking"));
+            a.set("spaces", list("balcony"));
+            a.remove("sizes");
+            a.set("sizes", F.objectNode().set("balcony", F.objectNode().put("size", "small")));
+            for (String f : new String[] {"type", "area", "floors", "era", "material", "renovations", "wallInsulation", "windows", "people"}) {
+                a.remove(f);
+            }
+            a.put("excludeSomewhere", false);
+            assertThat(check(a).errors()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("without heating but with the roof: type, age and material for the roof's load, no insulation")
+        void forTheRoof() {
+            var a = SampleAnswers.answers();
+            a.set("uses", list("appliances"));
+            a.remove("wallInsulation");
+            a.remove("windows");
+            assertThat(check(a).errors()).isEmpty();
+            a.remove("era");
+            assertThat(check(a).errors()).containsKey("era");
+        }
+
+        @Test
+        @DisplayName("a house needs its floors, a flat does not; the area stays within 10–2,000 m²")
+        void floorsAndArea() {
+            var a = SampleAnswers.answers();
+            a.remove("floors");
+            assertThat(check(a).errors()).containsKey("floors");
+            a.put("type", "flat");
+            a.set("spaces", list("balcony"));
+            a.put("excludeSomewhere", false);
+            assertThat(check(a).errors()).doesNotContainKey("floors");
+            a.put("area", 5);
+            assertThat(check(a).errors()).containsKey("area");
+        }
+
+        @Test
+        @DisplayName("an older building: each renovated part needs how long ago")
+        void renovations() {
+            var a = SampleAnswers.answers();
+            a.set("renovations", list("windows", "roof"));
+            assertThat(check(a).errors()).containsKey("renovationAge.roof");
+            a.set("renovations", list("none"));
+            assertThat(check(a).errors()).isEmpty();
+            a.put("era", "from2010");
+            a.remove("renovations");
+            assertThat(check(a).errors()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("hot water needs the number of people, even without heating")
+        void people() {
+            var a = SampleAnswers.answers();
+            a.set("uses", list("hotWater"));
+            a.set("spaces", list("balcony"));
+            a.put("excludeSomewhere", false);
+            a.remove("people");
+            assertThat(check(a).errors()).containsKey("people");
+        }
+    }
+
+    @Nested
+    @DisplayName("electricity from the grid")
+    class Electricity {
+
+        @Test
+        @DisplayName("power cuts: how long when there are any; full independence unless cuts are long and most days")
+        void cuts() {
+            var a = SampleAnswers.answers();
+            a.remove("cutLength");
+            assertThat(check(a).errors()).containsKey("cutLength");
+            a.put("cuts", "never");
+            assertThat(check(a).errors()).doesNotContainKey("cutLength");
+            a.put("cuts", "mostDays");
+            a.put("cutLength", "overDay");
+            a.remove("independent");
+            assertThat(check(a).errors()).doesNotContainKey("independent");
+            a.put("cutLength", "underHour");
+            assertThat(check(a).errors()).containsKey("independent");
+        }
+
+        @Test
+        @DisplayName("three months, an average or a yearly total; each with what it was paid")
+        void modes() {
+            var a = SampleAnswers.answers();
+            a.set("electricityKwh", numbers(400, 380).add(F.nullNode()));
+            assertThat(check(a).errors()).containsKey("electricityKwh[2]");
+
+            a.put("useAverage", true);
+            a.put("electricityAverageKwh", 350);
+            assertThat(check(a).errors()).containsKey("paidAverage");
+            a.put("paidAverage", 470);
+            assertThat(check(a).errors()).isEmpty();
+
+            a.put("useYear", true);
+            a.put("electricityYearKwh", 4200);
+            a.put("paidYear", 5670);
+            assertThat(check(a).errors()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("under 50 kWh a month is let through and flagged; over 25,000 kWh a month is refused")
+        void bounds() {
+            var a = SampleAnswers.answers();
+            a.set("electricityKwh", numbers(40, 45, 50));
+            var r = check(a);
+            assertThat(r.errors()).isEmpty();
+            assertThat(r.flags()).containsExactly(LOW_ELECTRICITY);
+
+            a.set("electricityKwh", numbers(400, 30_000, 380));
+            assertThat(check(a).errors()).containsKey("electricityKwh[1]");
+            a.set("electricityKwh", numbers(400, -1, 380));
+            assertThat(check(a).errors()).containsKey("electricityKwh[1]");
+        }
+
+        @Test
+        @DisplayName("a yearly total under 600 kWh is under 50 a month: flagged")
+        void yearFlag() {
+            var a = SampleAnswers.answers();
+            a.put("useYear", true);
+            a.put("electricityYearKwh", 500);
+            a.put("paidYear", 700);
+            assertThat(check(a).flags()).containsExactly(LOW_ELECTRICITY);
+        }
+    }
+
+    @Test
+    @DisplayName("piped gas: amounts and payments for three months or a year; m³ when no unit is given; bounds by unit")
+    void gas() {
+        var a = SampleAnswers.answers();
+        a.remove("gasUnit");
+        assertThat(check(a).errors()).isEmpty();
+        a.set("gasPaid", numbers(840, 740));
+        assertThat(check(a).errors()).containsKey("gasPaid");
+        a.put("gasUseYear", true);
+        a.put("gasYearAmount", 1350);
+        assertThat(check(a).errors()).containsKey("gasYearPaid");
+        a.put("gasYearPaid", 4520);
+        assertThat(check(a).errors()).isEmpty();
+        a.put("gasUnit", "therm");
+        a.put("gasYearAmount", 50_000); // over 3,500 therm a month
+        assertThat(check(a).errors()).containsKey("gasYearAmount");
+    }
+
+    @Nested
+    @DisplayName("the other fuels")
+    class Fuels {
+
+        @Test
+        @DisplayName("firewood: the amount; with some wood also its kind and price")
+        void wood() {
+            var a = SampleAnswers.answers();
+            a.set("sources", list("mains", "wood"));
+            a.put("firewoodAmount", 0);
+            assertThat(check(a).errors()).isEmpty();
+            a.put("firewoodAmount", 8);
+            assertThat(check(a).errors()).containsKeys("firewoodKind", "firewoodPrice");
+            a.put("firewoodKind", "unknown");
+            a.put("firewoodPrice", 300);
+            a.put("firewoodUnit", "stacked");
+            assertThat(check(a).errors()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("bottled gas: how many and how big; in litres also whether that is the bottle or the gas")
+        void bottles() {
+            var a = SampleAnswers.answers();
+            a.set("sources", list("mains", "gasBottles"));
+            assertThat(check(a).errors()).containsKeys("gasBottlesPerMonth", "bottleSize");
+            a.put("gasBottlesPerMonth", 1);
+            a.put("bottleSize", 26);
+            assertThat(check(a).errors()).isEmpty(); // kg when no unit is given
+            a.put("bottleUnit", "litre");
+            assertThat(check(a).errors()).containsKey("bottleLitres");
+            a.put("bottleLitres", "bottle");
+            assertThat(check(a).errors()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("pellets need the amount; district heat the payment and the heat unless the bill does not show it")
+        void pelletsAndDistrict() {
+            var a = SampleAnswers.answers();
+            a.set("sources", list("mains", "pellets", "district"));
+            assertThat(check(a).errors()).containsKeys("pelletsAmount", "districtPerMonth", "districtHeatAmount");
+            a.put("pelletsAmount", 120);
+            a.put("districtPerMonth", 300);
+            a.put("districtNotOnBill", true);
+            assertThat(check(a).errors()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("no energy source picked")
+        void noSource() {
+            var a = SampleAnswers.answers();
+            a.set("sources", F.arrayNode());
+            assertThat(check(a).errors()).containsEntry("sources", "missing");
+        }
+    }
+
+    @Test
+    @DisplayName("free places: each needs a size or its exact area, and the roof its facing; \"not sure\" asks roof and garden")
+    void sizes() {
+        var a = SampleAnswers.answers();
+        ((ObjectNode) a.get("sizes")).remove("balcony");
+        assertThat(check(a).errors()).containsKey("sizes.balcony");
+        ((ObjectNode) a.get("sizes")).set("balcony", F.objectNode().put("m2", 4.5));
+        assertThat(check(a).errors()).isEmpty();
+        a.remove("facing");
+        assertThat(check(a).errors()).containsKey("facing");
+
+        a.put("facing", "south");
+        a.set("spaces", list("notSure"));
+        assertThat(check(a).errors()).containsKey("sizes.garden");
+    }
+
+    @Test
+    @DisplayName("the map's questions are not required, but complete when answered")
+    void followUps() {
+        var a = SampleAnswers.answers();
+        a.set("animals", list("few", "crops"));
+        assertThat(check(a).errors()).containsKeys("animalCounts", "cropArea", "cropUnit");
+        a.set("animalCounts", F.objectNode().put("pigs", 3));
+        a.set("cropArea", F.objectNode().put("wheatBarley", 1.5));
+        a.put("cropUnit", "hectare");
+        a.put("river", "notSure");
+        assertThat(check(a).errors()).isEmpty();
+        a.put("wind", "hurricane");
+        assertThat(check(a).errors()).containsEntry("wind", "unknown value");
+    }
+
+    @Nested
+    @DisplayName("parts kept free")
+    class KeptFree {
+
+        @Test
+        @DisplayName("each part kept free needs at least one reason; a window also its size")
+        void reasons() {
+            var a = SampleAnswers.answers();
+            ((ObjectNode) a.get("keeps").get("roofBack")).set("whys", F.arrayNode());
+            assertThat(check(a).errors()).containsKey("keeps.roofBack.whys");
+            ((ObjectNode) a.get("keeps").get("roofBack")).set("whys", list("window"));
+            assertThat(check(a).errors()).containsKeys("keeps.roofBack.windowW", "keeps.roofBack.windowH");
+            ((ObjectNode) a.get("keeps").get("roofBack")).put("windowW", 1).put("windowH", 1.2);
+            assertThat(check(a).errors()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("a yard part counts only where there is a yard; \"no\" needs nothing more")
+        void yard() {
+            var a = SampleAnswers.answers();
+            a.set("zones", list("roofBack", "frontYard")); // a roof and a balcony: no yard
+            assertThat(check(a).errors()).isEmpty();
+            a.set("spaces", list("roof", "land"));
+            ((ObjectNode) a.get("sizes")).set("land", F.objectNode().put("size", "large"));
+            assertThat(check(a).errors()).containsKey("keeps.frontYard");
+
+            a.put("excludeSomewhere", false);
+            assertThat(check(a).errors()).isEmpty();
+            a.remove("excludeSomewhere");
+            assertThat(check(a).errors()).containsEntry("excludeSomewhere", "missing");
+        }
+    }
+
+    @Test
+    @DisplayName("something new on the plot: where, what, and how big (or how tall, for trees)")
+    void newThing() {
+        var a = SampleAnswers.answers();
+        a.put("newThing", true);
+        assertThat(check(a).errors()).containsKeys("newLat", "newLon", "newKind");
+        a.put("newLat", 46.7713).put("newLon", 23.5899).put("newKind", "building");
+        assertThat(check(a).errors()).containsKeys("newUsable", "newSize");
+        a.put("newUsable", "unsure").put("newAreaM2", 18.5);
+        assertThat(check(a).errors()).isEmpty();
+        a.put("newKind", "trees");
+        assertThat(check(a).errors()).containsKey("newTreeHeight");
+        a.put("newTreeHeight", "tall");
+        assertThat(check(a).errors()).isEmpty();
+    }
+}

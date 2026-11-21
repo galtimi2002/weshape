@@ -1,0 +1,511 @@
+package com.weshape.backend.assessment;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.weshape.backend.model.UnitSystem;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Checks a finished assessment before it is saved (agreed with Timi, 2026-11-21).
+ *
+ * <p>The rules are the app's own: a page lets the person go on only when it is answered, and pages
+ * are shown or left out by earlier answers (lib/features/assessment/assessment_flow.dart, `_steps`
+ * and each page's `canContinue`). The same rules are checked here, so a report is never made from a
+ * half-answered assessment. As the app already holds people back, a failure here means a fault in
+ * the app (or an old app version), not a person's mistake.
+ *
+ * <p>Numbers must be finite and not negative, and below a bound no home reaches; the bounds are
+ * there to catch nonsense, not to judge a household. Some answers are let through and flagged,
+ * e.g. less than 50 kWh of electricity a month, which the person has already been asked to confirm.
+ *
+ * <p>The map follow-ups (animals, the stream, wind) are asked only when the map says so, which is
+ * not known here: when answered they must be complete, but they are not required.
+ */
+public final class AnswersCheck {
+
+    /** A flag: less than 50 kWh of electricity a month on average (the app asked to confirm it). */
+    public static final String LOW_ELECTRICITY = "LOW_ELECTRICITY";
+
+    /** Below this a month, the app asks whether the number is right (Timi, 2026-11-21). */
+    static final double LOW_KWH_MONTH = 50;
+
+    // Bounds no home reaches. Per month unless said otherwise.
+    static final double MAX_KWH_MONTH = 25_000;
+    static final double MAX_MONEY = 1e10; // any currency, including those with very small units
+    static final double MAX_FUEL_AMOUNT = 1_000_000; // a year, in any of the fuel units
+    static final double MAX_BOTTLES_MONTH = 100;
+    static final double MAX_AREA_M2 = 1e8; // land, in m² (10,000 ha)
+
+    /** The most gas a home uses in a month, by the unit on the bill (about 100 MWh). */
+    private static final Map<String, Double> MAX_GAS_MONTH = Map.of(
+            "m3", 10_000.0, "kwh", 100_000.0, "mj", 360_000.0, "therm", 3_500.0, "ccf", 1_000.0);
+
+    private static final Set<String> AUDIENCE = Set.of("home", "farm", "business", "community", "village", "site");
+    private static final Set<String> USE = Set.of("appliances", "cooking", "heating", "hotWater", "car", "pumping");
+    private static final Set<String> BUILDING_TYPE = Set.of("house", "flat");
+    private static final Set<String> ERA = Set.of("before1960", "from1960", "from1990", "from2010", "unknown");
+    private static final Set<String> MATERIAL = Set.of("brick", "concrete", "wood", "stoneAdobe", "unknown");
+    private static final Set<String> RENOVATION = Set.of("walls", "roof", "windows", "heating", "none", "unknown");
+    private static final Set<String> RENOVATION_AGE = Set.of("recent", "middle", "old");
+    private static final Set<String> INSULATION = Set.of("none", "thin", "medium", "thick", "unknown");
+    private static final Set<String> FLOOR_INSULATION = Set.of("none", "insulated", "unknown");
+    private static final Set<String> WINDOWS = Set.of("single", "doubleOld", "doubleNew", "triple", "mix", "unknown");
+    private static final Set<String> SOURCE = Set.of("mains", "pipedGas", "district", "gasBottles", "wood", "pellets", "generator", "nothing");
+    private static final Set<String> GAS_UNIT = MAX_GAS_MONTH.keySet();
+    private static final Set<String> BOTTLE_UNIT = Set.of("litre", "kg", "gallon", "lb");
+    private static final Set<String> BOTTLE_LITRES = Set.of("bottle", "gas");
+    private static final Set<String> WOOD_UNIT = Set.of("stacked", "loose", "solid", "quintal", "tonne", "cord");
+    private static final Set<String> WOOD_KIND = Set.of("hardwood", "softwood", "mixed", "unknown");
+    private static final Set<String> PELLET_UNIT = Set.of("bag", "kg", "tonne", "shortTon");
+    private static final Set<String> DISTRICT_UNIT = Set.of("kwh", "mwh", "gj", "gcal");
+    private static final Set<String> SPACE = Set.of("roof", "garden", "land", "balcony", "notSure", "nowhere");
+    private static final Set<String> AREA_SIZE = Set.of("small", "medium", "large", "none");
+    private static final Set<String> FACING = Set.of("south", "eastWest", "north", "flat");
+    private static final Set<String> OWNERSHIP = Set.of("own", "building", "rent", "shared");
+    private static final Set<String> HANDS_ON = Set.of("none", "little", "regular");
+    private static final Set<String> PRIORITY = Set.of("upfront", "running", "environment", "reliable", "balanced");
+    private static final Set<String> ANIMALS = Set.of("few", "foodWaste", "crops", "none");
+    private static final Set<String> ANIMAL_KIND = Set.of("cattle", "pigs", "poultry", "horses", "sheepGoats");
+    private static final Set<String> CROP_KIND = Set.of("maize", "wheatBarley", "sunflower", "rapeseed", "vineyardOrchard");
+    private static final Set<String> MASS_UNIT = Set.of("kg", "lb");
+    private static final Set<String> AREA_UNIT = Set.of("m2", "sqft", "hectare", "acre", "are", "sotka", "negyszogol", "hold", "mu", "pyeong", "tsubo");
+    private static final Set<String> CUTS = Set.of("never", "hardlyEver", "monthly", "mostDays");
+    private static final Set<String> CUT_LENGTH = Set.of("underHour", "hours", "overDay");
+    private static final Set<String> RIVER = Set.of("through", "others", "cannot", "notSure");
+    private static final Set<String> WIND = Set.of("open", "some", "lots");
+    private static final Set<String> ZONE = Set.of("roofFront", "roofBack", "roofLeft", "roofRight", "roofWhole", "frontYard", "backYard", "sideLeft", "sideRight");
+    private static final Set<String> ROOF_SHAPE = Set.of("gable", "hip", "flat");
+    private static final Set<String> KEEP_WHY = Set.of("chimney", "window", "notWanted", "hardToReach", "rules");
+    private static final Set<String> NEW_KIND = Set.of("building", "pool", "trees", "other");
+    private static final Set<String> NEW_USE = Set.of("yes", "no", "unsure");
+    private static final Set<String> TREE_HEIGHT = Set.of("low", "medium", "tall");
+
+    private static final List<String> GROUND_ZONES = List.of("frontYard", "backYard", "sideLeft", "sideRight");
+    private static final Map<String, List<String>> ROOF_ZONES = Map.of(
+            "gable", List.of("roofFront", "roofBack"),
+            "hip", List.of("roofFront", "roofBack", "roofLeft", "roofRight"),
+            "flat", List.of("roofWhole"));
+
+    /** What the check found: the faults (field → why), and what it let through but noticed. */
+    public record Result(Map<String, String> errors, List<String> flags) {
+        public boolean ok() {
+            return errors.isEmpty();
+        }
+    }
+
+    private final JsonNode a;
+    private final UnitSystem units;
+    private final Map<String, String> errors = new LinkedHashMap<>();
+    private final List<String> flags = new ArrayList<>();
+
+    private AnswersCheck(JsonNode answers, UnitSystem units) {
+        this.a = answers;
+        this.units = units;
+    }
+
+    public static Result check(JsonNode answers, UnitSystem units) {
+        AnswersCheck c = new AnswersCheck(answers, units);
+        if (answers == null || !answers.isObject()) {
+            c.errors.put("answers", "missing");
+        } else {
+            c.run();
+        }
+        return new Result(Map.copyOf(c.errors), List.copyOf(c.flags));
+    }
+
+    // ------------------------------------------------------------------ the pages, in order
+
+    private void run() {
+        String unitSystem = text("unitSystem");
+        if (unitSystem != null && !unitSystem.equalsIgnoreCase(units.name())) {
+            error("unitSystem", "does not match the units the report is made in");
+        }
+        one("audience", AUDIENCE, true);
+        place();
+        Set<String> uses = set("uses", USE, true);
+        Set<String> spaces = set("spaces", SPACE, true);
+        boolean heating = uses.contains("heating");
+        boolean hotWater = uses.contains("hotWater");
+        boolean roofInPlay = spaces.contains("roof") || spaces.contains("notSure");
+
+        // The building's pages: for heating, and for the roof's load when the roof may be used.
+        String type = null;
+        if (heating || roofInPlay) type = building(hotWater);
+        if (heating) {
+            one("wallInsulation", INSULATION, true);
+            one("roofInsulation", INSULATION, true);
+            one("floorInsulation", FLOOR_INSULATION, true);
+            one("windows", WINDOWS, true);
+        }
+        if (hotWater && !(heating || roofInPlay)) number("people", 1, 30, true);
+
+        Set<String> sources = set("sources", SOURCE, true);
+        if (sources.contains("mains")) {
+            cuts();
+            electricity();
+            paid();
+        }
+        if (sources.contains("pipedGas")) gas();
+        fuels(sources);
+
+        if (!spaces.isEmpty()) sizes(spaces, type);
+        one("ownership", OWNERSHIP, true);
+        one("handsOn", HANDS_ON, true);
+        one("priority", PRIORITY, true);
+        followUps();
+        exclude(spaces, type);
+        newThing();
+    }
+
+    private void place() {
+        JsonNode p = a.get("place");
+        if (p == null || !p.isObject()) {
+            error("place", "missing");
+            return;
+        }
+        coordinate(p.get("lat"), "place.lat", 90);
+        coordinate(p.get("lon"), "place.lon", 180);
+    }
+
+    /** Type, size, floors and people; age, material and renovations. Returns the type. */
+    private String building(boolean hotWater) {
+        String type = one("type", BUILDING_TYPE, true);
+        number("area", 10, 2_000, true);
+        if ("house".equals(type)) number("floors", 1, 3, true);
+        if (hotWater) number("people", 1, 30, true);
+        String era = one("era", ERA, true);
+        one("material", MATERIAL, true);
+        boolean old = "before1960".equals(era) || "from1960".equals(era) || "unknown".equals(era);
+        if (old) {
+            Set<String> renovations = set("renovations", RENOVATION, true);
+            JsonNode ages = a.get("renovationAge");
+            for (String r : renovations) {
+                if (r.equals("none") || r.equals("unknown")) continue;
+                JsonNode age = ages == null ? null : ages.get(r);
+                if (age == null || !age.isTextual() || !RENOVATION_AGE.contains(age.asText())) {
+                    error("renovationAge." + r, "missing");
+                }
+            }
+        }
+        return type;
+    }
+
+    private void cuts() {
+        String cuts = one("cuts", CUTS, true);
+        String length = one("cutLength", CUT_LENGTH, cuts != null && !cuts.equals("never"));
+        boolean offGridPossible = !("mostDays".equals(cuts) && ("hours".equals(length) || "overDay".equals(length)));
+        boolean asked = cuts != null && (cuts.equals("never") || length != null) && offGridPossible;
+        if (asked) bool("independent", true);
+    }
+
+    private void electricity() {
+        double perMonth;
+        if (bool("useYear", false) == Boolean.TRUE) {
+            Double year = number("electricityYearKwh", 0, MAX_KWH_MONTH * 12, true);
+            perMonth = year == null ? Double.NaN : year / 12;
+        } else if (bool("useAverage", false) == Boolean.TRUE) {
+            Double avg = number("electricityAverageKwh", 0, MAX_KWH_MONTH, true);
+            perMonth = avg == null ? Double.NaN : avg;
+        } else {
+            months();
+            List<Double> three = three("electricityKwh", 0, MAX_KWH_MONTH);
+            perMonth = three.contains(null) ? Double.NaN : (three.get(0) + three.get(1) + three.get(2)) / 3;
+        }
+        if (perMonth < LOW_KWH_MONTH) flags.add(LOW_ELECTRICITY);
+    }
+
+    private void months() {
+        JsonNode m = a.get("months");
+        if (m == null || m.isNull()) return; // the app's default: January to March
+        if (!m.isArray() || m.size() != 3) {
+            error("months", "three months");
+            return;
+        }
+        for (int i = 0; i < 3; i++) {
+            JsonNode v = m.get(i);
+            if (!v.isIntegralNumber() || v.asInt() < 0 || v.asInt() > 11) error("months[" + i + "]", "a month from 0 to 11");
+        }
+    }
+
+    private void paid() {
+        if (bool("useYear", false) == Boolean.TRUE) {
+            number("paidYear", 0, MAX_MONEY, true);
+        } else if (bool("useAverage", false) == Boolean.TRUE) {
+            number("paidAverage", 0, MAX_MONEY, true);
+        } else {
+            three("paid", 0, MAX_MONEY);
+        }
+    }
+
+    private void gas() {
+        String unit = text("gasUnit");
+        if (unit == null) unit = "m3"; // the app's default
+        if (!GAS_UNIT.contains(unit)) {
+            error("gasUnit", "unknown value");
+            return;
+        }
+        double max = MAX_GAS_MONTH.get(unit);
+        if (bool("gasUseYear", false) == Boolean.TRUE) {
+            number("gasYearAmount", 0, max * 12, true);
+            number("gasYearPaid", 0, MAX_MONEY, true);
+        } else {
+            three("gasAmount", 0, max);
+            three("gasPaid", 0, MAX_MONEY);
+        }
+    }
+
+    /** District heat, firewood, pellets, bottled gas: the fuels page. */
+    private void fuels(Set<String> sources) {
+        if (sources.contains("district")) {
+            number("districtPerMonth", 0, MAX_MONEY, true);
+            if (bool("districtNotOnBill", false) != Boolean.TRUE) {
+                number("districtHeatAmount", 0, MAX_FUEL_AMOUNT, true);
+                one("districtUnit", DISTRICT_UNIT, false);
+            }
+        }
+        if (sources.contains("wood")) {
+            Double amount = number("firewoodAmount", 0, MAX_FUEL_AMOUNT, true);
+            one("firewoodUnit", WOOD_UNIT, false);
+            if (amount != null && amount > 0) {
+                one("firewoodKind", WOOD_KIND, true);
+                number("firewoodPrice", 0, MAX_MONEY, true);
+            }
+        }
+        if (sources.contains("pellets")) {
+            number("pelletsAmount", 0, MAX_FUEL_AMOUNT, true);
+            one("pelletsUnit", PELLET_UNIT, false);
+            number("pelletBagKg", 1, 100, false);
+        }
+        if (sources.contains("gasBottles")) {
+            number("gasBottlesPerMonth", 0, MAX_BOTTLES_MONTH, true);
+            number("bottleSize", 0.1, 1_000, true);
+            String unit = one("bottleUnit", BOTTLE_UNIT, false);
+            if (unit == null) unit = units == UnitSystem.US ? "lb" : "kg"; // the app's default
+            if (unit.equals("litre")) one("bottleLitres", BOTTLE_LITRES, true);
+        }
+    }
+
+    /** Every place shown needs a size (a choice or the exact area), and the roof its facing. */
+    private void sizes(Set<String> spaces, String type) {
+        boolean notSure = spaces.contains("notSure");
+        List<String> shown = new ArrayList<>();
+        if (spaces.contains("roof") || notSure) shown.add("roof");
+        if (spaces.contains("garden") || notSure) shown.add("garden");
+        if (spaces.contains("land")) shown.add("land");
+        if (spaces.contains("balcony")) shown.add("balcony");
+        JsonNode sizes = a.get("sizes");
+        for (String s : shown) {
+            JsonNode one = sizes == null ? null : sizes.get(s);
+            String size = one == null ? null : textOf(one.get("size"));
+            JsonNode m2 = one == null ? null : one.get("m2");
+            boolean hasSize = size != null && AREA_SIZE.contains(size);
+            boolean hasArea = m2 != null && m2.isNumber() && m2.asDouble() > 0 && m2.asDouble() <= MAX_AREA_M2;
+            if (size != null && !AREA_SIZE.contains(size)) error("sizes." + s + ".size", "unknown value");
+            if (!hasSize && !hasArea) error("sizes." + s, "missing");
+        }
+        if (shown.contains("roof")) one("facing", FACING, true);
+    }
+
+    /** The map's questions: complete when answered, not required (the map decides whether they are asked). */
+    private void followUps() {
+        Set<String> animals = set("animals", ANIMALS, false);
+        if (animals.contains("few")) {
+            JsonNode counts = a.get("animalCounts");
+            boolean any = false;
+            if (counts != null && counts.isObject()) {
+                for (var e : iterable(counts)) {
+                    if (!ANIMAL_KIND.contains(e.getKey())) error("animalCounts." + e.getKey(), "unknown value");
+                    JsonNode n = e.getValue();
+                    if (!n.isNumber() || n.asDouble() < 0 || n.asDouble() > 100_000) error("animalCounts." + e.getKey(), "a number from 0 to 100000");
+                    else if (n.asDouble() > 0) any = true;
+                }
+            }
+            if (!any) error("animalCounts", "missing");
+        }
+        if (animals.contains("foodWaste")) {
+            number("foodWastePerWeek", 0, 10_000, true);
+            one("foodWasteUnit", MASS_UNIT, true);
+        }
+        if (animals.contains("crops")) {
+            JsonNode crops = a.get("cropArea");
+            if (crops == null || !crops.isObject() || crops.isEmpty()) {
+                error("cropArea", "missing");
+            } else {
+                for (var e : iterable(crops)) {
+                    if (!CROP_KIND.contains(e.getKey())) error("cropArea." + e.getKey(), "unknown value");
+                    JsonNode n = e.getValue();
+                    if (n == null || !n.isNumber() || n.asDouble() < 0 || n.asDouble() > MAX_AREA_M2) error("cropArea." + e.getKey(), "missing");
+                }
+            }
+            one("cropUnit", AREA_UNIT, true);
+        }
+        one("river", RIVER, false);
+        one("wind", WIND, false);
+    }
+
+    /** "Is there anywhere nothing should go?": with "yes", why for each part kept free. */
+    private void exclude(Set<String> spaces, String type) {
+        Boolean somewhere = bool("excludeSomewhere", true);
+        if (somewhere != Boolean.TRUE) return;
+        String shape = one("roofShape", ROOF_SHAPE, false);
+        if (shape == null) shape = "gable"; // the app's default drawing
+        Set<String> zones = set("zones", ZONE, false);
+        set("missing", ZONE, false);
+        List<String> available = new ArrayList<>(ROOF_ZONES.get(shape));
+        if (hasYard(spaces, type)) available.addAll(GROUND_ZONES);
+        JsonNode keeps = a.get("keeps");
+        for (String z : available) {
+            if (!zones.contains(z)) continue;
+            JsonNode k = keeps == null ? null : keeps.get(z);
+            if (k == null || !k.isObject()) {
+                error("keeps." + z, "missing");
+                continue;
+            }
+            Set<String> whys = setOf(k.get("whys"), "keeps." + z + ".whys", KEEP_WHY, true);
+            if (whys.contains("window")) {
+                positive(k.get("windowW"), "keeps." + z + ".windowW", 100);
+                positive(k.get("windowH"), "keeps." + z + ".windowH", 100);
+            }
+        }
+    }
+
+    private boolean hasYard(Set<String> spaces, String type) {
+        if ("flat".equals(type)) return false;
+        if (spaces.contains("land")) return true;
+        if (!spaces.contains("garden") && !spaces.contains("notSure")) return false;
+        JsonNode garden = a.path("sizes").path("garden").get("size");
+        return garden == null || !"none".equals(garden.asText());
+    }
+
+    /** Something new the map does not show: where, what, and how big or tall. */
+    private void newThing() {
+        if (bool("newThing", true) != Boolean.TRUE) return;
+        coordinate(a.get("newLat"), "newLat", 90);
+        coordinate(a.get("newLon"), "newLon", 180);
+        String kind = one("newKind", NEW_KIND, true);
+        if ("building".equals(kind) || "other".equals(kind)) one("newUsable", NEW_USE, true);
+        if ("trees".equals(kind)) {
+            one("newTreeHeight", TREE_HEIGHT, true);
+        } else if (kind != null) {
+            String size = one("newSize", AREA_SIZE, false);
+            JsonNode m2 = a.get("newAreaM2");
+            boolean hasArea = m2 != null && m2.isNumber() && m2.asDouble() > 0 && m2.asDouble() <= MAX_AREA_M2;
+            if (size == null && !hasArea) error("newSize", "missing");
+        }
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private void error(String field, String why) {
+        errors.putIfAbsent(field, why);
+    }
+
+    private String text(String field) {
+        return textOf(a.get(field));
+    }
+
+    private static String textOf(JsonNode n) {
+        return n == null || n.isNull() || !n.isTextual() ? null : n.asText();
+    }
+
+    /** One value from [allowed]; null when absent (an error if [required]) or unknown (an error). */
+    private String one(String field, Set<String> allowed, boolean required) {
+        JsonNode n = a.get(field);
+        if (n == null || n.isNull()) {
+            if (required) error(field, "missing");
+            return null;
+        }
+        if (!n.isTextual() || !allowed.contains(n.asText())) {
+            error(field, "unknown value");
+            return null;
+        }
+        return n.asText();
+    }
+
+    private Set<String> set(String field, Set<String> allowed, boolean required) {
+        return setOf(a.get(field), field, allowed, required);
+    }
+
+    private Set<String> setOf(JsonNode n, String field, Set<String> allowed, boolean required) {
+        Set<String> out = new LinkedHashSet<>();
+        if (n == null || n.isNull() || (n.isArray() && n.isEmpty())) {
+            if (required) error(field, "missing");
+            return out;
+        }
+        if (!n.isArray()) {
+            error(field, "a list");
+            return out;
+        }
+        for (JsonNode v : n) {
+            if (v.isTextual() && allowed.contains(v.asText())) out.add(v.asText());
+            else error(field, "unknown value");
+        }
+        return out;
+    }
+
+    private Boolean bool(String field, boolean required) {
+        JsonNode n = a.get(field);
+        if (n == null || n.isNull()) {
+            if (required) error(field, "missing");
+            return null;
+        }
+        if (!n.isBoolean()) {
+            error(field, "true or false");
+            return null;
+        }
+        return n.asBoolean();
+    }
+
+    private Double number(String field, double min, double max, boolean required) {
+        return numberOf(a.get(field), field, min, max, required);
+    }
+
+    private Double numberOf(JsonNode n, String field, double min, double max, boolean required) {
+        if (n == null || n.isNull()) {
+            if (required) error(field, "missing");
+            return null;
+        }
+        if (!n.isNumber() || !Double.isFinite(n.asDouble()) || n.asDouble() < min || n.asDouble() > max) {
+            error(field, "a number from " + plain(min) + " to " + plain(max));
+            return null;
+        }
+        return n.asDouble();
+    }
+
+    private void positive(JsonNode n, String field, double max) {
+        if (n == null || n.isNull()) {
+            error(field, "missing");
+        } else if (!n.isNumber() || !(n.asDouble() > 0) || n.asDouble() > max) {
+            error(field, "a number above 0, up to " + plain(max));
+        }
+    }
+
+    /** Three monthly values, all given. */
+    private List<Double> three(String field, double min, double max) {
+        List<Double> out = new ArrayList<>(List.of(Double.NaN, Double.NaN, Double.NaN));
+        JsonNode n = a.get(field);
+        if (n == null || !n.isArray() || n.size() != 3) {
+            error(field, "three values");
+            return java.util.Arrays.asList(null, null, null);
+        }
+        for (int i = 0; i < 3; i++) out.set(i, numberOf(n.get(i), field + "[" + i + "]", min, max, true));
+        return out;
+    }
+
+    private void coordinate(JsonNode n, String field, double limit) {
+        numberOf(n, field, -limit, limit, true);
+    }
+
+    private static Iterable<Map.Entry<String, JsonNode>> iterable(JsonNode object) {
+        return object::fields;
+    }
+
+    private static String plain(double v) {
+        return v == Math.rint(v) && Math.abs(v) < 1e15 ? String.valueOf((long) v) : String.valueOf(v);
+    }
+}
