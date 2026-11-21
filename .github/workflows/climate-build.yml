@@ -1,0 +1,101 @@
+name: Build climate data
+
+# Builds the monthly temperatures the backend uses to turn a few months of bills into a year,
+# and uploads them to R2 (same bucket as the map data):
+#   climate/t2m-monthly.bin.gz   average 2 m temperature of each month, 2016-2025, 0.25° grid
+#   climate/t2m-monthly.json     source, years, sizes, a check value
+# Source: ERA5 monthly averaged reanalysis (Copernicus C3S, CC-BY 4.0). See tool/climate_build.py.
+# Run from the Actions tab with "Run workflow".
+#
+# Needs a free Copernicus Climate Data Store account whose owner has accepted the ERA5 licence once
+# on the dataset page, and its API key in the repository secret CDS_API_KEY; and the repository
+# secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET.
+# With "upload" off it only builds and reports.
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to R2 (off: only build and report)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: climate-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-numpy python3-netcdf4 > /dev/null
+          pip install --quiet cdsapi
+
+      - name: Download ERA5 monthly 2 m temperature, 2016-2025
+        env:
+          CDS_API_KEY: ${{ secrets.CDS_API_KEY }}
+        run: |
+          test -n "$CDS_API_KEY" || { echo "The secret CDS_API_KEY is not set"; exit 1; }
+          printf 'url: https://cds.climate.copernicus.eu/api\nkey: %s\n' "$CDS_API_KEY" > ~/.cdsapirc
+          mkdir -p src out
+          python3 - <<'PY'
+          import cdsapi
+          cdsapi.Client().retrieve(
+              "reanalysis-era5-single-levels-monthly-means",
+              {
+                  "product_type": ["monthly_averaged_reanalysis"],
+                  "variable": ["2m_temperature"],
+                  "year": [str(y) for y in range(2016, 2026)],
+                  "month": [f"{m:02d}" for m in range(1, 13)],
+                  "time": ["00:00"],
+                  "data_format": "netcdf",
+                  "download_format": "unarchived",
+              },
+              "src/era5_t2m_monthly.nc",
+          )
+          PY
+          ls -lh src
+
+      - name: Build
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: python3 tool/climate_build.py src/era5_t2m_monthly.nc out
+
+      - name: Report
+        run: |
+          {
+            echo "### Climate data"
+            echo '```'
+            ls -lh out
+            cat out/t2m-monthly.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to R2
+        if: ${{ inputs.upload }}
+        run: |
+          up() {
+            for attempt in 1 2 3 4 5; do
+              aws s3 cp "$1" "s3://$BUCKET/$2" --endpoint-url "$ENDPOINT" --only-show-errors && return 0
+              echo "upload of $1 failed, trying again ($attempt)"; sleep 20
+            done
+            return 1
+          }
+          up out/t2m-monthly.bin.gz climate/t2m-monthly.bin.gz
+          up out/t2m-monthly.json climate/t2m-monthly.json
+          echo "Uploaded to R2: climate/" >> "$GITHUB_STEP_SUMMARY"

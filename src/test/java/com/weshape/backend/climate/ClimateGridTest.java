@@ -1,0 +1,98 @@
+package com.weshape.backend.climate;
+
+import com.weshape.backend.wind.RangeSource;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.util.zip.GZIPOutputStream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/** The layout written by tool/climate_build.py, on a small 10° grid. */
+@DisplayName("The monthly temperature grid")
+class ClimateGridTest {
+
+    /** 19 rows (90 to −90), 36 columns (0 to 350): value = month × 100 + row (tenths of a degree). */
+    static byte[] sample(boolean holeAtCluj) throws IOException {
+        int rows = 19, columns = 36;
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (DataOutputStream out = new DataOutputStream(new GZIPOutputStream(bytes))) {
+            out.write(ClimateGrid.MAGIC);
+            out.writeInt(rows);
+            out.writeInt(columns);
+            out.writeFloat(90);
+            out.writeFloat(0);
+            out.writeFloat(10);
+            for (int m = 0; m < 12; m++) {
+                for (int r = 0; r < rows; r++) {
+                    for (int c = 0; c < columns; c++) {
+                        boolean hole = holeAtCluj && r == 4 && c == 2;
+                        out.writeShort(hole ? ClimateGrid.NO_DATA : m * 100 + r);
+                    }
+                }
+            }
+        }
+        return bytes.toByteArray();
+    }
+
+    @Test
+    @DisplayName("the nearest point, rows from the north, longitudes west of Greenwich wrapping round")
+    void lookup() throws IOException {
+        ClimateGrid grid = ClimateGrid.read(sample(false));
+        double[] cluj = grid.monthlyMeanC(46.77, 23.59); // row 4 (50°N), column 2 (20°E)
+        assertThat(cluj[0]).isEqualTo(0.4);
+        assertThat(cluj[6]).isEqualTo(60.4);
+        double[] west = grid.monthlyMeanC(-33.9, -70.6); // row 12 (−30°), column 29 (290° = −70°)
+        assertThat(west[0]).isEqualTo(1.2);
+        assertThat(grid.monthlyMeanC(90, 0)[11]).isEqualTo(110.0);
+        assertThat(grid.monthlyMeanC(-90, 359)[0]).isEqualTo(1.8);
+    }
+
+    @Test
+    @DisplayName("no value there: null; not a place, or not a climate grid: refused")
+    void faults() throws IOException {
+        assertThat(ClimateGrid.read(sample(true)).monthlyMeanC(46.77, 23.59)).isNull();
+        ClimateGrid grid = ClimateGrid.read(sample(false));
+        assertThatThrownBy(() -> grid.monthlyMeanC(91, 0)).isInstanceOf(IllegalArgumentException.class);
+        byte[] wrong = sample(false);
+        assertThatThrownBy(() -> ClimateGrid.read(java.util.Arrays.copyOf(wrong, 20))).isInstanceOf(IOException.class);
+    }
+
+    @Test
+    @DisplayName("read from storage once; without the file, no climate (and no crash)")
+    void fromStorage() throws IOException {
+        byte[] file = sample(false);
+        int[] reads = {0};
+        RangeSource source = new RangeSource() {
+            @Override
+            public byte[] read(String key, long offset, int length) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public byte[] readAll(String key) throws IOException {
+                reads[0]++;
+                if (!key.equals("climate/t2m-monthly.bin.gz")) throw new FileNotFoundException(key);
+                return file;
+            }
+
+            @Override
+            public String describe() {
+                return "test";
+            }
+        };
+        ClimateData data = new ClimateData(source, "climate/");
+        assertThat(data.monthlyMeanC(46.77, 23.59)[0]).isEqualTo(0.4);
+        assertThat(data.monthlyMeanC(0, 0)).isNotNull();
+        assertThat(reads[0]).isEqualTo(1);
+
+        ClimateData missing = new ClimateData(source, "elsewhere/");
+        assertThat(missing.monthlyMeanC(46.77, 23.59)).isNull();
+        assertThat(new ClimateData(null, "climate/").monthlyMeanC(0, 0)).isNull();
+    }
+}
