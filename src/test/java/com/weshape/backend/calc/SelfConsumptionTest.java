@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.within;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-/** Checked against docs/research/self-consumption.md (P1–P4). */
+/** Checked against docs/research/self-consumption.md (P1–P5). */
 @DisplayName("Solar self-consumption against the research")
 class SelfConsumptionTest {
 
@@ -58,10 +58,15 @@ class SelfConsumptionTest {
     }
 
     @Test
-    @DisplayName("a small system keeps the ratio-1 share; at most 71% even with a big battery")
+    @DisplayName("smaller systems (JRC 2014, 144 homes): 1/3 of the year's use 60–90%, 1/2 of it 40–60%; never above 95%")
     void smallSystem() {
-        assertThat(SelfConsumption.share(0.4, 0)).isEqualTo(SelfConsumption.share(1, 0));
-        assertThat(SelfConsumption.share(0.01, 5)).isEqualTo(new Range(0.33, 0.50, 0.71));
+        assertThat(SelfConsumption.share(1.0 / 3, 0)).isEqualTo(new Range(0.60, 0.75, 0.90));
+        assertThat(SelfConsumption.share(0.1, 0)).isEqualTo(new Range(0.60, 0.75, 0.90)); // not more below 1/3
+        assertThat(SelfConsumption.share(0.5, 0).typical()).isCloseTo(0.50, within(1e-12));
+        assertThat(SelfConsumption.share(0.75, 0).typical()).isCloseTo(0.40, within(1e-12)); // halfway to 30%
+        Range withBattery = SelfConsumption.share(0.1, 5);
+        assertThat(withBattery.high()).isEqualTo(0.95);
+        assertThat(withBattery.low()).isCloseTo(0.73, within(1e-12));
     }
 
     @Test

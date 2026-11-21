@@ -20,9 +20,10 @@ usually paid much less (or nothing). So the saving depends strongly on this shar
 
 - **Larger system (ratio above 1):** the kWh used at home stay the same, so the share falls as
   1 ÷ ratio. In reality the kWh used at home still grow a little [P2]; we are on the safe side.
-- **Smaller system (ratio below 1):** the share of ratio 1 is kept. In reality it is higher [P2];
-  again on the safe side.
-- **Never above 71%** (41% + 30%).
+- **Smaller system (ratio below 1)** (changed 2026-11-22, with Timi): measured in 144 households [P5]:
+  ratio 1/3 → 60–90% (75% used), 1/2 → 40–60% (50%), 1 → 20–40%; a straight line between the points,
+  not more below 1/3. With a battery the gain is added; never above 95% [Judgement].
+- **Never above 95%** [Judgement].
 
 ## Checks against the sources
 
@@ -48,3 +49,5 @@ usually paid much less (or nothing). So the saving depends strongly on this shar
 - P3 Tjaden (HTW Berlin, 2015), as cited in P1.
 - P4 Luthander et al., *Photovoltaic self-consumption in buildings: A review*, Applied Energy 142
   (2015) 80–94: https://ideas.repec.org/a/eee/appene/v142y2015icp80-94.html
+- P5 Huld, Ruf, Heilscher (JRC), *Self-Consumption of Electricity by Households, Effects of PV System
+  Size and Battery Storage* (2014): https://publications.jrc.ec.europa.eu/repository/handle/JRC89291

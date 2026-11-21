@@ -1,0 +1,156 @@
+package com.weshape.backend.report;
+
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.weshape.backend.assessment.SampleAnswers;
+import com.weshape.backend.calc.Co2;
+import com.weshape.backend.calc.Payback;
+import com.weshape.backend.calc.Range;
+import com.weshape.backend.model.UnitSystem;
+import com.weshape.backend.prices.InstalledPrice;
+import com.weshape.backend.prices.InstalledPriceTest;
+import com.weshape.backend.report.RooftopSolar.Result;
+import com.weshape.backend.report.RooftopSolar.Size;
+import com.weshape.backend.report.RooftopSolar.Status;
+import com.weshape.backend.report.RooftopSolar.Variant;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+/** docs/decisions/2026-11-22-rooftop-solar.md, on the Cluj sample house. */
+@DisplayName("Rooftop solar: two sizes, no export")
+class RooftopSolarTest {
+
+    static final ReportFormat RO = new ReportFormat("RO", UnitSystem.METRIC, "RON");
+    /** The sample house: 4,674.7 kWh a year at 1,580 ÷ 1,170 lei/kWh; PVGIS 1,220 kWh/kWp. */
+    static final double KWH = 4674.7, PRICE = 1580.0 / 1170, PVOUT = 1220;
+
+    static Result run(ObjectNode a) {
+        return RooftopSolar.of(a, RO, "RO", "RON", 46.77, KWH, PRICE, PVOUT, InstalledPriceTest.T);
+    }
+
+    @Test
+    @DisplayName("the roof: half of 60 m² faces south, less the chimney's 2 m²: 28 m², about 4.3 kWp")
+    void roof() {
+        Result r = run(SampleAnswers.answers());
+        assertThat(r.status()).isEqualTo(Status.SHOWN);
+        assertThat(r.roofPlaneM2()).isCloseTo(28, within(1e-9));
+        // 28 m² × 70% usable ÷ 4.6 m² per kWp.
+        assertThat(r.roofKwp().typical()).isCloseTo(28 * 0.70 / 4.6, within(1e-9));
+        assertThat(r.roofNotes()).hasSize(2);
+        assertThat(r.yieldPerKwp()).isEqualTo(Range.exactly(1220)); // south: 100%
+    }
+
+    @Test
+    @DisplayName("daytime: 1.3 kWp makes 1,586 kWh, 75% used at home (JRC), 1,587 lei saved the first year")
+    void daytime() {
+        Variant d = run(SampleAnswers.answers()).variants().get(0);
+        assertThat(d.size()).isEqualTo(Size.DAYTIME);
+        assertThat(d.kWp()).isEqualTo(1.3); // 4,674.7 ÷ 3 ÷ 1,220 = 1.28
+        assertThat(d.productionKwh().typical()).isCloseTo(1586, within(1e-9));
+        // 1,586 ÷ 4,674.7 = 0.339 of the year's use: just past 1/3, so a little under 75%.
+        double t = (1586 / KWH - 1.0 / 3) / (0.5 - 1.0 / 3);
+        double share = 0.75 - 0.25 * t;
+        assertThat(d.usedKwh().typical()).isCloseTo(1586 * share, within(1e-6));
+        assertThat(d.leftOverKwh().typical()).isCloseTo(1586 * (1 - share), within(1e-6));
+        assertThat(d.savingFirstYear().typical()).isCloseTo(1586 * share * PRICE, within(1e-6));
+        assertThat(d.co2SavedKg()).isCloseTo(1586 * share * Co2.electricity("RO").gPerKwh().typical() / 1000, within(1e-6));
+    }
+
+    @Test
+    @DisplayName("price: the regional band for 1.3 kWp with its fixed part; payback with +3% a year and −0.5% panels")
+    void money() {
+        Variant d = run(SampleAnswers.answers()).variants().get(0);
+        InstalledPrice.PerWatt perWatt = InstalledPrice.rooftopPvPerWatt("RO", "RON", InstalledPriceTest.T);
+        assertThat(d.price()).isEqualTo(InstalledPrice.rooftopPv(perWatt, 1.3));
+        assertThat(d.simplePayback().typical()).isCloseTo(d.price().typical() / d.savingFirstYear().typical(), within(1e-9));
+        double years = Payback.years(d.price().typical(), d.savingFirstYear().typical(), 0.005, 12, 0.15 * d.price().typical());
+        assertThat(d.paybackYears().typical()).isCloseTo(years, within(1e-6));
+        assertThat(d.paybackYears().typical()).isLessThan(d.simplePayback().typical());
+        assertThat(d.inverterCost()).isCloseTo(0.15 * d.price().typical(), within(1e-9));
+        assertThat(d.netCash20()).isCloseTo(Payback.netCash(d.price().typical(), d.savingFirstYear().typical(), 0.005, 12,
+                d.inverterCost()), within(1e-6));
+    }
+
+    @Test
+    @DisplayName("yearly: 3.8 kWp makes about the year's use; only 30% is used at home, the rest is left over")
+    void yearly() {
+        List<Variant> v = run(SampleAnswers.answers()).variants();
+        assertThat(v).hasSize(2);
+        Variant y = v.get(1);
+        assertThat(y.size()).isEqualTo(Size.YEARLY);
+        assertThat(y.kWp()).isEqualTo(3.8);
+        assertThat(y.roofLimited()).isFalse();
+        double ratio = 3.8 * 1220 / KWH;
+        double share = 0.50 - 0.20 * (ratio - 0.5) / 0.5;
+        assertThat(y.usedKwh().typical()).isCloseTo(3.8 * 1220 * share, within(1e-6));
+        assertThat(y.leftOverKwh().typical()).isGreaterThan(3000);
+    }
+
+    @Test
+    @DisplayName("a small roof stops the yearly size: one size only when both end up the same")
+    void smallRoof() {
+        ObjectNode a = SampleAnswers.answers();
+        ((ObjectNode) a.get("sizes").get("roof")).put("size", "small"); // 30 m²: 15 m² face south, 13 m² left
+        Result r = run(a);
+        Variant y = r.variants().get(r.variants().size() - 1);
+        assertThat(y.kWp()).isLessThanOrEqualTo(r.roofKwp().typical());
+        ((ObjectNode) a.get("sizes").get("roof")).put("m2", 8.0); // 4 m² face south, 2 m² after the chimney
+        assertThat(run(a).status()).isEqualTo(Status.ROOF_TOO_SMALL);
+    }
+
+    @Test
+    @DisplayName("kept free: a part not wanted is taken to be the sunny side; a window is left out with its margin")
+    void keptFree() {
+        ObjectNode a = SampleAnswers.answers();
+        ((ObjectNode) a.get("keeps")).putObject("roofFront").putArray("whys").add("notWanted");
+        ((ArrayNode) a.get("zones")).add("roofFront");
+        assertThat(run(a).status()).isEqualTo(Status.ROOF_KEPT_FREE);
+
+        ObjectNode b = SampleAnswers.answers();
+        b.put("facing", "eastWest"); // both halves: 60 m²
+        ((ObjectNode) b.get("keeps")).putObject("roofFront").putArray("whys").add("rules");
+        ((ArrayNode) b.get("zones")).add("roofFront");
+        assertThat(run(b).roofPlaneM2()).isCloseTo((60 - 2) * 0.5, within(1e-9));
+
+        ObjectNode c = SampleAnswers.answers();
+        ObjectNode w = ((ObjectNode) c.get("keeps")).putObject("roofFront");
+        w.putArray("whys").add("window");
+        w.put("windowW", 1.0).put("windowH", 1.2);
+        ((ArrayNode) c.get("zones")).add("roofFront");
+        assertThat(run(c).roofPlaneM2()).isCloseTo(30 - 2 - 1.6 * 1.8, within(1e-9));
+    }
+
+    @Test
+    @DisplayName("not shown: tenants, no roof, no electricity bill, no solar data")
+    void notShown() {
+        ObjectNode a = SampleAnswers.answers();
+        a.put("ownership", "rent");
+        assertThat(run(a).status()).isEqualTo(Status.NOT_OWNER);
+        ObjectNode b = SampleAnswers.answers();
+        b.set("spaces", b.arrayNode().add("balcony"));
+        assertThat(run(b).status()).isEqualTo(Status.NO_ROOF);
+        assertThat(RooftopSolar.of(SampleAnswers.answers(), RO, "RO", "RON", 46.77, 0, PRICE, PVOUT,
+                InstalledPriceTest.T).status()).isEqualTo(Status.NO_ELECTRICITY);
+        assertThat(RooftopSolar.of(SampleAnswers.answers(), RO, "RO", "RON", 46.77, KWH, PRICE, Double.NaN,
+                InstalledPriceTest.T).status()).isEqualTo(Status.NO_SOLAR_DATA);
+    }
+
+    @Test
+    @DisplayName("a north roof makes 40–55% of the best: a range of yield, and a larger yearly size")
+    void north() {
+        ObjectNode a = SampleAnswers.answers();
+        a.put("facing", "north");
+        Result r = run(a);
+        assertThat(r.yieldPerKwp().low()).isCloseTo(0.40 * 1220, within(1e-9));
+        assertThat(r.yieldPerKwp().high()).isCloseTo(0.55 * 1220, within(1e-9));
+        List<Double> sizes = new ArrayList<>();
+        r.variants().forEach(v -> sizes.add(v.kWp()));
+        assertThat(sizes.get(0)).isGreaterThan(1.3);
+    }
+}
