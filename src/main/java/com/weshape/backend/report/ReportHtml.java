@@ -106,7 +106,7 @@ public final class ReportHtml {
                             border-bottom: 1.5px solid #CBD3DF; }
             table.data td { padding: 4px 6px; border-bottom: 1px solid LINE; vertical-align: top; }
             table.data tr { page-break-inside: avoid; }
-            .r { text-align: right; white-space: nowrap; }
+            .r, table.data th.r { text-align: right; white-space: nowrap; }
             .c { text-align: center; }
             td.src { color: MUTED; font-size: 8.6px; }
             td.res { white-space: nowrap; }

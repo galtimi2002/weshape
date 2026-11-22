@@ -140,11 +140,19 @@ public final class SensitivityPage {
     List<String> changes() {
         List<String> out = new ArrayList<>();
         String first = s.weights().first();
+        // Grouped by the option that would come first: one sentence each.
+        Map<String, List<String>> byWinner = new java.util.LinkedHashMap<>();
         for (Map.Entry<Scoring.Priority, String> e : s.others().entrySet()) {
             if (first != null && e.getValue() != null && !e.getValue().equals(first)) {
-                out.add("If you choose “" + RankingPage.priorityName(e.getKey()).toLowerCase() + "” as your priority, "
-                        + e.getValue() + " moves to first place.");
+                byWinner.computeIfAbsent(e.getValue(), k -> new ArrayList<>())
+                        .add("“" + RankingPage.priorityName(e.getKey()).toLowerCase() + "”");
             }
+        }
+        for (Map.Entry<String, List<String>> e : byWinner.entrySet()) {
+            String which = e.getValue().size() == s.others().size()
+                    ? "any priority other than “" + RankingPage.priorityName(r.priority()).toLowerCase() + "”"
+                    : String.join(" or ", e.getValue()) + " as your priority";
+            out.add("If you choose " + which + ", " + e.getKey() + " moves to first place.");
         }
         if (first != null && out.isEmpty() && !s.others().isEmpty()) {
             out.add(first + " also comes first under every other priority.");
