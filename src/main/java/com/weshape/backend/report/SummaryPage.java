@@ -161,7 +161,8 @@ public final class SummaryPage {
         for (Scored s : all) {
             Candidate c = s.candidate();
             boolean addOn = r.addOns().contains(s);
-            b.append("<tr><td>").append(addOn ? "+" : String.valueOf(++i)).append("</td><td>").append(esc(c.name()));
+            // Add-ons go on counting: the option pages carry the same numbers (Timi, 2026-11-22).
+            b.append("<tr><td>").append(++i).append("</td><td>").append(esc(c.name()));
             if (addOn) b.append(" <span class=\"why\">(add-on)</span>");
             b.append("</td><td class=\"r\">").append(esc(f.moneyRange(c.price().low(), c.price().high())))
                     .append("</td><td class=\"r\">").append(esc(c.savingRange() == null ? "–" : range(c.savingRange())))
@@ -394,6 +395,7 @@ public final class SummaryPage {
     }
 
     private String range(Range v) {
+        if (ReportFormat.rounded(v.low()) == ReportFormat.rounded(v.high())) return f.money(ReportFormat.rounded(v.low()));
         return f.moneyRange(ReportFormat.rounded(v.low()), ReportFormat.rounded(v.high()));
     }
 
