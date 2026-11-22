@@ -6,6 +6,7 @@ import com.weshape.backend.assessment.SampleAnswers;
 import com.weshape.backend.calc.Co2;
 import com.weshape.backend.calc.Payback;
 import com.weshape.backend.calc.Range;
+import com.weshape.backend.calc.SelfConsumption;
 import com.weshape.backend.model.UnitSystem;
 import com.weshape.backend.prices.InstalledPrice;
 import com.weshape.backend.prices.InstalledPriceTest;
@@ -81,7 +82,7 @@ class RooftopSolarTest {
     @DisplayName("yearly: 3.8 kWp makes about the year's use; only 30% is used at home, the rest is left over")
     void yearly() {
         List<Variant> v = run(SampleAnswers.answers()).variants();
-        assertThat(v).hasSize(2);
+        assertThat(v).hasSize(3); // and the larger one with a battery
         Variant y = v.get(1);
         assertThat(y.size()).isEqualTo(Size.YEARLY);
         assertThat(y.kWp()).isEqualTo(3.8);
@@ -98,7 +99,8 @@ class RooftopSolarTest {
         ObjectNode a = SampleAnswers.answers();
         ((ObjectNode) a.get("sizes").get("roof")).put("size", "small"); // 30 m²: 15 m² face south, 13 m² left
         Result r = run(a);
-        Variant y = r.variants().get(r.variants().size() - 1);
+        Variant y = r.variants().get(r.variants().size() - 2); // the last before the battery
+        assertThat(y.battery()).isNull();
         assertThat(y.kWp()).isLessThanOrEqualTo(r.roofKwp().typical());
         ((ObjectNode) a.get("sizes").get("roof")).put("m2", 8.0); // 4 m² face south, 2 m² after the chimney
         assertThat(run(a).status()).isEqualTo(Status.ROOF_TOO_SMALL);
@@ -152,5 +154,34 @@ class RooftopSolarTest {
         List<Double> sizes = new ArrayList<>();
         r.variants().forEach(v -> sizes.add(v.kWp()));
         assertThat(sizes.get(0)).isGreaterThan(1.3);
+    }
+
+    @Test
+    @DisplayName("with a battery: monthly cuts of a few hours call for 10–13 kWh (11.5); without cuts 1 kWh a kWp (4 kWh)")
+    void battery() {
+        Variant b = run(SampleAnswers.answers()).variants().get(2);
+        assertThat(b.size()).isEqualTo(Size.YEARLY_WITH_BATTERY);
+        assertThat(b.kWp()).isEqualTo(3.8);
+        assertThat(b.battery().kwh()).isEqualTo(11.5);
+        assertThat(b.battery().forCuts()).isTrue();
+        double made = 3.8 * 1220;
+        assertThat(b.usedKwh().typical()).isCloseTo(SelfConsumption.share(made / KWH, 11.5 / 3.8).typical() * made, within(1e-6));
+        InstalledPrice.PerWatt perWatt = InstalledPrice.rooftopPvPerWatt("RO", "RON", InstalledPriceTest.T);
+        InstalledPrice.PerWatt perKwh = InstalledPrice.batteryPerKwh("RO", "RON", InstalledPriceTest.T);
+        Range price = InstalledPrice.rooftopPv(perWatt, 3.8).times(1.10).plus(perKwh.perWatt().times(11.5));
+        assertThat(b.price().typical()).isCloseTo(price.typical(), within(1e-6));
+        double replace = 0.15 * InstalledPrice.rooftopPv(perWatt, 3.8).typical() + perKwh.perWatt().typical() * 11.5;
+        assertThat(b.netCash20()).isCloseTo(Payback.netCash(price.typical(), b.savingFirstYear().typical(), 0.005, 12, replace),
+                within(1e-6));
+        // 11.5 kWh × 90% usable ÷ 5–10 kWh a day of essentials.
+        assertThat(b.battery().backupHours().low()).isCloseTo(11.5 * 0.9 / 10 * 24, within(1e-9));
+        assertThat(b.battery().backupHours().high()).isCloseTo(11.5 * 0.9 / 5 * 24, within(1e-9));
+
+        ObjectNode a = SampleAnswers.answers();
+        a.put("cuts", "never");
+        Variant quiet = run(a).variants().get(2);
+        assertThat(quiet.battery().kwh()).isEqualTo(4.0); // 1 kWh a kWp, to the half kWh
+        assertThat(quiet.battery().forCuts()).isFalse();
+        assertThat(quiet.usedKwh().typical()).isGreaterThan(run(a).variants().get(1).usedKwh().typical());
     }
 }

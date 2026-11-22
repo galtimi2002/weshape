@@ -68,4 +68,14 @@ public class InstalledPriceTest {
         assertThat(small.typical()).isCloseTo(5000 * (0.3 + 0.7 * 1.3 / 5), within(1e-9));
         assertThat(small.typical() / 1300 / (5000 / 5000.0)).isCloseTo(1.85, within(0.01));
     }
+
+    @Test
+    @DisplayName("a home battery, installed: $300–600 a kWh in Romania (upper income), $200–300 in Kenya, R7,500–9,500 in South Africa")
+    void battery() {
+        InstalledPrice.PerWatt ro = InstalledPrice.batteryPerKwh("RO", "RON", T);
+        assertThat(ro.perWatt().low()).isCloseTo(300 * 4.6, within(1e-9));
+        assertThat(ro.perWatt().high()).isCloseTo(600 * 4.6, within(1e-9));
+        assertThat(InstalledPrice.batteryPerKwh("KE", "KES", T).perWatt().low()).isCloseTo(200 * 134, within(1e-9));
+        assertThat(InstalledPrice.batteryPerKwh("ZA", "ZAR", T).basis()).isEqualTo(InstalledPrice.Basis.REGIONAL);
+    }
 }

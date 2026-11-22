@@ -86,6 +86,34 @@ public final class InstalledPrice {
         return new PerWatt(usd, "USD", basis, band.region(), true);
     }
 
+    /**
+     * A home battery, installed, per kWh of capacity, in {@code currency} (decided with Timi, 2026-11-22,
+     * docs/decisions/2026-11-22-battery.md): South Africa the expert's example (about R8,500/kWh, taken as
+     * R7,500–9,500); elsewhere the expert's band by income group: low and lower-middle income $200–300
+     * ("under $300", from $200 [Judgement]), every other country $300–600; income not known $200–600.
+     * Returned in the same record as a per-watt price, the amount being per kWh.
+     */
+    public static PerWatt batteryPerKwh(String country, String currency, CountryTable table) {
+        CountryTable.Income income = table.income(country);
+        Band band;
+        if ("ZA".equalsIgnoreCase(country)) {
+            band = new Band(Range.of(7500, 9500), "ZAR", "South Africa");
+        } else {
+            band = switch (income) {
+                case LOW, LOWER_MIDDLE -> new Band(Range.of(200, 300), "USD", "global band, low");
+                case UPPER_MIDDLE, HIGH -> new Band(Range.of(300, 600), "USD", "global band, medium");
+                case UNKNOWN -> new Band(Range.of(200, 600), "USD", "global band, low to medium");
+            };
+        }
+        boolean regional = !band.region().startsWith("global");
+        Basis basis = regional ? Basis.REGIONAL
+                : income == CountryTable.Income.UNKNOWN ? Basis.GLOBAL_BAND_INCOME_UNKNOWN : Basis.GLOBAL_BAND;
+        Optional<Range> converted = convert(band.perWatt(), band.currency(), currency, table);
+        if (converted.isPresent()) return new PerWatt(converted.get(), currency, basis, band.region(), false);
+        Range usd = convert(band.perWatt(), band.currency(), "USD", table).orElse(band.perWatt());
+        return new PerWatt(usd, "USD", basis, band.region(), true);
+    }
+
     /** The installed price of a rooftop system of {@code kWp}: a fixed part and a part per kWp. */
     public static Range rooftopPv(PerWatt perWatt, double kWp) {
         double factor = FIXED_SHARE + (1 - FIXED_SHARE) * kWp / TYPICAL_KWP;

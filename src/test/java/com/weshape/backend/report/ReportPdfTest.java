@@ -67,7 +67,7 @@ class ReportPdfTest {
         assertThat(t).contains("Made: 14 November 2026");
         assertThat(t).contains("Valid until: 31 October 2027");
         assertThat(t).contains("Page 1 of " + pages).contains("Page " + pages + " of " + pages);
-        assertThat(t).contains("Rooftop solar").contains("Two sizes for your home");
+        assertThat(t).contains("Rooftop solar").contains("Your options on the roof");
         assertThat(t).contains("Resource data at the address").contains("1,220 kWh/kWp");
         assertThat(t).contains("Your situation and energy today");
         assertThat(t).contains("Back of the roof: there is a chimney");

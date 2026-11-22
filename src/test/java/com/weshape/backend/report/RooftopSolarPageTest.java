@@ -33,7 +33,10 @@ class RooftopSolarPageTest {
         assertThat(t).contains("Price, installed " + RO.moneyRange(small.price().low(), small.price().high()).replace(' ', ' '));
         assertThat(t).contains("Made a year 1,586 kWh 4,636 kWh");
         assertThat(t).contains("Left over for you about " + RO.whole(small.leftOverKwh().typical()) + " kWh a year");
-        assertThat(t).contains("New inverter in year 12 about");
+        assertThat(t).contains("Bought again in year 12 the inverter, about");
+        assertThat(t).contains("Larger system with a battery").contains("Battery none none 11.5 kWh (sized for your power cuts)");
+        assertThat(t).contains("In a power cut off: panels alone stop when the grid is down");
+        assertThat(t).contains("keeps the fridge, lights and router on for about 25–50 hours");
         assertThat(t).contains("Pays back in about " + RO.whole(small.paybackYears().typical()) + " years");
     }
 

@@ -47,7 +47,15 @@ public final class RooftopSolar {
 
     public enum Status { SHOWN, NO_ROOF, ROOF_KEPT_FREE, ROOF_TOO_SMALL, NOT_OWNER, NO_ELECTRICITY, NO_SOLAR_DATA }
 
-    public enum Size { DAYTIME, YEARLY }
+    public enum Size { DAYTIME, YEARLY, YEARLY_WITH_BATTERY }
+
+    /** A hybrid inverter (to keep the home on in a cut) costs this much more than a plain one, of the solar price
+     * [Judgement, WeShape, decided with Timi]. */
+    public static final double HYBRID_EXTRA = 0.10;
+    /** Battery for the left-over: kWh per kWp [Luthander 2015: little more gain beyond 0.5–1; decided with Timi]. */
+    public static final double BATTERY_KWH_PER_KWP = 1.0;
+    /** A home battery (LFP) is bought again in this year, at today's price [expert: 12 years, 10–15; decided with Timi]. */
+    public static final int BATTERY_YEAR = 12;
 
     /**
      * One size.
@@ -57,7 +65,21 @@ public final class RooftopSolar {
      */
     public record Variant(Size size, double kWp, boolean roofLimited, Range productionKwh, Range usedKwh,
                           Range leftOverKwh, Range savingFirstYear, Range price, Range simplePayback,
-                          Range paybackYears, double netCash20, double inverterCost, double co2SavedKg) {
+                          Range paybackYears, double netCash20, double inverterCost, double co2SavedKg,
+                          Battery battery) {
+    }
+
+    /**
+     * The battery of the third size.
+     *
+     * @param kwh          its capacity
+     * @param forCuts      larger than the left-over needs, because of the power cuts
+     * @param price        installed, in the solar price's currency
+     * @param cost         its price in year 12 (bought again at today's price)
+     * @param backupHours  how long it keeps the essentials (fridge, lights, router: 5–10 kWh a day) on in a cut
+     */
+    public record Battery(double kwh, boolean forCuts, com.weshape.backend.calc.Battery.Advice advice, Range price,
+                          double cost, Range backupHours) {
     }
 
     /**
@@ -122,6 +144,9 @@ public final class RooftopSolar {
                 pricePerKwh, perWatt, country);
         // When the roof stops both at the same size, there is one size only.
         if (yearly.kWp() > daytime.kWp() + 0.05) variants.add(yearly);
+        Variant larger = variants.get(variants.size() - 1);
+        variants.add(withBattery(larger, yield, electricityKwh, pricePerKwh, perWatt,
+                InstalledPrice.batteryPerKwh(country, currency, table), country));
         return new Result(Status.SHOWN, plane, roofKwp, notes, yield, perWatt, List.copyOf(variants));
     }
 
@@ -152,7 +177,75 @@ public final class RooftopSolar {
         double net = Payback.netCash(price.typical(), saving.typical(), Payback.PV_DEGRADATION, INVERTER_YEAR, inverter);
         double co2 = used.typical() * Co2.electricity(country).gPerKwh().typical() / 1000;
         return new Variant(size, kWp, limited, production, used, leftOver, saving, price, simple, payback, net,
-                inverter, co2);
+                inverter, co2, null);
+    }
+
+    /**
+     * The larger system with a battery: 1 kWh per kWp for the left-over, larger when the power cuts call for
+     * a backup battery ({@link com.weshape.backend.calc.Battery#plan}); a hybrid inverter; the battery and the
+     * inverter bought again in year 12.
+     */
+    private Variant withBattery(Variant base, Range yield, double electricityKwh, double pricePerKwh,
+                                InstalledPrice.PerWatt perWatt, InstalledPrice.PerWatt perKwh, String country) {
+        double kWp = base.kWp();
+        var advice = com.weshape.backend.calc.Battery.plan(true, a.path("independent").asBoolean(false), cuts(), cutLength());
+        double forLeftOver = Math.round(BATTERY_KWH_PER_KWP * kWp * 2) / 2.0;
+        double forCuts = 0;
+        if (advice != com.weshape.backend.calc.Battery.Advice.NONE) {
+            Range need = com.weshape.backend.calc.Battery.kwh(advice, cutLength(), Range.exactly(electricityKwh / 365), false);
+            forCuts = Math.round(need.typical() * 2) / 2.0;
+        }
+        double kwh = Math.max(forLeftOver, forCuts);
+        Range production = base.productionKwh();
+        Range share = SelfConsumption.share(production.typical() / electricityKwh, kwh / kWp);
+        Range used = share.times(production);
+        used = new Range(Math.min(used.low(), electricityKwh), Math.min(used.typical(), electricityKwh),
+                Math.min(used.high(), electricityKwh));
+        Range leftOver = new Range(Math.max(0, production.low() - used.high()), Math.max(0, production.typical() - used.typical()),
+                Math.max(0, production.high() - used.low()));
+        Range saving = used.times(pricePerKwh);
+        Range solarPrice = InstalledPrice.rooftopPv(perWatt, kWp).times(1 + HYBRID_EXTRA);
+        boolean sameCurrency = perKwh.currency().equals(perWatt.currency());
+        Range batteryPrice = perKwh.perWatt().times(kwh);
+        Range price = sameCurrency ? solarPrice.plus(batteryPrice) : solarPrice;
+        double inverter = INVERTER_SHARE * InstalledPrice.rooftopPv(perWatt, kWp).typical();
+        double replace = inverter + (sameCurrency ? batteryPrice.typical() : 0);
+        Range simple = Payback.simple(price, saving);
+        Range payback = null;
+        if (simple != null) {
+            double ratio = replace / price.typical();
+            Double lo = Payback.years(simple.low() * saving.typical(), saving.typical(), Payback.PV_DEGRADATION, BATTERY_YEAR,
+                    ratio * simple.low() * saving.typical());
+            Double typ = Payback.years(price.typical(), saving.typical(), Payback.PV_DEGRADATION, BATTERY_YEAR, replace);
+            Double hi = Payback.years(simple.high() * saving.typical(), saving.typical(), Payback.PV_DEGRADATION, BATTERY_YEAR,
+                    ratio * simple.high() * saving.typical());
+            if (typ != null) payback = new Range(lo == null ? typ : lo, typ, hi == null ? Payback.YEARS : hi);
+        }
+        double net = Payback.netCash(price.typical(), saving.typical(), Payback.PV_DEGRADATION, BATTERY_YEAR, replace);
+        double co2 = used.typical() * Co2.electricity(country).gPerKwh().typical() / 1000;
+        double usable = kwh * com.weshape.backend.calc.Battery.DEPTH_OF_DISCHARGE;
+        Range essential = com.weshape.backend.calc.Battery.ESSENTIAL_KWH_PER_DAY;
+        Range hours = new Range(usable / essential.high() * 24, usable / essential.typical() * 24, usable / essential.low() * 24);
+        Battery battery = new Battery(kwh, forCuts > forLeftOver, advice, batteryPrice, sameCurrency ? batteryPrice.typical() : 0, hours);
+        return new Variant(Size.YEARLY_WITH_BATTERY, kWp, base.roofLimited(), production, used, leftOver, saving, price,
+                simple, payback, net, inverter, co2, battery);
+    }
+
+    private com.weshape.backend.calc.Battery.Cuts cuts() {
+        return switch (text("cuts")) {
+            case "hardlyEver" -> com.weshape.backend.calc.Battery.Cuts.HARDLY;
+            case "monthly" -> com.weshape.backend.calc.Battery.Cuts.MONTHLY;
+            case "mostDays" -> com.weshape.backend.calc.Battery.Cuts.DAILY;
+            default -> com.weshape.backend.calc.Battery.Cuts.NEVER;
+        };
+    }
+
+    private com.weshape.backend.calc.Battery.CutLength cutLength() {
+        return switch (text("cutLength")) {
+            case "underHour" -> com.weshape.backend.calc.Battery.CutLength.UNDER_HOUR;
+            case "overDay" -> com.weshape.backend.calc.Battery.CutLength.OVER_DAY;
+            default -> com.weshape.backend.calc.Battery.CutLength.HOURS;
+        };
     }
 
     /** Years to pay back a price of {@code simpleYears} × the saving, with the inverter again in year 12. */

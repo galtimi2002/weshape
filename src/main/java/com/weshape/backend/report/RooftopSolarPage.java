@@ -54,7 +54,7 @@ public final class RooftopSolarPage {
             return b.toString();
         }
         b.append(roof());
-        b.append("<h2>Two sizes for your home</h2>").append(table());
+        b.append("<h2>Your options on the roof</h2>").append(table());
         if (monthlyPerKwp != null && monthlyPerKwp.length == 12) {
             b.append("<h2>Electricity made each month (kWh)</h2>").append(chart());
         }
@@ -104,6 +104,8 @@ public final class RooftopSolarPage {
         b.append("</tr></thead><tbody>");
         row(b, "Size", v, x -> f.number(x.kWp(), 1) + NBSP + "kWp, about " + panels(x) + " panels"
                 + (x.roofLimited() ? " (as much as the roof takes)" : ""));
+        row(b, "Battery", v, x -> x.battery() == null ? "none" : f.number(x.battery().kwh(), 1) + NBSP + "kWh"
+                + (x.battery().forCuts() ? " (sized for your power cuts)" : ""));
         row(b, "Price, installed", v, x -> money.moneyRange(x.price().low(), x.price().high()));
         row(b, "Made a year", v, x -> f.whole(x.productionKwh().typical()) + NBSP + "kWh");
         row(b, "Used at home", v, x -> "about " + f.whole(x.usedKwh().typical()) + NBSP + "kWh ("
@@ -116,8 +118,13 @@ public final class RooftopSolarPage {
                 + "–" + (x.paybackYears().high() >= Payback.YEARS ? Payback.YEARS + "+" : f.whole(Math.ceil(x.paybackYears().high())))
                 + ")");
         row(b, "Money after 20 years", v, x -> sameCurrency() ? signed(x.netCash20()) : "–");
-        row(b, "New inverter in year " + RooftopSolar.INVERTER_YEAR, v, x -> "about "
-                + money.money(ReportFormat.rounded(x.inverterCost())) + ", counted above");
+        row(b, "Bought again in year " + RooftopSolar.INVERTER_YEAR, v, x -> x.battery() == null
+                ? "the inverter, about " + money.money(ReportFormat.rounded(x.inverterCost())) + ", counted above"
+                : "the inverter and the battery, about " + money.money(ReportFormat.rounded(x.inverterCost() + x.battery().cost()))
+                + ", counted above");
+        row(b, "In a power cut", v, x -> x.battery() == null ? "off: panels alone stop when the grid is down"
+                : "keeps the fridge, lights and router on for about " + f.whole(x.battery().backupHours().low()) + "–"
+                + f.whole(x.battery().backupHours().high()) + " hours");
         row(b, "CO₂ avoided a year", v, x -> "about " + f.mass(x.co2SavedKg()));
         return b.append("</tbody></table>").toString();
     }
@@ -133,14 +140,20 @@ public final class RooftopSolarPage {
     }
 
     static String title(Variant v) {
-        return v.size() == RooftopSolar.Size.DAYTIME ? "Small system: what you use in the day"
-                : "Larger system: a year’s electricity";
+        return switch (v.size()) {
+            case DAYTIME -> "Small system: what you use in the day";
+            case YEARLY -> "Larger system: a year’s electricity";
+            case YEARLY_WITH_BATTERY -> "Larger system with a battery";
+        };
     }
 
     private String subtitle(Variant v) {
-        return v.size() == RooftopSolar.Size.DAYTIME
-                ? "Makes about a third of your year’s electricity, so most of it is used as it is made"
-                : "Makes about as much as you use in a year, but much of it at midday in summer, when the home needs little";
+        return switch (v.size()) {
+            case DAYTIME -> "Makes about a third of your year’s electricity, so most of it is used as it is made";
+            case YEARLY -> "Makes about as much as you use in a year, but much of it at midday in summer, when the home needs little";
+            case YEARLY_WITH_BATTERY -> "The same panels; the battery keeps part of the midday left-over for the evening, "
+                    + "and the home on in a power cut";
+        };
     }
 
     private static long panels(Variant v) {
@@ -167,7 +180,8 @@ public final class RooftopSolarPage {
     /** Bars for each month, one per size, drawn as a table (no SVG in the PDF). */
     private String chart() {
         double yieldFactor = r.yieldPerKwp().typical() / sum(monthlyPerKwp);
-        List<Variant> v = r.variants();
+        // The battery does not change what the panels make.
+        List<Variant> v = r.variants().stream().filter(x -> x.battery() == null).toList();
         double max = 0;
         double[][] kwh = new double[v.size()][12];
         for (int i = 0; i < v.size(); i++) {
@@ -239,11 +253,38 @@ public final class RooftopSolarPage {
                 + "electricity, about " + RooftopSolar.INVERTER_YEAR + " years, so it is bought once more in year "
                 + RooftopSolar.INVERTER_YEAR + " (we count " + f.whole(RooftopSolar.INVERTER_SHARE * 100) + "% of the "
                 + "system’s price). The payback and the money after 20 years include it."));
+        r.variants().stream().filter(x -> x.battery() != null).findFirst().ifPresent(x -> out.add(esc(batteryNote(x))));
         out.add(esc("Payback: the year the savings have paid the price. The range comes from the price and the saving "
                 + "both being uncertain, combined as they usually combine, not worst with worst."));
         out.add(esc("Upkeep, not counted in the money: look at the panels once or twice a year and rinse them if dusty "
                 + "(1–2 hours), and have a technician check the system every 5 years."));
         return out;
+    }
+
+    private String batteryNote(Variant x) {
+        RooftopSolar.Battery bat = x.battery();
+        String size = "Battery: " + f.whole(RooftopSolar.BATTERY_KWH_PER_KWP) + NBSP + "kWh for each kWp of panels to keep "
+                + "the midday left-over for the evening (beyond about 0.5–1 kWh per kWp it adds little: Luthander and others, "
+                + "2015)";
+        if (bat.forCuts()) {
+            size += "; larger here because of your power cuts, as the expert advises for cuts like yours";
+        }
+        return size + ". With a battery, " + f.whole(com.weshape.backend.calc.SelfConsumption.BATTERY_GAIN.low() * 100) + "–"
+                + f.whole(com.weshape.backend.calc.SelfConsumption.BATTERY_GAIN.high() * 100) + " more of every 100 kWh made is "
+                + "used at home (HTW Berlin; Luthander 2015). Price: the expert’s band for home batteries, installed, "
+                + money.moneyRange(batteryPerKwhLow(x), batteryPerKwhHigh(x))
+                + " per kWh, and " + f.whole(RooftopSolar.HYBRID_EXTRA * 100) + "% more for the inverter that keeps the home "
+                + "on in a cut (our estimate). A home battery lasts about " + RooftopSolar.BATTERY_YEAR + " years (expert), "
+                + "so it is bought again in year " + RooftopSolar.BATTERY_YEAR + " at today’s price. In a cut it keeps the "
+                + "essentials (5–10 kWh a day) on; more if you switch off what you do not need.";
+    }
+
+    private static double batteryPerKwhLow(Variant x) {
+        return x.battery().price().low() / x.battery().kwh();
+    }
+
+    private static double batteryPerKwhHigh(Variant x) {
+        return x.battery().price().high() / x.battery().kwh();
     }
 
     private double firstPrice() {
