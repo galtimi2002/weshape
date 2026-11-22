@@ -19,4 +19,12 @@ public interface SolarResource {
 
     /** True while the numbers are placeholders, so the app can say so. */
     boolean isExample();
+
+    /**
+     * An upright panel (tilt 90°) facing {@code aspect} (PVGIS: 0 south, 90 west, −90 east, 180 north), as on
+     * a balcony; null when it cannot be worked out now (PVGIS off or unreachable).
+     */
+    default SolarPoint upright(double lat, double lon, int aspect) {
+        return null;
+    }
 }

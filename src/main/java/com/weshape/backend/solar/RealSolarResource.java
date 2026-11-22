@@ -85,6 +85,26 @@ public class RealSolarResource implements SolarResource {
     }
 
     @Override
+    public SolarPoint upright(double lat, double lon, int aspect) {
+        if (pvgis == null) return null;
+        String key = String.format(Locale.ROOT, "%.3f,%.3f,90,%d", lat, lon, aspect);
+        synchronized (cache) {
+            SolarPoint hit = cache.get(key);
+            if (hit != null) return hit;
+        }
+        try {
+            SolarPoint point = pvgis.fetchFixed(lat, lon, 90, aspect);
+            synchronized (cache) {
+                cache.put(key, point);
+            }
+            return point;
+        } catch (IOException e) {
+            log.warn("PVGIS unavailable for an upright panel at {}: {}", key, e.getMessage());
+            return null;
+        }
+    }
+
+    @Override
     public double value(SolarLayer layer, double lat, double lon) {
         if (grid.isLoaded()) {
             double v = grid.value(layer, lat, lon);

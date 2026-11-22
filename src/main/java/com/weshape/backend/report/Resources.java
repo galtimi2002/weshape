@@ -74,7 +74,20 @@ public final class Resources {
      */
     public record Found(SolarPoint solar, boolean solarUnavailable, WindPoint wind, boolean windUnavailable,
                         HydroPoint hydro, boolean hydroUnavailable, BioPoint bio, boolean bioUnavailable,
-                        GeoPoint geo, boolean geoUnavailable) {
+                        GeoPoint geo, boolean geoUnavailable, List<SolarPoint> upright) {
+
+        public Found(SolarPoint solar, boolean solarUnavailable, WindPoint wind, boolean windUnavailable,
+                     HydroPoint hydro, boolean hydroUnavailable, BioPoint bio, boolean bioUnavailable,
+                     GeoPoint geo, boolean geoUnavailable) {
+            this(solar, solarUnavailable, wind, windUnavailable, hydro, hydroUnavailable, bio, bioUnavailable, geo,
+                    geoUnavailable, null);
+        }
+
+        /** With PVGIS for an upright panel on the balcony (one entry per direction). */
+        public Found withUpright(List<SolarPoint> upright) {
+            return new Found(solar, solarUnavailable, wind, windUnavailable, hydro, hydroUnavailable, bio, bioUnavailable,
+                    geo, geoUnavailable, upright);
+        }
     }
 
     private final JsonNode a;

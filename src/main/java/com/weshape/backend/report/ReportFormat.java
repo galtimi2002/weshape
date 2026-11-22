@@ -121,6 +121,11 @@ public final class ReportFormat {
         return money(v, Math.abs(v - Math.rint(v)) < 0.005 || Math.abs(v) >= 100 ? 0 : 2);
     }
 
+    /** The ISO code of the currency: "RON". */
+    public String currencyCode() {
+        return currency.getCurrencyCode();
+    }
+
     /** The currency as written after a number or in a heading: "RON", "$", "€". */
     public String currencySymbol() {
         return currency.getSymbol(locale);

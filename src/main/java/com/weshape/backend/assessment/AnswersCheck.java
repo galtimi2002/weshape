@@ -295,7 +295,7 @@ public final class AnswersCheck {
         }
     }
 
-    /** Every place shown needs a size (a choice or the exact area), and the roof its facing. */
+    /** Every place shown needs a size (a choice or the exact area), and the roof and the balcony their facing. */
     private void sizes(Set<String> spaces, String type) {
         boolean notSure = spaces.contains("notSure");
         List<String> shown = new ArrayList<>();
@@ -314,6 +314,8 @@ public final class AnswersCheck {
             if (!hasSize && !hasArea) error("sizes." + s, "missing");
         }
         if (shown.contains("roof")) one("facing", FACING, true);
+        // The balcony's own direction (asked from 2026-11-22: its panels hang almost upright).
+        if (shown.contains("balcony")) one("balconyFacing", FACING, true);
     }
 
     /** The map's questions: complete when answered, not required (the map decides whether they are asked). */

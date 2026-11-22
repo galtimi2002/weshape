@@ -298,7 +298,7 @@ class AnswersCheckTest {
     }
 
     @Test
-    @DisplayName("free places: each needs a size or its exact area, and the roof its facing; \"not sure\" asks roof and garden")
+    @DisplayName("free places: each needs a size or its exact area, the roof and the balcony their facing; \"not sure\" asks roof and garden")
     void sizes() {
         var a = SampleAnswers.answers();
         ((ObjectNode) a.get("sizes")).remove("balcony");
@@ -307,6 +307,9 @@ class AnswersCheckTest {
         assertThat(check(a).errors()).isEmpty();
         a.remove("facing");
         assertThat(check(a).errors()).containsKey("facing");
+        a.remove("balconyFacing");
+        assertThat(check(a).errors()).containsKey("balconyFacing");
+        a.put("balconyFacing", "eastWest");
 
         a.put("facing", "south");
         a.set("spaces", list("notSure"));

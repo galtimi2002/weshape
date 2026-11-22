@@ -68,6 +68,7 @@ public final class SampleAnswers {
               "spaces": ["roof", "balcony"],
               "sizes": {"roof": {"size": "medium", "m2": null}, "balcony": {"size": "small", "m2": null}},
               "facing": "south",
+              "balconyFacing": "south",
               "ownership": "own",
               "handsOn": "little",
               "priority": "upfront",

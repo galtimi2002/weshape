@@ -56,6 +56,23 @@ public class PvgisClient {
     }
 
     /**
+     * A panel at a fixed tilt and direction (PVGIS: aspect 0 south, 90 west, −90 east, 180 north), e.g.
+     * upright on a balcony (tilt 90°).
+     *
+     * @throws NoSolarDataException over the sea, or anywhere PVGIS has no data
+     * @throws IOException          PVGIS could not be reached or answered with something unexpected
+     */
+    public SolarPoint fetchFixed(double lat, double lon, int tilt, int aspect) throws IOException {
+        String mounting = String.format(Locale.ROOT, "angle=%d&aspect=%d", tilt, aspect);
+        Answer first = call(lat, lon, null, mounting);
+        if (first.ok()) return parse(first.body(), lat, lon);
+        if (first.overSea()) throw new NoSolarDataException("No solar data at this location: it is over the sea");
+        Answer second = call(lat, lon, GLOBAL_DATABASE, mounting);
+        if (second.ok()) return parse(second.body(), lat, lon);
+        throw new NoSolarDataException("No solar data at this location: " + second.message());
+    }
+
+    /**
      * Which data PVGIS currently serves, e.g. "PVGIS-SARAH3 2005-2023", read from an answer for
      * a reference place. When this changes, the map grid is due for a rebuild.
      */
@@ -87,9 +104,13 @@ public class PvgisClient {
 
     private Answer call(double lat, double lon, String database) throws IOException {
         // Modules face the equator: south in the northern hemisphere (aspect 0), north in the southern (180).
+        return call(lat, lon, database, "optimalinclination=1&aspect=" + (lat >= 0 ? 0 : 180));
+    }
+
+    private Answer call(double lat, double lon, String database, String mounting) throws IOException {
         String query = String.format(Locale.ROOT,
-                "?lat=%.5f&lon=%.5f&peakpower=1&loss=14&optimalinclination=1&aspect=%d&outputformat=json%s",
-                lat, lon, lat >= 0 ? 0 : 180, database == null ? "" : "&raddatabase=" + database);
+                "?lat=%.5f&lon=%.5f&peakpower=1&loss=14&%s&outputformat=json%s",
+                lat, lon, mounting, database == null ? "" : "&raddatabase=" + database);
         HttpRequest request = HttpRequest.newBuilder(URI.create(url + query))
                 .timeout(timeout)
                 .header("Accept", "application/json")

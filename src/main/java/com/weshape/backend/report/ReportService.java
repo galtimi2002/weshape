@@ -74,7 +74,9 @@ public class ReportService {
         }
         double lat = a.getLatitude();
         double lon = a.getLongitude();
-        return html(a, answers, climate.monthlyMeanC(lat, lon), found(lat, lon));
+        Resources.Found found = found(lat, lon);
+        if (texts(answers, "spaces").contains("balcony")) found = found.withUpright(upright(lat, lon, answers));
+        return html(a, answers, climate.monthlyMeanC(lat, lon), found);
     }
 
     /** What the maps have at the place; nothing there, or the data unreadable, is said on the page. */
@@ -86,6 +88,22 @@ public class ReportService {
         Look<GeoPoint> g = look("geothermal", () -> geo.point(lat, lon));
         return new Resources.Found(s.value(), s.unavailable(), w.value(), w.unavailable(), h.value(), h.unavailable(),
                 b.value(), b.unavailable(), g.value(), g.unavailable());
+    }
+
+    /** PVGIS for an upright panel facing each way of the person's balcony; an entry is null when not known. */
+    List<SolarPoint> upright(double lat, double lon, JsonNode answers) {
+        List<SolarPoint> out = new ArrayList<>();
+        for (int aspect : BalconySolar.aspects(answers)) {
+            out.add(look("upright solar", () -> solar.upright(lat, lon, aspect)).value());
+        }
+        return out;
+    }
+
+    private static java.util.Set<String> texts(JsonNode node, String field) {
+        java.util.Set<String> out = new java.util.LinkedHashSet<>();
+        JsonNode n = node.get(field);
+        if (n != null && n.isArray()) n.forEach(v -> out.add(v.asText()));
+        return out;
     }
 
     private record Look<T>(T value, boolean unavailable) {
@@ -113,9 +131,39 @@ public class ReportService {
         String page2 = new SituationPage(answers, a.getCountry(), f, baseline, monthlyMeanC, resources).html();
         List<String> pages = new ArrayList<>(List.of(page2));
         if (found != null) pages.add(rooftopSolar(a, answers, f, baseline, found.solar()));
+        String balcony = found == null ? null : balconySolar(a, answers, f, baseline, found.upright());
+        if (balcony != null) pages.add(balcony);
         ReportHtml.Frame frame = new ReportHtml.Frame(a.getReportNumber(), a.getAddress(), a.getLatitude(),
                 a.getLongitude(), a.getMadeOn(), a.getValidUntil());
         return ReportHtml.document(frame, f, pages);
+    }
+
+    /** The balcony solar page, from the electricity of the baseline and PVGIS for an upright panel; null without a balcony. */
+    static String balconySolar(Assessment a, JsonNode answers, ReportFormat f, Baseline.Result baseline,
+                               List<SolarPoint> upright) {
+        Baseline.Line electricity = baseline.lines().stream().filter(l -> l.energy() == Baseline.Energy.ELECTRICITY)
+                .findFirst().orElse(null);
+        double kwh = electricity == null ? 0 : electricity.amountYear();
+        double price = electricity == null || electricity.pricePerKwh() == null ? 0 : electricity.pricePerKwh();
+        double yield = Double.NaN;
+        double[] monthly = null;
+        if (upright != null && !upright.isEmpty() && upright.stream().allMatch(p -> p != null)) {
+            yield = upright.stream().mapToDouble(SolarPoint::pvout).average().orElse(Double.NaN);
+            monthly = new double[12];
+            for (SolarPoint p : upright) {
+                if (p.pvoutMonthly() == null) {
+                    monthly = null;
+                    break;
+                }
+                for (int m = 0; m < 12; m++) monthly[m] += p.pvoutMonthly()[m] / upright.size();
+            }
+        }
+        CountryTable table = CountryTable.bundled();
+        BalconySolar.Result r = BalconySolar.of(answers, a.getCountry(), a.getCurrency(), kwh, price, yield, monthly, table);
+        if (r.status() == BalconySolar.Status.NO_BALCONY) return null; // no page for a balcony not offered
+        ReportFormat usd = new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD");
+        String name = new java.util.Locale.Builder().setRegion(a.getCountry()).build().getDisplayCountry(java.util.Locale.ENGLISH);
+        return new BalconySolarPage(r, f, usd, name, table).html();
     }
 
     /** The rooftop solar page, from the electricity of the baseline and the sun at the place. */
