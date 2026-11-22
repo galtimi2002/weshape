@@ -35,7 +35,7 @@ class SituationPageTest {
         List<Situation.Fact> facts = Situation.of(SampleAnswers.answers(), RO);
         assertThat(facts).extracting(Situation.Fact::label).containsExactly("BUILDING", "RENOVATED", "INSULATION",
                 "WINDOWS", "ENERGY USED FOR", "ENERGY SOURCES", "POWER CUTS", "FREE SPACE", "KEPT FREE", "OWNERSHIP",
-                "UPKEEP YOU CAN DO", "PRIORITY");
+                "PRIORITY");
         assertThat(facts).extracting(fact -> text(fact.value())).containsExactly(
                 "House, 2 floors, heated floor area about 120 m², 4 people living there, built 1960–1990, brick",
                 "The windows (10–20 years ago)",
@@ -47,7 +47,6 @@ class SituationPageTest {
                 "Roof medium, about 60 m², facing south · Balcony or wall small (1–2 m wide)",
                 "Back of the roof: there is a chimney",
                 "Owned",
-                "A little, now and then",
                 "Lower upfront cost");
     }
 

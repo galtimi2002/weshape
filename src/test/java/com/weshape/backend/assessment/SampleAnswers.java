@@ -70,7 +70,6 @@ public final class SampleAnswers {
               "facing": "south",
               "balconyFacing": "south",
               "ownership": "own",
-              "handsOn": "little",
               "priority": "upfront",
               "animals": [],
               "animalCounts": {},

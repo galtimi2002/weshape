@@ -13,10 +13,6 @@ public final class Eligibility {
         SMALL_WIND, MICRO_HYDRO, LOG_BOILER, PELLET_BOILER, BIOGAS, CLEAN_COOKING
     }
 
-    /** "No upkeep" excludes wind, hydro, biomass and biogas [expert input, section 7]. */
-    static final Set<Option> NEEDS_UPKEEP = EnumSet.of(Option.SMALL_WIND, Option.MICRO_HYDRO,
-            Option.LOG_BOILER, Option.PELLET_BOILER, Option.BIOGAS);
-
     /**
      * What a tenant can do without the landlord's works [expert input, section 6]: plug-in panels where
      * legal, efficiency steps (heat-pump or solar hot water and induction or pressure cookers need the
@@ -32,11 +28,13 @@ public final class Eligibility {
     private Eligibility() {
     }
 
-    /** The options left after the household's own limits. */
-    public static Set<Option> filter(Set<Option> candidates, boolean noUpkeep, boolean tenant) {
+    /**
+     * The options left after the household's own limits. Upkeep is not asked (Timi, 2026-11-22): every
+     * option's upkeep is described, and counted, in the report instead.
+     */
+    public static Set<Option> filter(Set<Option> candidates, boolean tenant) {
         Set<Option> out = EnumSet.noneOf(Option.class);
         out.addAll(candidates);
-        if (noUpkeep) out.removeAll(NEEDS_UPKEEP);
         if (tenant) out.retainAll(FOR_TENANTS);
         return out;
     }

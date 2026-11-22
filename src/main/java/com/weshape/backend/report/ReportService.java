@@ -139,6 +139,12 @@ public class ReportService {
             pages.add(new HeatPumpPage(heat, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD"),
                     CountryTable.bundled()).html());
         }
+        BoilerOption.Result boilers = BoilerOption.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC,
+                CountryTable.bundled());
+        if (boilers.status() != BoilerOption.Status.NO_HEATING) {
+            pages.add(new BoilerPage(boilers, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD"),
+                    CountryTable.bundled()).html());
+        }
         if (found != null) {
             SolarWaterHeater.Result water = SolarWaterHeater.of(answers, a.getCountry(), a.getCurrency(), baseline,
                     found.solar() == null ? Double.NaN : found.solar().pvout(), CountryTable.bundled());

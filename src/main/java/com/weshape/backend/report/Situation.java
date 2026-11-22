@@ -42,7 +42,6 @@ public final class Situation {
         add(out, "FREE SPACE", spaces());
         add(out, "KEPT FREE", keptFree());
         add(out, "OWNERSHIP", ownership());
-        add(out, "UPKEEP YOU CAN DO", upkeep());
         add(out, "PRIORITY", priority());
         return out;
     }
@@ -346,15 +345,6 @@ public final class Situation {
             case "building" -> "Being built or bought";
             case "rent" -> "Rented";
             case "shared" -> "Shared with others (e.g. a block of flats)";
-            default -> null;
-        };
-    }
-
-    private String upkeep() {
-        return switch (text("handsOn")) {
-            case "none" -> "None";
-            case "little" -> "A little, now and then";
-            case "regular" -> "Regular work is fine";
             default -> null;
         };
     }

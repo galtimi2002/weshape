@@ -273,19 +273,9 @@ class ExpertNumbersTest {
     @DisplayName("§6, §7, §9 Which options are shown")
     class EligibilityTest {
         @Test
-        @DisplayName("no upkeep: no wind, hydro, wood, pellets or biogas")
-        void noUpkeep() {
-            var all = EnumSet.allOf(Eligibility.Option.class);
-            var left = Eligibility.filter(all, true, false);
-            assertThat(left).doesNotContain(Eligibility.Option.SMALL_WIND, Eligibility.Option.MICRO_HYDRO,
-                    Eligibility.Option.LOG_BOILER, Eligibility.Option.PELLET_BOILER, Eligibility.Option.BIOGAS);
-            assertThat(left).contains(Eligibility.Option.ROOFTOP_PV, Eligibility.Option.AIR_HEAT_PUMP);
-        }
-
-        @Test
         @DisplayName("tenants: only what needs no landlord works")
         void tenant() {
-            var left = Eligibility.filter(EnumSet.allOf(Eligibility.Option.class), false, true);
+            var left = Eligibility.filter(EnumSet.allOf(Eligibility.Option.class), true);
             assertThat(left).containsExactlyInAnyOrder(Eligibility.Option.PLUG_IN_PV, Eligibility.Option.CLEAN_COOKING,
                     Eligibility.Option.BATTERY);
         }

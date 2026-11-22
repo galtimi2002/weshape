@@ -67,7 +67,6 @@ public final class AnswersCheck {
     private static final Set<String> AREA_SIZE = Set.of("small", "medium", "large", "none");
     private static final Set<String> FACING = Set.of("south", "eastWest", "north", "flat");
     private static final Set<String> OWNERSHIP = Set.of("own", "building", "rent", "shared");
-    private static final Set<String> HANDS_ON = Set.of("none", "little", "regular");
     private static final Set<String> PRIORITY = Set.of("upfront", "running", "environment", "reliable", "balanced");
     private static final Set<String> ANIMALS = Set.of("few", "foodWaste", "crops", "none");
     private static final Set<String> ANIMAL_KIND = Set.of("cattle", "pigs", "poultry", "horses", "sheepGoats");
@@ -155,7 +154,6 @@ public final class AnswersCheck {
 
         if (!spaces.isEmpty()) sizes(spaces, type);
         one("ownership", OWNERSHIP, true);
-        one("handsOn", HANDS_ON, true);
         one("priority", PRIORITY, true);
         followUps();
         exclude(spaces, type);
