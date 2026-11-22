@@ -128,6 +128,13 @@ public final class ReportHtml {
             td.mname { text-align: center; font-size: 7.6px; color: MUTED; padding-top: 3px; }
             .key { display: inline-block; width: 10px; }
             tr.total td { background-color: #EEF7F1; border-top: 1.5px solid #CBD3DF; font-weight: 700; }
+            table.rank { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+            table.rank td { border-bottom: 1px solid LINE; vertical-align: middle; }
+            table.rank td.rname { width: 32%; padding: 5px 8px 5px 0; }
+            table.rank td.rbar { width: 56%; padding: 5px 0; }
+            table.rank td.rscore { width: 12%; text-align: right; font-weight: 700; padding: 5px 0 5px 6px; }
+            table.stack { width: 100%; border-collapse: collapse; table-layout: fixed; }
+            table.stack td { height: 13px; padding: 0; border: 0; }
             """
             .replace("NAVY", NAVY).replace("GREEN", GREEN).replace("MUTED", MUTED)
             .replace("WATERMARK", WATERMARK).replace("LINE", LINE);

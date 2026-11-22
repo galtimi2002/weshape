@@ -8,6 +8,7 @@ import com.weshape.backend.assessment.AssessmentRepository;
 import com.weshape.backend.climate.ClimateData;
 import com.weshape.backend.bio.BioData;
 import com.weshape.backend.bio.BioPoint;
+import com.weshape.backend.calc.Scoring;
 import com.weshape.backend.exception.NotFoundException;
 import com.weshape.backend.geo.GeoData;
 import com.weshape.backend.geo.GeoPoint;
@@ -130,9 +131,18 @@ public class ReportService {
         List<Resources.Row> resources = found == null ? null : Resources.of(answers, f, a.getLatitude(), found);
         String page2 = new SituationPage(answers, a.getCountry(), f, baseline, monthlyMeanC, resources).html();
         List<String> pages = new ArrayList<>(List.of(page2));
-        if (found != null) pages.add(rooftopSolar(a, answers, f, baseline, found.solar()));
-        String balcony = found == null ? null : balconySolar(a, answers, f, baseline, found.upright());
-        if (balcony != null) pages.add(balcony);
+        CountryTable table = CountryTable.bundled();
+        ReportFormat usd = new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD");
+        RooftopSolar.Result roof = null;
+        if (found != null) {
+            roof = rooftopResult(a, answers, f, baseline, found.solar());
+            pages.add(new RooftopSolarPage(roof, f, usd, found.solar() == null ? null : found.solar().pvoutMonthly(), table).html());
+        }
+        BalconySolar.Result balconyResult = found == null ? null : balconyResult(a, answers, baseline, found.upright());
+        if (balconyResult != null && balconyResult.status() != BalconySolar.Status.NO_BALCONY) {
+            String name = new java.util.Locale.Builder().setRegion(a.getCountry()).build().getDisplayCountry(java.util.Locale.ENGLISH);
+            pages.add(new BalconySolarPage(balconyResult, f, usd, name, table).html());
+        }
         HeatPumpOption.Result heat = HeatPumpOption.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC,
                 CountryTable.bundled());
         if (heat.status() != HeatPumpOption.Status.NO_HEATING) {
@@ -145,8 +155,9 @@ public class ReportService {
             pages.add(new BoilerPage(boilers, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD"),
                     CountryTable.bundled()).html());
         }
+        SolarWaterHeater.Result water = null;
         if (found != null) {
-            SolarWaterHeater.Result water = SolarWaterHeater.of(answers, a.getCountry(), a.getCurrency(), baseline,
+            water = SolarWaterHeater.of(answers, a.getCountry(), a.getCurrency(), baseline,
                     found.solar() == null ? Double.NaN : found.solar().pvout(), CountryTable.bundled());
             if (water.status() != SolarWaterHeater.Status.NO_HOT_WATER) {
                 pages.add(new SolarWaterHeaterPage(water, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD"),
@@ -156,14 +167,19 @@ public class ReportService {
         OtherOptions.Result other = OtherOptions.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC, found,
                 CountryTable.bundled());
         pages.add(new OtherOptionsPage(other, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD")).html());
+        // As in the sample report: how the options were ranked comes right after "Your situation".
+        Scoring scoring = Scoring.bundled();
+        Ranking.Result ranking = Ranking.of(answers, a.getCurrency(), baseline,
+                new Ranking.Options(roof, balconyResult, water, heat, boilers, other), scoring, table);
+        pages.add(1, new RankingPage(ranking, scoring, f, table).html());
         ReportHtml.Frame frame = new ReportHtml.Frame(a.getReportNumber(), a.getAddress(), a.getLatitude(),
                 a.getLongitude(), a.getMadeOn(), a.getValidUntil());
         return ReportHtml.document(frame, f, pages);
     }
 
-    /** The balcony solar page, from the electricity of the baseline and PVGIS for an upright panel; null without a balcony. */
-    static String balconySolar(Assessment a, JsonNode answers, ReportFormat f, Baseline.Result baseline,
-                               List<SolarPoint> upright) {
+    /** Balcony solar, from the electricity of the baseline and PVGIS for an upright panel. */
+    static BalconySolar.Result balconyResult(Assessment a, JsonNode answers, Baseline.Result baseline,
+                                             List<SolarPoint> upright) {
         Baseline.Line electricity = baseline.lines().stream().filter(l -> l.energy() == Baseline.Energy.ELECTRICITY)
                 .findFirst().orElse(null);
         double kwh = electricity == null ? 0 : electricity.amountYear();
@@ -182,24 +198,18 @@ public class ReportService {
             }
         }
         CountryTable table = CountryTable.bundled();
-        BalconySolar.Result r = BalconySolar.of(answers, a.getCountry(), a.getCurrency(), kwh, price, yield, monthly, table);
-        if (r.status() == BalconySolar.Status.NO_BALCONY) return null; // no page for a balcony not offered
-        ReportFormat usd = new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD");
-        String name = new java.util.Locale.Builder().setRegion(a.getCountry()).build().getDisplayCountry(java.util.Locale.ENGLISH);
-        return new BalconySolarPage(r, f, usd, name, table).html();
+        return BalconySolar.of(answers, a.getCountry(), a.getCurrency(), kwh, price, yield, monthly, table);
     }
 
-    /** The rooftop solar page, from the electricity of the baseline and the sun at the place. */
-    static String rooftopSolar(Assessment a, JsonNode answers, ReportFormat f, Baseline.Result baseline, SolarPoint solar) {
+    /** Rooftop solar, from the electricity of the baseline and the sun at the place. */
+    static RooftopSolar.Result rooftopResult(Assessment a, JsonNode answers, ReportFormat f, Baseline.Result baseline,
+                                             SolarPoint solar) {
         Baseline.Line electricity = baseline.lines().stream().filter(l -> l.energy() == Baseline.Energy.ELECTRICITY)
                 .findFirst().orElse(null);
         double kwh = electricity == null ? 0 : electricity.amountYear();
         double price = electricity == null || electricity.pricePerKwh() == null ? 0 : electricity.pricePerKwh();
         double pvout = solar == null ? Double.NaN : solar.pvout();
-        CountryTable table = CountryTable.bundled();
-        RooftopSolar.Result r = RooftopSolar.of(answers, f, a.getCountry(), a.getCurrency(), a.getLatitude(), kwh, price,
-                pvout, table);
-        ReportFormat usd = new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD");
-        return new RooftopSolarPage(r, f, usd, solar == null ? null : solar.pvoutMonthly(), table).html();
+        return RooftopSolar.of(answers, f, a.getCountry(), a.getCurrency(), a.getLatitude(), kwh, price, pvout,
+                CountryTable.bundled());
     }
 }
