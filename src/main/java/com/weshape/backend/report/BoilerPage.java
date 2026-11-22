@@ -46,7 +46,7 @@ public final class BoilerPage {
         b.append("<table class=\"data cmp\"><thead><tr><th></th>");
         for (Variant x : v) b.append("<th class=\"head\">").append(esc(title(x.kind()))).append("</th>");
         b.append("</tr></thead><tbody>");
-        row(b, "Price, installed (our estimate)", v, x -> money.moneyRange(x.price().low(), x.price().high()));
+        row(b, "Equipment price", v, x -> money.moneyRange(x.price().low(), x.price().high()));
         row(b, "Heat from the fuel", v, x -> pct(x.kind().boiler.efficiency.low()) + "–"
                 + pct(x.kind().boiler.efficiency.high()) + " (about " + pct(x.kind().boiler.efficiency.typical()) + ")");
         row(b, "Fuel it needs a year", v, this::amount);
@@ -164,11 +164,10 @@ public final class BoilerPage {
         } else if (money != f) {
             rate = " There is no exchange rate for your currency, so prices are in US dollars.";
         }
-        out.add("Price: equipment and installation per house, our own estimate"
-                + (r.region().startsWith("global") ? " for countries of this income level" : " for " + r.region())
-                + ", to be confirmed by an expert (the expert’s only examples are from the UK: a log boiler about £5,000, "
-                + "a pellet boiler about £15,000). A log boiler includes the buffer tank it needs (about 50 L per kW, at "
-                + "least 300 L). A new chimney liner, a fuel store or grants are not counted." + rate);
+        out.add("Price: the equipment only, in European shops (November 2026), taxes included: a 25 kW log boiler with "
+                + "the 1,000 L buffer tank it needs (about 50 L per kW, at least 300 L), and a 15 kW pellet boiler with its "
+                + "burner and hopper. Outside Europe shop prices can differ. Installation, a chimney liner or a fuel store "
+                + "are not included. " + Installers.SOON + rate);
         out.add("Lifetime: about 20 years, so nothing is bought again within the 20 years counted.");
         out.add("Upkeep, not counted in the money: a log boiler is loaded by hand, a fill burns up to about 4 hours; a "
                 + "pellet boiler needs weekly cleaning, the ash and a yearly service. Solid-fuel boilers have local air "

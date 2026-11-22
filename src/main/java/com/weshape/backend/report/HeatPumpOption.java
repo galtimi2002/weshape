@@ -30,9 +30,10 @@ import java.util.Set;
  *       and hot water (an air-to-water heat pump with a cylinder does both);</li>
  *   <li>electricity = heat ÷ the measured seasonal factor for the climate zone ({@link HeatPump}), at the
  *       person's own electricity price;</li>
- *   <li>installed price from the expert's bands (Central and Eastern Europe €6,000–18,000, Western Europe
- *       €8,000–18,000; elsewhere by income group $5,000–8,000 or $8,000–15,000); ground-source adds the
- *       boreholes, €5,000–15,000;</li>
+ *   <li>equipment price from European shops, the same for every country (about 8 kW air-to-water,
+ *       €3,500–12,000, docs/research/equipment-prices.md E6, E7), no installation; a ground-source heat pump
+ *       also needs boreholes, which are works, not equipment: their price is "coming soon", so no money is
+ *       worked out for it (2026-11-22-equipment-prices.md);</li>
  *   <li>the machine bought again in year 15 at today's price of an air heat pump (the boreholes last 50
  *       years); the price of energy +3% a year;</li>
  *   <li>owners only; not in a hot zone (no heating season); ground-source only with a garden or land.</li>
@@ -42,8 +43,6 @@ public final class HeatPumpOption {
 
     /** The machine is bought again in this year [expert: air heat pump 15 years, 15–20]. */
     public static final int REPLACE_YEAR = 15;
-    /** Boreholes for a ground-source heat pump, € [expert input §11, S25]. */
-    public static final Range BOREHOLES_EUR = Range.of(5000, 15000);
 
     public enum Status { SHOWN, NO_HEATING, NOT_OWNER, NOTHING_TO_REPLACE, NO_CLIMATE, HOT_ZONE }
 
@@ -106,7 +105,6 @@ public final class HeatPumpOption {
         Optional<Range> airLocal = InstalledPrice.convert(air.price(), air.currency(), currency, table);
         String inCurrency = airLocal.isPresent() ? currency : "USD";
         Range airPrice = airLocal.orElseGet(() -> InstalledPrice.convert(air.price(), air.currency(), "USD", table).orElse(air.price()));
-        Range boreholes = InstalledPrice.convert(BOREHOLES_EUR, "EUR", inCurrency, table).orElse(BOREHOLES_EUR);
 
         List<Variant> variants = new ArrayList<>();
         variants.add(variant(HeatPump.Kind.AIR, zone, heat, cost, co2, elecPrice, gPerKwh, airPrice, airPrice.typical(),
@@ -114,8 +112,9 @@ public final class HeatPumpOption {
         boolean ground = (spaces.contains("garden") || spaces.contains("land") || spaces.contains("notSure"))
                 && !"none".equals(a.path("sizes").path("garden").path("size").asText());
         if (ground) {
-            variants.add(variant(HeatPump.Kind.GROUND, zone, heat, cost, co2, elecPrice, gPerKwh, airPrice.plus(boreholes),
-                    airPrice.typical(), inCurrency.equals(currency)));
+            // The boreholes' price is coming soon (from partner installers): the machine only, no money worked out.
+            variants.add(variant(HeatPump.Kind.GROUND, zone, heat, cost, co2, elecPrice, gPerKwh, airPrice,
+                    airPrice.typical(), false));
         }
         InstalledPrice.Basis basis = air.region().startsWith("global")
                 ? (table.income(country) == CountryTable.Income.UNKNOWN ? InstalledPrice.Basis.GLOBAL_BAND_INCOME_UNKNOWN
@@ -165,16 +164,9 @@ public final class HeatPumpOption {
     record Band(Range price, String currency, String region) {
     }
 
-    /** The expert's installed band for an air-to-water heat pump per house [expert input §11, S25]. */
+    /** An air-to-water heat pump of about 8 kW, the machine only, in European shops [E6, E7], for every country. */
     static Band airBand(String country, CountryTable.Income income) {
-        String c = country == null ? "" : country.toUpperCase(Locale.ROOT);
-        if (InstalledPrice.isCentralEasternEurope(c)) return new Band(Range.of(6000, 18000), "EUR", "Central and Eastern Europe");
-        if (InstalledPrice.isWesternEurope(c)) return new Band(Range.of(8000, 18000), "EUR", "Western Europe");
-        return switch (income) {
-            case LOW, LOWER_MIDDLE -> new Band(Range.of(5000, 8000), "USD", "global band, low");
-            case UPPER_MIDDLE, HIGH -> new Band(Range.of(8000, 15000), "USD", "global band, medium");
-            case UNKNOWN -> new Band(Range.of(5000, 15000), "USD", "global band, low to medium");
-        };
+        return new Band(Range.of(3500, 12000), "EUR", InstalledPrice.EUROPEAN_SHOPS);
     }
 
     private static Result empty(Status s, HeatDemand.Zone zone, String currency) {

@@ -40,7 +40,7 @@ class SolarWaterHeaterTest {
         double pricePerKwh = 2180.0 / 650 / 11.0; // the gas bills, Romania 11.0 kWh/m³
         assertThat(r.savingFirstYear()).isCloseTo(gas * pricePerKwh, within(1e-6));
         assertThat(r.areaM2()).isEqualTo(Range.of(4, 6));
-        assertThat(r.price()).isEqualTo(InstalledPrice.convert(Range.of(1500, 4000), "USD", "RON", InstalledPriceTest.T)
+        assertThat(r.price()).isEqualTo(InstalledPrice.convert(SolarWaterHeater.EQUIPMENT_EUR, "EUR", "RON", InstalledPriceTest.T)
                 .orElseThrow());
         assertThat(r.paybackYears().typical()).isCloseTo(Payback.years(r.price().typical(), r.savingFirstYear(), 0, 0, 0),
                 within(1e-9));
@@ -89,6 +89,6 @@ class SolarWaterHeaterTest {
         assertThat(t).contains("Covered by the sun about 67%");
         assertThat(t).contains("It replaces Piped gas: about " + RooftopSolarTest.RO.whole(r.fuelSavedKwh()) + " kWh a year less");
         assertThat(t).contains("we take what heats the water now as piped gas");
-        assertThat(t).contains("Not yet checked against installers’ quotes");
+        assertThat(t).contains("Equipment price").contains("Installation is not included");
     }
 }

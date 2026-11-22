@@ -27,7 +27,7 @@ import java.util.Set;
  *   <li>The roof: the part facing the chosen way (a gable half, a hip third, a flat roof whole, an
  *       east–west gable both halves), less a chimney or a window with their margins; a part kept free for
  *       any other reason is taken to be the good side.</li>
- *   <li>Installed price from the expert's bands ({@link InstalledPrice}); the inverter again in year 12
+ *   <li>Equipment price from European shops ({@link InstalledPrice}), no installation; the inverter again in year 12
  *       at {@link #INVERTER_SHARE} of the price; the price of electricity +3% a year; the panels −0.5% a year.</li>
  *   <li>Upkeep is not counted in money; the report says what it needs.</li>
  * </ul>
@@ -74,7 +74,7 @@ public final class RooftopSolar {
      *
      * @param kwh          its capacity
      * @param forCuts      larger than the left-over needs, because of the power cuts
-     * @param price        installed, in the solar price's currency
+     * @param price        equipment, in the solar price's currency
      * @param cost         its price in year 12 (bought again at today's price)
      * @param backupHours  how long it keeps the essentials (fridge, lights, router: 5–10 kWh a day) on in a cut
      */

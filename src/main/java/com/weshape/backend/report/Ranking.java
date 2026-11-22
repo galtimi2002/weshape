@@ -2,6 +2,7 @@ package com.weshape.backend.report;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.weshape.backend.calc.HeatPump;
+import com.weshape.backend.calc.Payback;
 import com.weshape.backend.calc.Range;
 import com.weshape.backend.calc.Scoring;
 import com.weshape.backend.calc.Scoring.Criterion;
@@ -45,7 +46,7 @@ public final class Ranking {
     /**
      * One option as it enters the ranking.
      *
-     * @param price          installed, in the person's currency
+     * @param price          the equipment, in the person's currency
      * @param paybackYears   central; null when it does not pay back within 20 years
      * @param coverage       share of the demand it targets that it covers, 0–1
      * @param savingRange    first year's saving, low to high
@@ -53,7 +54,18 @@ public final class Ranking {
      */
     public record Candidate(String name, Range price, Double paybackYears, double savingFirstYear, double coverage,
                             double co2SavedKg, int maintenance, double reliabilityHours, int siteFit, Double netCash20,
-                            Range savingRange, Range paybackRange) {
+                            Range savingRange, Range paybackRange, Cash cash) {
+    }
+
+    /**
+     * What the money over the years needs besides the price and the saving, for the sensitivity page.
+     *
+     * @param degradation  the share the saving loses each year (solar panels), 0 otherwise
+     * @param replaceYear  the year a part is bought again, 0 for none
+     * @param todayCost    for the heating options: what the fuels they replace cost today; null otherwise
+     */
+    public record Cash(double degradation, int replaceYear, double replaceCost, Double todayCost) {
+        static final Cash NONE = new Cash(0, 0, 0, null);
     }
 
     /**
@@ -123,7 +135,9 @@ public final class Ranking {
                         : r.roofKwp().typical() >= 2 * v.kWp() ? SITE_ROOMY : SITE_ENOUGH;
                 candidates.add(new Candidate(name, v.price(), central(v.paybackYears()), v.savingFirstYear().typical(),
                         share(v.usedKwh().typical(), homeKwh), v.co2SavedKg(), MAINT_ROOFTOP,
-                        v.battery() != null ? HOURS_ALL_DAY : HOURS_SOLAR, site, v.netCash20(), v.savingFirstYear(), v.paybackYears()));
+                        v.battery() != null ? HOURS_ALL_DAY : HOURS_SOLAR, site, v.netCash20(), v.savingFirstYear(), v.paybackYears(),
+                        new Cash(Payback.PV_DEGRADATION, RooftopSolar.INVERTER_YEAR,
+                                v.inverterCost() + (v.battery() == null ? 0 : v.battery().cost()), null)));
             }
         }
         if (o.balcony() != null && o.balcony().status() == BalconySolar.Status.SHOWN) {
@@ -135,7 +149,8 @@ public final class Ranking {
                 String size = a.path("sizes").path("balcony").path("size").asText("");
                 candidates.add(new Candidate(name, b.price(), central(b.paybackYears()), b.savingFirstYear().typical(),
                         share(b.usedKwh().typical(), homeKwh), b.co2SavedKg(), MAINT_BALCONY, HOURS_SOLAR,
-                        "large".equals(size) ? SITE_ROOMY : SITE_ENOUGH, b.netCash20(), b.savingFirstYear(), b.paybackYears()));
+                        "large".equals(size) ? SITE_ROOMY : SITE_ENOUGH, b.netCash20(), b.savingFirstYear(), b.paybackYears(),
+                        new Cash(Payback.PV_DEGRADATION, 0, 0, null)));
             }
         }
         if (o.water() != null && o.water().status() == SolarWaterHeater.Status.SHOWN) {
@@ -145,20 +160,25 @@ public final class Ranking {
             } else {
                 candidates.add(new Candidate("Solar water heater", w.price(), central(w.paybackYears()), w.savingFirstYear(),
                         Math.min(1, w.cover()), w.co2SavedKg(), MAINT_SOLAR_WATER, HOURS_ALL_DAY, SITE_ENOUGH,
-                        w.netCash20(), Range.exactly(w.savingFirstYear()), w.paybackYears()));
+                        w.netCash20(), Range.exactly(w.savingFirstYear()), w.paybackYears(), Cash.NONE));
             }
         }
         if (o.heatPump() != null && o.heatPump().status() == HeatPumpOption.Status.SHOWN) {
             HeatPumpOption.Result h = o.heatPump();
             for (HeatPumpOption.Variant v : h.variants()) {
                 String name = HeatPumpPage.title(v);
+                if (v.kind() == HeatPump.Kind.GROUND) {
+                    needsPrice.add(new Left(name, "the boreholes are building work: their price is " + Installers.SOON_SHORT));
+                    continue;
+                }
                 if (!currency.equals(h.currency())) {
                     needsPrice.add(new Left(name, "no exchange rate for your currency: the price is only in US dollars"));
                     continue;
                 }
                 int site = v.kind() == HeatPump.Kind.GROUND && roomyGround(a, spaces) ? SITE_ROOMY : SITE_ENOUGH;
                 candidates.add(new Candidate(name, v.price(), central(v.paybackYears()), v.savingFirstYear().typical(), 1,
-                        v.co2SavedKg(), MAINT_HEAT_PUMP, HOURS_ALL_DAY, site, v.netCash20(), v.savingFirstYear(), v.paybackYears()));
+                        v.co2SavedKg(), MAINT_HEAT_PUMP, HOURS_ALL_DAY, site, v.netCash20(), v.savingFirstYear(), v.paybackYears(),
+                        new Cash(0, HeatPumpOption.REPLACE_YEAR, v.replaceCost(), h.fuelCost())));
             }
         }
         if (o.boilers() != null && o.boilers().status() == BoilerOption.Status.SHOWN) {
@@ -176,7 +196,8 @@ public final class Ranking {
                 }
                 candidates.add(new Candidate(name, v.price(), central(v.paybackYears()), v.savingFirstYear().typical(), 1,
                         v.co2SavedKg(), v.kind() == BoilerOption.Kind.LOG ? MAINT_LOG : MAINT_PELLET, HOURS_ALL_DAY,
-                        roomyGround(a, spaces) ? SITE_ROOMY : SITE_ENOUGH, v.netCash20(), v.savingFirstYear(), v.paybackYears()));
+                        roomyGround(a, spaces) ? SITE_ROOMY : SITE_ENOUGH, v.netCash20(), v.savingFirstYear(), v.paybackYears(),
+                        new Cash(0, 0, 0, br.fuelCost())));
             }
         }
         if (o.other() != null) {
@@ -192,7 +213,7 @@ public final class Ranking {
                             ? SITE_ROOMY : SITE_ENOUGH;
                     candidates.add(new Candidate(name, w.price(), central(w.paybackYears()), w.saving().typical(),
                             share(w.usedKwh().typical(), homeKwh), w.co2SavedKg(), MAINT_WIND, HOURS_WIND, site,
-                            w.netCash20(), w.saving(), w.paybackYears()));
+                            w.netCash20(), w.saving(), w.paybackYears(), Cash.NONE));
                 }
             }
             if (o.other().hydro().status() == OtherOptions.HydroStatus.SHOWN) {
@@ -200,15 +221,15 @@ public final class Ranking {
             }
             OtherOptions.BiogasResult g = o.other().biogas();
             if (g.status() == OtherOptions.BiogasStatus.SHOWN) {
-                if (g.saving() == null || !currency.equals(g.currency())) {
-                    needsPrice.add(new Left("Biogas from manure", g.saving() == null
-                            ? (g.cookingNeedKwh() == null ? "needs how many people cook" : "needs your cooking fuel's price")
-                            : "no exchange rate for your currency: the price is only in US dollars"));
+                if (g.price() == null || g.saving() == null) {
+                    needsPrice.add(new Left("Biogas from manure", g.price() == null
+                            ? "the digester is building work: its price is " + Installers.SOON_SHORT
+                            : g.cookingNeedKwh() == null ? "needs how many people cook" : "needs your cooking fuel's price"));
                 } else {
                     double cover = g.cookingNeedKwh() == null ? 0 : share(g.usedKwh().typical(), g.cookingNeedKwh().typical());
                     candidates.add(new Candidate("Biogas from manure", g.price(), central(g.paybackYears()),
                             g.saving().typical(), cover, g.co2SavedKg(), MAINT_BIOGAS, HOURS_ALL_DAY, SITE_ENOUGH,
-                            g.netCash20(), g.saving(), g.paybackYears()));
+                            g.netCash20(), g.saving(), g.paybackYears(), Cash.NONE));
                 }
             }
             if (o.other().cooking().today() == OtherOptions.Today.GAS) {

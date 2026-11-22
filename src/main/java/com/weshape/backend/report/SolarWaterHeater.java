@@ -24,13 +24,16 @@ import java.util.Set;
  *   <li>it saves what heats the water now, taken in this order: piped gas, district heat, bottled gas,
  *       electricity, firewood, pellets, at the person's own price per kWh and the heater's efficiency;</li>
  *   <li>1–1.5 m² of collector a person (expert); on the roof or in the garden; owners only;</li>
- *   <li>installed price: the expert's estimate for 4–6 m² with a tank, $1,500–4,000, and $1,000–2,500 in
- *       low and lower-middle income countries [Judgement]; for another number of people half the price is
- *       fixed, half follows the size [Judgement];</li>
+ *   <li>equipment price: a 200 L set with collectors and tank in shops, €400–1,500 (E8; low end
+ *       [Judgement]), for 4 people, the same for every country; no installation (2026-11-22-equipment-prices.md);
+ *       for another number of people half the price is fixed, half follows the size [Judgement];</li>
  *   <li>lasts about 20 years (expert): nothing replaced; the price of energy +3% a year.</li>
  * </ul>
  */
 public final class SolarWaterHeater {
+
+    /** A 200 L set (collectors, tank, fittings) in shops, for {@link #PRICE_PEOPLE} people, € [E8; low end Judgement]. */
+    public static final Range EQUIPMENT_EUR = Range.of(400, 1500);
 
     /** Heat for hot water, kWh a person a year [expert input §2, S2, S7]. */
     public static final double KWH_PER_PERSON = 800;
@@ -93,14 +96,11 @@ public final class SolarWaterHeater {
         Range area = M2_PER_PERSON.times(people);
 
         CountryTable.Income income = table.income(country);
-        Range usd = income == CountryTable.Income.LOW || income == CountryTable.Income.LOWER_MIDDLE
-                ? Range.of(1000, 2500) : income == CountryTable.Income.UNKNOWN ? Range.of(1000, 4000) : Range.of(1500, 4000);
-        InstalledPrice.Basis basis = income == CountryTable.Income.UNKNOWN
-                ? InstalledPrice.Basis.GLOBAL_BAND_INCOME_UNKNOWN : InstalledPrice.Basis.GLOBAL_BAND;
-        usd = usd.times(FIXED_SHARE + (1 - FIXED_SHARE) * people / PRICE_PEOPLE);
-        Optional<Range> local = InstalledPrice.convert(usd, "USD", currency, table);
-        Range price = local.orElse(usd);
+        Range eur = EQUIPMENT_EUR.times(FIXED_SHARE + (1 - FIXED_SHARE) * people / PRICE_PEOPLE);
+        InstalledPrice.Basis basis = InstalledPrice.Basis.REGIONAL;
+        Optional<Range> local = InstalledPrice.convert(eur, "EUR", currency, table);
         String inCurrency = local.isPresent() ? currency : "USD";
+        Range price = local.orElseGet(() -> InstalledPrice.convert(eur, "EUR", "USD", table).orElse(eur));
 
         Range savingRange = Range.exactly(saving);
         Range simple = inCurrency.equals(currency) ? Payback.simple(price, savingRange) : null;

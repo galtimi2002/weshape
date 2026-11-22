@@ -67,7 +67,7 @@ public final class OtherOptionsPage {
         rows.add(new String[]{"Turbine", f.whole(OtherOptions.WIND_KW) + NBSP + "kW on a " + f.roundLength(Resources.TOWER_M)
                 + " tower; the wind at the top about " + f.speed(w.hub().speedMs())
                 + (w.hub().verdict() == Wind.Verdict.GOOD ? " (good)" : " (possible: measure for a year first)")});
-        rows.add(new String[]{"Price, installed (our estimate)", m.moneyRange(w.price().low(), w.price().high())});
+        rows.add(new String[]{"Equipment price (our estimate)", m.moneyRange(w.price().low(), w.price().high())});
         rows.add(new String[]{"Electricity a year", "about " + f.whole(round10(w.kwhYear().typical())) + NBSP + "kWh ("
                 + f.whole(round10(w.kwhYear().low())) + "–" + f.whole(round10(w.kwhYear().high())) + ")"});
         rows.add(new String[]{"Used in your home", "about " + f.whole(round10(w.usedKwh().typical())) + NBSP
@@ -99,7 +99,7 @@ public final class OtherOptionsPage {
         rows.add(new String[]{"Electricity a year", "about " + f.whole(round10(h.kwhYear())) + NBSP + "kWh if it runs all the time"});
         rows.add(new String[]{"Worth a year", h.worthAtMost() == null ? "not known without your electricity price"
                 : "at most about " + f.money(ReportFormat.rounded(h.worthAtMost())) + ", if your home uses all of it"});
-        rows.add(new String[]{"Price", "depends on the site: ask an installer (the pipe alone is 30–50% of the cost)"});
+        rows.add(new String[]{"Price", "depends on the site, " + Installers.SOON_SHORT + " (the pipe alone is 30–50% of the cost)"});
         rows.add(new String[]{"Your work", "keep the intake clear of leaves and debris, often in autumn; a water-use "
                 + "permit first"});
         table(b, rows);
@@ -133,12 +133,12 @@ public final class OtherOptionsPage {
                 : "about " + f.whole(round10(g.cookingNeedKwh().typical())) + NBSP + "kWh of gas a year; "
                 + (g.kwhYear().typical() >= g.cookingNeedKwh().typical() ? "the biogas covers it, the rest is not counted"
                 : "the biogas covers about " + f.whole(100 * g.kwhYear().typical() / g.cookingNeedKwh().typical()) + "%")});
-        rows.add(new String[]{"Price, installed (our estimate)", m.moneyRange(g.price().low(), g.price().high())});
+        rows.add(new String[]{"Price", "the digester is building work: " + Installers.SOON_SHORT});
         rows.add(new String[]{"Saves a year", g.saving() == null ? "not known (" + (g.cookingNeedKwh() == null
                 ? "how many people cook" : "your cooking fuel’s price") + ")"
                 : "about " + f.money(ReportFormat.rounded(g.saving().typical())) + ", instead of "
                 + SituationPage.name(g.replaces()).toLowerCase()});
-        rows.add(new String[]{"Pays back in", payback(g.paybackYears(), g.saving())});
+        rows.add(new String[]{"Pays back in", "– (needs the digester’s price)"});
         rows.add(new String[]{"Money after 20 years", net(g.netCash20())});
         if (g.saving() != null) rows.add(new String[]{"CO₂ avoided a year", "about " + f.mass(g.co2SavedKg())});
         rows.add(new String[]{"Your work", "feeding it every day, about 20–40 minutes; the slurry is a good fertiliser"});
@@ -223,8 +223,8 @@ public final class OtherOptionsPage {
             out.add("Wind: small turbines give on average " + pct(Wind.CAPACITY_FACTOR.typical()) + " of their full power "
                     + "over a year (measured " + pct(Wind.CAPACITY_FACTOR.low()) + "–" + pct(Wind.CAPACITY_FACTOR.high())
                     + "); the share used at home is taken as measured for solar panels without a battery, on the safe side. "
-                    + "Price: our own estimate, $4,000–8,000 per kW installed with the tower, to be confirmed by an expert "
-                    + "(the expert’s only example: a 1.2 kW rooftop turbine about $11,000). About "
+                    + "Price: the equipment only, our own estimate from cost guides (a 5 kW turbine with its controller and "
+                    + "tower, €700–2,400 per kW), to be confirmed; no foundation or installation. " + Installers.SOON + " About "
                     + OtherOptions.LIFETIME_YEARS + " years.");
         }
         if (r.hydro().status() == OtherOptions.HydroStatus.SHOWN) {
@@ -235,8 +235,10 @@ public final class OtherOptionsPage {
         if (r.biogas().status() == OtherOptions.BiogasStatus.SHOWN) {
             out.add("Biogas: gas from each animal’s manure, about " + f.number(Biogas.KWH_PER_M3.typical(), 0) + NBSP
                     + "kWh per m³; it replaces the gas for cooking only (about 200 kWh per person a year, expert), the rest "
-                    + "is not counted. Price: our own estimate from a Kenyan 6–10 m³ fixed-dome digester (KES 120,000–200,000 "
-                    + "with the building work), to be confirmed. About " + OtherOptions.LIFETIME_YEARS + " years. In cold "
+                    + "is not counted. The digester is building work, so its price is not in this report. "
+                    + "We do not give an estimate of our own: its cost depends on the size, the "
+                    + "ground, the local materials and wages, and whether you build part of it yourself, and can differ "
+                    + "several times over, so a guess could mislead your decision. " + Installers.SOON + " About " + OtherOptions.LIFETIME_YEARS + " years. In cold "
                     + "winters it gives less gas unless kept warm.");
         }
         if (r.cooking().gasKwh() != null) {

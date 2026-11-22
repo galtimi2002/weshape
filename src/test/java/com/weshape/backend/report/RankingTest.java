@@ -74,7 +74,7 @@ class RankingTest {
     void best() {
         double ronPerEur = 4.6 / 0.93;
         Candidate c = new Candidate("ideal", Range.exactly(450 * ronPerEur), 3.0, 1000, 1, 500, 0, 23, 100, 0.0,
-                Range.exactly(1000), Range.exactly(3));
+                Range.exactly(1000), Range.exactly(3), Ranking.Cash.NONE);
         for (Scoring.Priority p : Scoring.Priority.values()) {
             Scored s = Ranking.score(c, p, S, "RON", InstalledPriceTest.T, 1000, 500);
             assertThat(s.score()).isCloseTo(100, within(1e-6));

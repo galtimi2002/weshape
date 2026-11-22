@@ -47,13 +47,13 @@ class HeatPumpOptionTest {
         assertThat(saving).isNegative();
         assertThat(air.paybackYears()).isNull();
         double ronPerEur = 4.6 / 0.93;
-        assertThat(air.price().low()).isCloseTo(6000 * ronPerEur, within(1e-6));
+        assertThat(air.price().low()).isCloseTo(3500 * ronPerEur, within(1e-6));
         assertThat(air.co2SavedKg()).isCloseTo(gas.co2Kg().typical()
                 - air.electricityKwh().typical() * Co2.electricity("RO").gPerKwh().typical() / 1000, within(1e-6));
     }
 
     @Test
-    @DisplayName("with a garden: ground-source too, factor 4.3, the boreholes added, the machine again in year 15")
+    @DisplayName("with a garden: ground-source too, factor 4.3, the machine's price only (the boreholes coming soon), no payback")
     void ground() {
         ObjectNode a = SampleAnswers.answers();
         ((com.fasterxml.jackson.databind.node.ArrayNode) a.get("spaces")).add("garden");
@@ -63,8 +63,8 @@ class HeatPumpOptionTest {
         Variant g = r.variants().get(1);
         assertThat(g.kind()).isEqualTo(HeatPump.Kind.GROUND);
         assertThat(g.factor()).isEqualTo(HeatPump.GROUND_FIELD);
-        Range boreholes = InstalledPrice.convert(HeatPumpOption.BOREHOLES_EUR, "EUR", "RON", InstalledPriceTest.T).orElseThrow();
-        assertThat(g.price().typical()).isCloseTo(r.variants().get(0).price().typical() + boreholes.typical(), within(1e-6));
+        assertThat(g.price().typical()).isCloseTo(r.variants().get(0).price().typical(), within(1e-6));
+        assertThat(g.paybackYears()).isNull();
         assertThat(g.replaceCost()).isCloseTo(r.variants().get(0).price().typical(), within(1e-6));
     }
 
@@ -95,5 +95,6 @@ class HeatPumpOptionTest {
         assertThat(t).contains("a year more").contains("Pays back in never: it costs more to run");
         assertThat(t).contains("Fraunhofer ISE field trial");
         assertThat(t).contains("Bought again in year 15 the machine");
+        assertThat(t).contains("Equipment price").contains("Installation is not included");
     }
 }

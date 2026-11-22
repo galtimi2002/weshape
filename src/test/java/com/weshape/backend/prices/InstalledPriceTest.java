@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
-/** docs/decisions/2026-11-22-rooftop-solar.md: the expert's installed bands, by region or income group. */
-@DisplayName("Installed prices from the expert's bands")
+/** docs/decisions/2026-11-22-equipment-prices.md: equipment prices from European shops, converted, no installation. */
+@DisplayName("Equipment prices from European shops")
 public class InstalledPriceTest {
 
     public static final CountryTable T = CountryTable.parse(CountryTableTest.CSV + """
@@ -17,45 +17,36 @@ public class InstalledPriceTest {
             JP,JPY,150,2024,HIC
             """);
 
+    static final double RON_PER_EUR = 4.6 / 0.93;
+
     @Test
-    @DisplayName("Romania: Central and Eastern Europe, €0.80–1.20 a watt, in lei")
+    @DisplayName("Romania: €0.45–0.90 a watt from European shops, in lei")
     void romania() {
         InstalledPrice.PerWatt p = InstalledPrice.rooftopPvPerWatt("RO", "RON", T);
         assertThat(p.basis()).isEqualTo(InstalledPrice.Basis.REGIONAL);
-        assertThat(p.region()).isEqualTo("Central and Eastern Europe");
+        assertThat(p.region()).isEqualTo(InstalledPrice.EUROPEAN_SHOPS);
         assertThat(p.currency()).isEqualTo("RON");
-        double ronPerEur = 4.6 / 0.93;
-        assertThat(p.perWatt().low()).isCloseTo(0.80 * ronPerEur, within(1e-9));
-        assertThat(p.perWatt().high()).isCloseTo(1.20 * ronPerEur, within(1e-9));
+        assertThat(p.perWatt().low()).isCloseTo(0.45 * RON_PER_EUR, within(1e-9));
+        assertThat(p.perWatt().high()).isCloseTo(0.90 * RON_PER_EUR, within(1e-9));
     }
 
     @Test
-    @DisplayName("Kenya (lower-middle income, no regional example): the low band, $0.5–1.0 a watt")
-    void kenya() {
-        InstalledPrice.PerWatt p = InstalledPrice.rooftopPvPerWatt("KE", "KES", T);
-        assertThat(p.basis()).isEqualTo(InstalledPrice.Basis.GLOBAL_BAND);
-        assertThat(p.perWatt().low()).isCloseTo(0.5 * 134, within(1e-9));
-        assertThat(p.perWatt().high()).isCloseTo(1.0 * 134, within(1e-9));
+    @DisplayName("outside Europe the same European price, converted: Kenya, Japan, the United States")
+    void elsewhere() {
+        InstalledPrice.PerWatt ke = InstalledPrice.rooftopPvPerWatt("KE", "KES", T);
+        assertThat(ke.basis()).isEqualTo(InstalledPrice.Basis.REGIONAL);
+        assertThat(ke.perWatt().low()).isCloseTo(0.45 * 134 / 0.93, within(1e-9));
+        assertThat(InstalledPrice.rooftopPvPerWatt("JP", "JPY", T).perWatt().high()).isCloseTo(0.90 * 150 / 0.93, within(1e-9));
+        assertThat(InstalledPrice.rooftopPvPerWatt("US", "USD", T).perWatt().low()).isCloseTo(0.45 / 0.93, within(1e-9));
     }
 
     @Test
-    @DisplayName("Japan (high income, no example): the middle band; the United States: the expert's high example")
-    void bands() {
-        assertThat(InstalledPrice.rooftopPvPerWatt("JP", "JPY", T).perWatt().low()).isCloseTo(150, within(1e-9));
-        assertThat(InstalledPrice.rooftopPvPerWatt("US", "USD", T).perWatt()).isEqualTo(Range.of(2.3, 3.6));
-        assertThat(InstalledPrice.rooftopPvPerWatt("IN", "INR", T).perWatt()).isEqualTo(Range.of(40, 55));
-    }
-
-    @Test
-    @DisplayName("no rate for the currency: US dollars, said so; unknown income: the low-to-middle band")
+    @DisplayName("no rate for the currency: US dollars, said so")
     void missing() {
         InstalledPrice.PerWatt p = InstalledPrice.rooftopPvPerWatt("VE", "VES", T);
         assertThat(p.inUsd()).isTrue();
         assertThat(p.currency()).isEqualTo("USD");
-        assertThat(p.perWatt()).isEqualTo(Range.of(1.0, 2.0)); // upper-middle income
-        InstalledPrice.PerWatt unknown = InstalledPrice.rooftopPvPerWatt("XX", "USD", T);
-        assertThat(unknown.basis()).isEqualTo(InstalledPrice.Basis.GLOBAL_BAND_INCOME_UNKNOWN);
-        assertThat(unknown.perWatt()).isEqualTo(Range.of(0.5, 2.0));
+        assertThat(p.perWatt().high()).isCloseTo(0.90 / 0.93, within(1e-9));
     }
 
     @Test
@@ -70,12 +61,11 @@ public class InstalledPriceTest {
     }
 
     @Test
-    @DisplayName("a home battery, installed: $300–600 a kWh in Romania (upper income), $200–300 in Kenya, R7,500–9,500 in South Africa")
+    @DisplayName("a home battery: €150–500 a kWh from European shops, for every country")
     void battery() {
         InstalledPrice.PerWatt ro = InstalledPrice.batteryPerKwh("RO", "RON", T);
-        assertThat(ro.perWatt().low()).isCloseTo(300 * 4.6, within(1e-9));
-        assertThat(ro.perWatt().high()).isCloseTo(600 * 4.6, within(1e-9));
-        assertThat(InstalledPrice.batteryPerKwh("KE", "KES", T).perWatt().low()).isCloseTo(200 * 134, within(1e-9));
-        assertThat(InstalledPrice.batteryPerKwh("ZA", "ZAR", T).basis()).isEqualTo(InstalledPrice.Basis.REGIONAL);
+        assertThat(ro.perWatt().low()).isCloseTo(150 * RON_PER_EUR, within(1e-9));
+        assertThat(ro.perWatt().high()).isCloseTo(500 * RON_PER_EUR, within(1e-9));
+        assertThat(InstalledPrice.batteryPerKwh("KE", "KES", T).perWatt().low()).isCloseTo(150 * 134 / 0.93, within(1e-9));
     }
 }

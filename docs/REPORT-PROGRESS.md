@@ -12,8 +12,8 @@ app `flutter analyze` and `flutter test`), and only then commit. Nothing is push
   XHTML pages → `ReportPdf` (openhtmltopdf). Frame and CSS: `ReportHtml`. Formats (numbers, dates,
   money, units by country): `ReportFormat`.
 - Prices: `prices/CountryTable` (World Bank exchange rates and income groups, `calc/countries.csv`,
-  rebuilt with `CountryTableBuilder` on Timi's computer) and `prices/InstalledPrice` (the expert's
-  installed bands).
+  rebuilt with `CountryTableBuilder` on Timi's computer) and `prices/InstalledPrice` (equipment
+  prices from European shops, converted; the class keeps its old name).
 - Money over the years: `calc/Payback` (+3% a year, panels −0.5% a year, replacements in a given year,
   payback ranges combined statistically).
 - Tests use `SampleAnswers` (the Cluj house) and `BaselineTest.CLUJ` (monthly temperatures).
@@ -33,9 +33,12 @@ app `flutter analyze` and `flutter test`), and only then commit. Nothing is push
 | Small wind, micro-hydro, biogas, clean cooking (one page) | 2026-11-22-wind-water-biogas-cooking.md |
 | Ranking (page after "Your situation") | 2026-11-22-ranking.md |
 | Page 1, the summary | 2026-11-22-summary.md |
+| Equipment prices only, installation "coming soon" (all options) | 2026-11-22-equipment-prices.md |
 
 Agreed everywhere: no export (the left-over stays with the person, worth 0 in money, the report says
-how much); installed prices from the expert's bands, by region or World Bank income group; every
+how much); **equipment prices only, installation not included** (European shop prices, converted for every
+country; installation "coming soon", from partner installers; boreholes and biogas digesters "coming
+soon" too, so no payback for them yet, Timi 2026-11-22); every
 figure's source in a "How it was worked out" block; the upkeep question is gone (Timi, 2026-11-22):
 nothing is left out because of upkeep, every option's upkeep is written in the report as text
 (what it needs), **never counted in the money**; the money counts only parts bought again (inverter, battery,
@@ -63,8 +66,8 @@ the text; English only for now.
 
 - For the expert: our judgements (30% fixed part of a small PV system, 15% inverter, hybrid +10%,
   battery and heat pump bands mapping, solar water heater cover above 60%, 1,100 kWh/kWp reference,
-  log and pellet boiler installed prices, "garden or land" as the rural test, small wind $4,000–8,000/kW,
-  biogas digester bands, solar self-consumption shares used for wind, the ranking's maintenance,
+  "garden or land" as the rural test, small wind equipment €700–2,400/kW, the solar water heater's half
+  fixed price, solar self-consumption shares used for wind, the ranking's maintenance,
   reliability and site-fit tiers).
 - `countries.csv`: Zimbabwe's currency code (ZWL in Java, ZiG in the World Bank data).
 - The R2 copy of `data/electricity-co2.csv` is rejected at start-up ("Unexpected header: <html>").

@@ -36,7 +36,7 @@ public final class SolarWaterHeaterPage {
         row(b, "Size", f.number(r.areaM2().low(), 0) + "–" + f.number(r.areaM2().high(), 0) + NBSP + "m² of collector for "
                 + r.people() + (r.people() == 1 ? " person" : " people") + ", with a tank of about "
                 + f.whole(Math.round(r.people() * 80 / 50.0) * 50) + NBSP + "L");
-        row(b, "Price, installed", money.moneyRange(r.price().low(), r.price().high()));
+        row(b, "Equipment price", money.moneyRange(r.price().low(), r.price().high()));
         row(b, "Hot water a year", "about " + f.whole(r.heatKwh()) + NBSP + "kWh of heat");
         row(b, "Covered by the sun", "about " + f.whole(r.cover() * 100) + "%");
         row(b, "It replaces", replaces() + ": about " + f.whole(r.fuelSavedKwh()) + NBSP + "kWh a year less");
@@ -96,19 +96,20 @@ public final class SolarWaterHeaterPage {
                 + " (the questions do not ask; we take piped gas first, then district heat, bottled gas, electricity, "
                 + "firewood, pellets). The heater’s efficiency is " + f.whole(r.efficiency() * 100) + "%, and your own price, "
                 + f.price(r.pricePerKwh()).replace(NBSP, " ") + "/kWh.");
-        String band = r.basis() == com.weshape.backend.prices.InstalledPrice.Basis.GLOBAL_BAND_INCOME_UNKNOWN
-                ? "$1,000–4,000 (your country’s income level is not known)" : "the expert’s estimate";
         String rate = "";
-        if (money == f && !"USD".equals(r.currency())) {
-            rate = " Converted at 1 US$ = " + f.price(table.perUsd(r.currency()).orElse(0.0)).replace(NBSP, " ")
-                    + " (World Bank, " + table.year(r.currency()) + " average).";
+        if (money == f && !"EUR".equals(r.currency())) {
+            double perEur = table.perUsd("EUR").orElse(0.0);
+            if (perEur > 0) {
+                rate = " Converted at 1 € = " + f.price(table.perUsd(r.currency()).orElse(0.0) / perEur).replace(NBSP, " ")
+                        + " (World Bank, " + table.year(r.currency()) + " average).";
+            }
         } else if (money != f) {
             rate = " There is no exchange rate for your currency, so the price is in US dollars.";
         }
-        out.add("Price: equipment and installation, from " + band + " for 4–6 m² with a tank, US$1,500–4,000, and "
-                + "US$1,000–2,500 in countries of lower income, where simple sets are common (our estimate); for "
-                + r.people() + (r.people() == 1 ? " person" : " people") + " half of it is the same whatever the size. "
-                + "Not yet checked against installers’ quotes." + rate);
+        out.add("Price: the equipment only, a 200 L set with collectors and tank in shops (November 2026), "
+                + "€400–1,500 for 4 people; for " + r.people() + (r.people() == 1 ? " person" : " people")
+                + " half of it is the same whatever the size (our estimate). Outside Europe shop prices can differ. "
+                + "Installation is not included. " + Installers.SOON + rate);
         out.add("Over the years: the price of energy rising " + f.whole(Payback.PRICE_GROWTH * 100)
                 + "% a year (an assumption). A solar water heater lasts about 20 years (expert), so nothing is replaced.");
         out.add("Upkeep, not counted in the money: about an hour a year, a check every 1–2 years; hard water can leave "

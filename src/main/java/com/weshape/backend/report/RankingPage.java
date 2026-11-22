@@ -128,7 +128,7 @@ public final class RankingPage {
             case SAVINGS -> "First year's saving as a share of the " + f.money(ReportFormat.rounded(r.billsYear()))
                     + " you pay a year";
             case COVERAGE -> "Share of the demand the option targets that it covers";
-            case UPFRONT -> "Price installed, central case";
+            case UPFRONT -> "Equipment price, central case";
             case MAINTENANCE -> "Upkeep tier (our estimate)";
             case ENVIRONMENT -> "Share of your energy’s CO₂ it avoids";
             case RELIABILITY -> "Hours a day it serves on its own (our estimate)";
@@ -171,7 +171,8 @@ public final class RankingPage {
                         + "the space needed 100, enough 75, not sure or tight 40).",
                 "Not recommended (the expert’s limits): no payback within " + f.whole(scoring.limit(Scoring.Limit.PAYBACK_MAX_YEARS))
                         + " years, or a saving under " + pct(Ranking.share01(scoring.limit(Scoring.Limit.SAVINGS_MIN_SHARE)))
-                        + " of your bills. Options whose price, or your fuel’s price, is not known are not ranked.",
+                        + " of your bills. Options whose price, or your fuel’s price, is not known are not ranked; installation is not in the prices "
+                        + "(" + Installers.SOON_SHORT + ").",
                 "Rooftop solar and a solar water heater may share the same roof: each is scored as if it had the roof; "
                         + "together they need both areas.");
     }

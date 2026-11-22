@@ -33,14 +33,15 @@ import java.util.Set;
  *       least 4,000 m²), where the wind at the hub is good or possible. Energy from the measured capacity
  *       factor of small turbines (2–36%, 17% on average) [expert §5, S17]; the share used at home as measured
  *       for solar without a battery ({@link SelfConsumption}, on the safe side); the left-over is worth 0.
- *       Price our own estimate, $4,000–8,000 per kW installed by income group [Judgement, WeShape]; 20 years.</li>
+ *       Equipment price our own estimate from cost guides, €700–2,400 per kW with the tower [Judgement, WeShape];
+ *       no installation; 20 years.</li>
  *   <li><b>Micro-hydro:</b> where the resource table finds it possible; the power and the year's energy,
  *       and at most what it is worth at the person's electricity price. No price: it depends on the site
  *       (the pipe is 30–50% of the cost) [expert §11].</li>
  *   <li><b>Biogas:</b> from at least 20 kg of manure a day, owners, cooking among the uses. The gas replaces
  *       the cooking gas only (about 200 kWh of gas per person a year [expert §2]), at the person's gas
- *       price (or electricity, for electric cooking); the rest is worth 0. Price our own estimate, from the
- *       Kenyan fixed-dome example (KES 120,000–200,000) [Judgement, WeShape]; 20 years.</li>
+ *       price (or electricity, for electric cooking); the rest is worth 0. The digester is building work:
+ *       its price is coming soon (from partner installers), so no payback yet.</li>
  *   <li><b>Clean cooking:</b> everyone who cooks. Gas: an induction hob and an electric pressure cooker
  *       (150 instead of 200 kWh per person [expert §2]) at the person's prices; firewood where there is
  *       hardly a heating season: an improved stove, LPG or an electric pressure cooker [S34]. No equipment
@@ -147,9 +148,10 @@ public final class OtherOptions {
         Range used = homeKwh > 0 ? SelfConsumption.share(kwh.typical() / homeKwh, 0).times(kwh.typical())
                 : Range.exactly(0);
         Band band = windBand(income);
-        Optional<Range> local = InstalledPrice.convert(band.price().times(WIND_KW), "USD", currency, table);
+        Range eur = band.price().times(WIND_KW);
+        Optional<Range> local = InstalledPrice.convert(eur, "EUR", currency, table);
         String in = local.isPresent() ? currency : "USD";
-        Range price = local.orElse(band.price().times(WIND_KW));
+        Range price = local.orElseGet(() -> InstalledPrice.convert(eur, "EUR", "USD", table).orElse(eur));
         double co2 = used.typical() * gPerKwh / 1000;
         if (elecPrice == null || elecPrice <= 0) {
             return new WindResult(WindStatus.SHOWN, hub, kwh, used, null, price, in, band.region(), null, null, null, co2);
@@ -172,13 +174,14 @@ public final class OtherOptions {
     record Band(Range price, String region) {
     }
 
-    /** Installed, per kW, US$ [Judgement, WeShape]; the expert's only example is $11,000 for a 1.2 kW rooftop turbine. */
+    /**
+     * Equipment per kW, €, the same for every country [Judgement, WeShape, from cost guides, E14]: a 5 kW turbine
+     * $2,500–8,000 with its controller and a tower with mounting $1,200–6,000, about €3,500–12,000 together (€700–2,400
+     * per kW); no foundation or installation work. The expert's only example is $11,000 for a 1.2 kW rooftop turbine,
+     * installed.
+     */
     static Band windBand(CountryTable.Income income) {
-        return switch (income) {
-            case LOW, LOWER_MIDDLE -> new Band(Range.of(4000, 6000), "global band, low");
-            case UPPER_MIDDLE, HIGH -> new Band(Range.of(5000, 8000), "global band, medium");
-            case UNKNOWN -> new Band(Range.of(4000, 8000), "global band, low to medium");
-        };
+        return new Band(Range.of(700, 2400), InstalledPrice.EUROPEAN_SHOPS);
     }
 
     private static WindResult emptyWind(WindStatus s, Resources.Hub hub) {
@@ -208,10 +211,10 @@ public final class OtherOptions {
 
         Range m3 = Biogas.manureM3PerDay(animals);
         Range kwh = Biogas.kwhPerYear(m3);
-        Band band = biogasBand(income);
-        Optional<Range> local = InstalledPrice.convert(band.price(), "USD", currency, table);
-        String in = local.isPresent() ? currency : "USD";
-        Range price = local.orElse(band.price());
+        // A digester is building work, not equipment: its price is coming soon, from partner installers
+        // (2026-11-22-equipment-prices.md). The saving is worked out; the price, payback and money are not.
+        Range price = null;
+        String in = currency;
 
         int people = a.path("people").asInt(0);
         Range need = people > 0 ? Household.cookingKwhPerPerson(region(country), Household.CookingFuel.GAS).times(people) : null;
@@ -223,7 +226,7 @@ public final class OtherOptions {
                 : elec != null && elec.pricePerKwh() != null ? Energy.ELECTRICITY : null;
         if (need == null || replaces == null) {
             return new BiogasResult(BiogasStatus.SHOWN, manure, m3, kwh, need, null, replaces, null, price, in,
-                    band.region(), null, null, null, 0);
+                    null, null, null, null, 0);
         }
         double used = Math.min(kwh.typical(), need.typical());
         Range usedRange = new Range(Math.min(kwh.low(), need.low()), used, Math.min(kwh.high(), need.high()));
@@ -244,22 +247,8 @@ public final class OtherOptions {
             }
         }
         Range saving = usedRange.times(perKwh);
-        Money m = money(price, saving, local.isPresent());
         return new BiogasResult(BiogasStatus.SHOWN, manure, m3, kwh, need, usedRange, replaces, perKwh, price, in,
-                band.region(), saving, m.payback(), m.net(), co2);
-    }
-
-    /**
-     * Installed, per household digester, US$ [Judgement, WeShape]: low and lower-middle income from the Kenyan
-     * 6–10 m³ fixed dome, KES 120,000–200,000 with the building work (docs/research/equipment-prices.md, E11);
-     * elsewhere $1,500–4,000.
-     */
-    static Band biogasBand(CountryTable.Income income) {
-        return switch (income) {
-            case LOW, LOWER_MIDDLE -> new Band(Range.of(900, 1600), "global band, low");
-            case UPPER_MIDDLE, HIGH -> new Band(Range.of(1500, 4000), "global band, medium");
-            case UNKNOWN -> new Band(Range.of(900, 4000), "global band, low to medium");
-        };
+                null, saving, null, null, co2);
     }
 
     private static BiogasResult emptyBiogas(BiogasStatus s, double manure) {

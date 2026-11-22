@@ -43,7 +43,8 @@ public final class HeatPumpPage {
         b.append("<table class=\"data cmp\"><thead><tr><th></th>");
         for (Variant x : v) b.append("<th class=\"head\">").append(esc(title(x))).append("</th>");
         b.append("</tr></thead><tbody>");
-        row(b, "Price, installed", v, x -> money.moneyRange(x.price().low(), x.price().high()));
+        row(b, "Equipment price", v, x -> money.moneyRange(x.price().low(), x.price().high())
+                + (x.kind() == HeatPump.Kind.GROUND ? " + the boreholes (price coming soon)" : ""));
         row(b, "Heat per kWh of electricity", v, x -> f.number(x.factor().low(), 1) + "–" + f.number(x.factor().high(), 1)
                 + " (about " + f.number(x.factor().typical(), 1) + ")");
         row(b, "Electricity it needs", v, x -> "about " + f.whole(x.electricityKwh().typical()) + NBSP + "kWh a year");
@@ -52,15 +53,16 @@ public final class HeatPumpPage {
             return s >= 0 ? "about " + f.money(ReportFormat.rounded(s)) + " a year less"
                     : "about " + f.money(ReportFormat.rounded(-s)) + " a year more";
         });
-        row(b, "Pays back in", v, x -> x.paybackYears() == null
+        row(b, "Pays back in", v, x -> x.kind() == HeatPump.Kind.GROUND ? "– (needs the boreholes’ price)"
+                : x.paybackYears() == null
                 ? (x.savingFirstYear().typical() <= 0 ? "never: it costs more to run" : "more than " + Payback.YEARS + " years")
                 : "about " + f.whole(x.paybackYears().typical()) + " years (" + f.whole(Math.floor(x.paybackYears().low()))
                 + "–" + (x.paybackYears().high() >= Payback.YEARS ? Payback.YEARS + "+" : f.whole(Math.ceil(x.paybackYears().high())))
                 + ")");
-        row(b, "Money after 20 years", v, x -> money != f ? "–"
+        row(b, "Money after 20 years", v, x -> money != f || x.kind() == HeatPump.Kind.GROUND ? "–"
                 : (x.netCash20() < 0 ? "−" : "+") + f.money(ReportFormat.rounded(Math.abs(x.netCash20()))));
         row(b, "Bought again in year " + HeatPumpOption.REPLACE_YEAR, v, x -> "the machine, about "
-                + money.money(ReportFormat.rounded(x.replaceCost())) + ", counted above"
+                + money.money(ReportFormat.rounded(x.replaceCost())) + (x.kind() == HeatPump.Kind.GROUND ? "" : ", counted above")
                 + (x.kind() == HeatPump.Kind.GROUND ? " (the boreholes last about 50 years)" : ""));
         row(b, "CO₂ avoided a year", v, x -> x.co2SavedKg() >= 0 ? "about " + f.mass(x.co2SavedKg())
                 : "about " + f.mass(-x.co2SavedKg()) + " more");
@@ -129,10 +131,14 @@ public final class HeatPumpPage {
         } else if (money != f) {
             rate = " There is no exchange rate for your currency, so prices are in US dollars.";
         }
-        out.add("Price: equipment and installation per house, from the expert’s "
-                + (r.region().startsWith("global") ? "worldwide band for countries of this income level" : "price for " + r.region())
-                + "; a ground-source heat pump adds €5,000–15,000 for the boreholes (expert), which may need a permit "
-                + "(for example in Hungary deeper than 20 m)." + rate);
+        out.add("Price: the equipment only, an air-to-water heat pump of about 8 kW in European shops (November 2026), "
+                + "taxes included, before grants; outside Europe shop prices can differ. Installation is not included. "
+                + "A ground-source heat pump also needs boreholes, which "
+                + "are building work: their price is coming soon too, so its payback is not worked out yet. We do not give "
+                + "an estimate of our own: what boreholes cost depends on the ground, how deep they must go, the local "
+                + "drilling firms and wages, and can differ several times over, so a guess could mislead your decision. "
+                + Installers.SOON + " Boreholes may "
+                + "need a permit (for example in Hungary deeper than 20 m)." + rate);
         out.add("Lifetime: about " + HeatPumpOption.REPLACE_YEAR + " years for the machine (expert: 15–20), so it is "
                 + "bought again in year " + HeatPumpOption.REPLACE_YEAR + " at today’s price.");
         out.add("Upkeep, not counted in the money: 1–2 hours a year (filters, keep the outdoor unit clear), and a yearly "

@@ -59,9 +59,9 @@ class OtherOptionsTest {
         assertThat(w.usedKwh().typical()).isCloseTo(share * w.kwhYear().typical(), within(1e-6));
         assertThat(w.usedKwh().typical()).isLessThanOrEqualTo(e.amountYear());
         assertThat(w.saving().typical()).isCloseTo(w.usedKwh().typical() * e.pricePerKwh(), within(1e-6));
-        // Romania is an upper-middle or high income country in the test table.
-        assertThat(w.price().low()).isCloseTo(5000 * 5 * RON_PER_USD, within(1e-6));
-        assertThat(w.price().high()).isCloseTo(8000 * 5 * RON_PER_USD, within(1e-6));
+        // The same European equipment price for every country, €700–2,400 per kW, in lei.
+        assertThat(w.price().low()).isCloseTo(700 * 5 * RON_PER_USD / 0.93, within(1e-6));
+        assertThat(w.price().high()).isCloseTo(2400 * 5 * RON_PER_USD / 0.93, within(1e-6));
         assertThat(w.netCash20()).isNotNull();
         assertThat(w.co2SavedKg()).isCloseTo(w.usedKwh().typical() * Co2.electricity("RO").gPerKwh().typical() / 1000,
                 within(1e-6));
@@ -117,7 +117,8 @@ class OtherOptionsTest {
                 .filter(l -> l.energy() == Baseline.Energy.GAS).findFirst().orElseThrow();
         double used = Math.min(g.kwhYear().typical(), 800);
         assertThat(g.saving().typical()).isCloseTo(used * gas.pricePerKwh(), within(1e-6));
-        assertThat(g.price().low()).isCloseTo(1500 * RON_PER_USD, within(1e-6));
+        assertThat(g.price()).isNull(); // the digester is building work: its price is coming soon
+        assertThat(g.paybackYears()).isNull();
 
         ObjectNode few = SampleAnswers.answers();
         few.putObject("animalCounts").put("pigs", 3); // 9 kg a day; one cow (20 kg) is just enough
@@ -145,10 +146,9 @@ class OtherOptionsTest {
     }
 
     @Test
-    @DisplayName("bands by income group, in US dollars")
+    @DisplayName("the wind equipment price, the same for every country, in euros per kW")
     void bands() {
-        assertThat(OtherOptions.windBand(CountryTable.Income.LOW).price().low()).isEqualTo(4000);
-        assertThat(OtherOptions.biogasBand(CountryTable.Income.LOWER_MIDDLE).price().high()).isEqualTo(1600);
+        assertThat(OtherOptions.windBand(CountryTable.Income.LOW).price()).isEqualTo(com.weshape.backend.calc.Range.of(700, 2400));
         assertThat(OtherOptions.region("HU")).isEqualTo(com.weshape.backend.calc.Household.Region.EUROPE);
         assertThat(OtherOptions.region("KE")).isEqualTo(com.weshape.backend.calc.Household.Region.AFRICA_LATAM);
     }
@@ -162,7 +162,8 @@ class OtherOptionsTest {
         ReportFormat usd = new ReportFormat("RO", UnitSystem.METRIC, "USD");
         String html = new OtherOptionsPage(run(a, found(wind(8), river(0.2, 0.02, 9, 0.3))), f, usd).html();
         assertThat(html).contains("Small wind turbine", "Small water turbine", "Biogas from manure", "Cleaner cooking",
-                "Price, installed (our estimate)", "depends on the site", "induction hob", "$11,000");
+                "Equipment price (our estimate)", "depends on the site", "induction hob", "coming soon",
+                "the digester is building work");
         String none = new OtherOptionsPage(run(SampleAnswers.answers(), found(wind(4), null)), f, usd).html();
         assertThat(none).contains("Not recommended", "Not possible here", "a digester needs at least");
     }

@@ -106,7 +106,7 @@ public final class RooftopSolarPage {
                 + (x.roofLimited() ? " (as much as the roof takes)" : ""));
         row(b, "Battery", v, x -> x.battery() == null ? "none" : f.number(x.battery().kwh(), 1) + NBSP + "kWh"
                 + (x.battery().forCuts() ? " (sized for your power cuts)" : ""));
-        row(b, "Price, installed", v, x -> money.moneyRange(x.price().low(), x.price().high()));
+        row(b, "Equipment price", v, x -> money.moneyRange(x.price().low(), x.price().high()));
         row(b, "Made a year", v, x -> f.whole(x.productionKwh().typical()) + NBSP + "kWh");
         row(b, "Used at home", v, x -> "about " + f.whole(x.usedKwh().typical()) + NBSP + "kWh ("
                 + f.whole(100 * x.usedKwh().typical() / x.productionKwh().typical()) + "%)");
@@ -230,16 +230,13 @@ public final class RooftopSolarPage {
     List<String> notes() {
         List<String> out = new ArrayList<>();
         InstalledPrice.PerWatt p = r.perWatt();
-        String band = switch (p.basis()) {
-            case REGIONAL -> "the expert’s price for " + p.region();
-            case GLOBAL_BAND -> "the expert’s worldwide price band for countries of this income level";
-            case GLOBAL_BAND_INCOME_UNKNOWN -> "the expert’s worldwide price band (the country’s income level is not known, so it is wide)";
-        };
-        out.add(esc("Price: equipment and installation together, taxes included, before any grant, from " + band + ": "
-                + money.moneyRange(p.perWatt().low() * 1000, p.perWatt().high() * 1000) + " per kWp for a typical "
-                + f.whole(InstalledPrice.TYPICAL_KWP) + NBSP + "kWp home system. A smaller system costs more for each kWp, "
-                + "because about " + f.whole(InstalledPrice.FIXED_SHARE * 100) + "% of the price (inverter, call-out, "
-                + "connection, paperwork) is the same whatever the size. " + rate()));
+        out.add(esc("Price: the equipment only (panels, inverter, mounting and cables), taxes included, before any grant, "
+                + "from European shops in November 2026: " + money.moneyRange(p.perWatt().low() * 1000, p.perWatt().high() * 1000)
+                + " per kWp for a typical " + f.whole(InstalledPrice.TYPICAL_KWP) + NBSP + "kWp home system. Outside Europe "
+                + "shop prices can differ (import duties and taxes). A smaller system costs more for each kWp, because about "
+                + f.whole(InstalledPrice.FIXED_SHARE * 100) + "% of the price (the inverter, cables) is the same whatever "
+                + "the size (our estimate). Installation is not included. " + Installers.SOON + " "
+                + rate()));
         out.add(esc("Used at home: measured in 144 homes (European Commission JRC, 2014): a system making a third of the "
                 + "year’s electricity is "
                 + f.whole(SelfConsumption.THIRD.low() * 100) + "–" + f.whole(SelfConsumption.THIRD.high() * 100)
@@ -271,7 +268,7 @@ public final class RooftopSolarPage {
         }
         return size + ". With a battery, " + f.whole(com.weshape.backend.calc.SelfConsumption.BATTERY_GAIN.low() * 100) + "–"
                 + f.whole(com.weshape.backend.calc.SelfConsumption.BATTERY_GAIN.high() * 100) + " more of every 100 kWh made is "
-                + "used at home (HTW Berlin; Luthander 2015). Price: the expert’s band for home batteries, installed, "
+                + "used at home (HTW Berlin; Luthander 2015). Price: home batteries in European shops, "
                 + money.moneyRange(batteryPerKwhLow(x), batteryPerKwhHigh(x))
                 + " per kWh, and " + f.whole(RooftopSolar.HYBRID_EXTRA * 100) + "% more for the inverter that keeps the home "
                 + "on in a cut (our estimate). A home battery lasts about " + RooftopSolar.BATTERY_YEAR + " years (expert), "
@@ -309,7 +306,7 @@ public final class RooftopSolarPage {
 
     private static String regionCurrency(String region) {
         return switch (region) {
-            case "Central and Eastern Europe", "Western Europe" -> "EUR";
+            case "Central and Eastern Europe", "Western Europe", InstalledPrice.EUROPEAN_SHOPS -> "EUR";
             case "Brazil" -> "BRL";
             case "India" -> "INR";
             case "South Africa" -> "ZAR";

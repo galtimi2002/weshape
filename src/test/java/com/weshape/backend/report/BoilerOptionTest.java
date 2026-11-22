@@ -63,8 +63,8 @@ class BoilerOptionTest {
                 .isCloseTo(r.fuelCost() - heat / 0.81 * wood.pricePerKwh(), within(1e-6));
         assertThat(log.savingFirstYear().low()).isLessThan(log.savingFirstYear().high());
         double ronPerEur = 4.6 / 0.93;
-        assertThat(log.price().low()).isCloseTo(5000 * ronPerEur, within(1e-6));
-        assertThat(log.price().high()).isCloseTo(12000 * ronPerEur, within(1e-6));
+        assertThat(log.price().low()).isCloseTo(5900 * ronPerEur, within(1e-6));
+        assertThat(log.price().high()).isCloseTo(10200 * ronPerEur, within(1e-6));
         assertThat(log.netCash20()).isNotNull();
         assertThat(log.co2SavedKg()).isCloseTo(r.fuelCo2Kg()
                 - Co2.kg(com.weshape.backend.calc.Range.exactly(heat / 0.81), Co2.perKwh(Co2.Fuel.FIREWOOD)).typical(),
@@ -76,7 +76,7 @@ class BoilerOptionTest {
         assertThat(pellet.fuelCostYear()).isNull();
         assertThat(pellet.paybackYears()).isNull();
         assertThat(pellet.amount().typical()).isCloseTo(heat / 0.78 / 5000 * 1000, within(1e-6)); // kg
-        assertThat(pellet.price().low()).isCloseTo(7000 * ronPerEur, within(1e-6));
+        assertThat(pellet.price().low()).isCloseTo(3500 * ronPerEur, within(1e-6));
     }
 
     @Test
@@ -100,12 +100,12 @@ class BoilerOptionTest {
     }
 
     @Test
-    @DisplayName("elsewhere by income group, in US dollars")
+    @DisplayName("the same European shop prices for every country, in euros")
     void bands() {
         assertThat(BoilerOption.band("KE", com.weshape.backend.prices.CountryTable.Income.LOWER_MIDDLE).log().low())
-                .isEqualTo(3000);
+                .isEqualTo(5900);
         assertThat(BoilerOption.band("US", com.weshape.backend.prices.CountryTable.Income.HIGH).pellet().high())
-                .isEqualTo(18000);
+                .isEqualTo(12000);
         assertThat(BoilerOption.band("HU", com.weshape.backend.prices.CountryTable.Income.HIGH).currency()).isEqualTo("EUR");
     }
 
@@ -116,8 +116,8 @@ class BoilerOptionTest {
         ReportFormat usd = new ReportFormat("RO", UnitSystem.METRIC, "USD");
         String html = new BoilerPage(run(withWood()), f, usd, InstalledPriceTest.T).html();
         assertThat(html).contains("Wood and pellet boilers", "Log boiler (wood gasification)", "Pellet boiler",
-                "Price, installed (our estimate)", "ask the local price (per bag or tonne)", "stacked m³",
-                "We do not guess wood or pellet prices", "£15,000");
+                "Equipment price", "ask the local price (per bag or tonne)", "stacked m³",
+                "We do not guess wood or pellet prices", "1,000 L buffer tank", "Installation, a chimney liner");
         String low = new BoilerPage(run(withGarden()), f, usd, InstalledPriceTest.T).html();
         assertThat(low).contains("Not recommended").doesNotContain("<table");
     }

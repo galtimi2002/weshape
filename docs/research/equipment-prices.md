@@ -18,10 +18,13 @@ import tariffs, see `docs/decisions/2026-11-12-prices-as-ranges.md`) and refresh
 | Solar water heater, 200 L | **€400–1,500** | 200 L evacuated-tube thermosiphon kit R22,320 excl. VAT (about €1,100) [E8]; low end [Judgement] |
 | Pellet boiler, 15 kW | **€3,500–12,000** | PLN 17,190 (about €4,000) [E9]; €7,033 with burner and hopper [E10]; premium brands [Judgement] |
 | Household biogas (6–10 m³ fixed dome, Kenya) | **about €800–1,400** (KES 120,000–200,000) | Includes building work; equipment alone not separable [E11] |
+| Log (wood gasification) boiler, 25 kW, with 1,000 L buffer tank | **€5,900–10,200** | Atmos GS 25 €4,961–5,433 and DC25GSE €7,234–8,901 [E12]; 1,000 L buffer tank €943–1,331 [E13] |
+| Small wind, 5 kW with controller and tower | **€700–2,400 / kW** (5 kW: €3,500–12,000) | Cost guides: turbine $2,500–8,000, tower $1,200–6,000 [E14]; our estimate [Judgement] |
 
-**Not verified yet** (ranges are the expert's installed examples or none): small wind (expert: 1.2 kW
-rooftop about $11,000 installed), micro-hydro (site specific), log boiler (UK about £5,000 installed),
-heat pump water heater, clean cookstoves.
+**Coming soon** (building work, priced with partner installers; decided 2026-11-22,
+`docs/decisions/2026-11-22-equipment-prices.md`): the boreholes of a ground-source heat pump, a biogas
+digester, micro-hydro (site specific). **Not researched yet:** heat pump water heater, clean cookstoves,
+induction hobs.
 
 ## Sources
 
@@ -43,3 +46,6 @@ heat pump water heater, clean cookstoves.
   https://kotly.com.pl/en_US/p/Boiler-for-pellets-Defro-Delta-EkoPell-15-kW-with-feeder-on-right-side/5307
 - E10 Gemashop, Atmos PX15: https://ie.gemashop.de/products/pellet-boiler-atmos-px-15-eligible
 - E11 KENPRO, cost of biogas plants in Kenya (2024): https://kenpro.org/cost-of-constructing-different-sizes-of-biogas-plants-in-kenya
+- E12 Gemashop (gemashop.de), Atmos GS 25 and Atmos DC25GSE wood gasification boilers, November 2026 (link to add)
+- E13 aio.lv, 1,000 L buffer tanks, November 2026 (link to add)
+- E14 Home small-wind cost guides, 5 kW turbine and tower prices, November 2026 (links to add)

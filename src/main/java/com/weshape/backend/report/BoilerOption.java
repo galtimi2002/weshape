@@ -33,8 +33,7 @@ import java.util.Set;
  *   <li>the fuel the boiler needs = heat ÷ its measured efficiency ({@link Boiler}); its price only the person's
  *       own (the firewood or pellet price they gave); without one the page gives the amount and asks for the
  *       local price, with no money worked out;</li>
- *   <li>installed price, our own estimate [Judgement, WeShape], marked as such: Europe log boiler with buffer
- *       tank €5,000–12,000, pellet boiler €7,000–18,000; elsewhere by income group;</li>
+ *   <li>equipment price from European shops, no installation ({@link #band});</li>
  *   <li>20 years, nothing bought again; upkeep described, not counted in the money.</li>
  * </ul>
  */
@@ -170,21 +169,13 @@ public final class BoilerOption {
     }
 
     /**
-     * Installed price, per house, equipment and installation [Judgement, WeShape]: the expert gives only UK
-     * examples (log boiler about £5,000, pellet about £15,000, "not verified outside the UK", §11); our
-     * equipment research has a 15 kW pellet boiler at €3,500–12,000 without installation
-     * (docs/research/equipment-prices.md). A log boiler includes the buffer tank it needs (§9).
+     * Equipment price, the same for every country (2026-11-22-equipment-prices.md), no installation: a 25 kW log
+     * (wood gasification) boiler €4,960–8,900 in shops (Atmos GS 25 to DC25GSE, E12) with the 1,000 L buffer tank it
+     * needs €940–1,330 (E13), together €5,900–10,200; a 15 kW pellet boiler with burner and hopper €3,500–12,000
+     * (E9, E10; premium brands [Judgement]).
      */
     static Band band(String country, CountryTable.Income income) {
-        String c = country == null ? "" : country.toUpperCase(Locale.ROOT);
-        if (InstalledPrice.isCentralEasternEurope(c) || InstalledPrice.isWesternEurope(c)) {
-            return new Band(Range.of(5000, 12000), Range.of(7000, 18000), "EUR", "Europe");
-        }
-        return switch (income) {
-            case LOW, LOWER_MIDDLE -> new Band(Range.of(3000, 7000), Range.of(4000, 10000), "USD", "global band, low");
-            case UPPER_MIDDLE, HIGH -> new Band(Range.of(5000, 12000), Range.of(7000, 18000), "USD", "global band, medium");
-            case UNKNOWN -> new Band(Range.of(3000, 12000), Range.of(4000, 18000), "USD", "global band, low to medium");
-        };
+        return new Band(Range.of(5900, 10200), Range.of(3500, 12000), "EUR", InstalledPrice.EUROPEAN_SHOPS);
     }
 
     private static Firewood.Kind woodKind(JsonNode a) {

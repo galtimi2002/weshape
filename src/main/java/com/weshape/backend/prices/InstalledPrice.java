@@ -7,24 +7,22 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Installed prices (equipment and installation, taxes included, before incentives), from the expert's
- * cost bands (expert input v2, section 11), decided with Timi on 2026-11-22
- * (docs/decisions/2026-11-22-rooftop-solar.md):
+ * Equipment prices (the equipment with its mounting and cables, taxes included, before grants; no
+ * installation work), decided with Timi on 2026-11-22 (docs/decisions/2026-11-22-equipment-prices.md):
+ * European shop prices, November 2026 (docs/research/equipment-prices.md), converted with the World Bank
+ * exchange rates ({@link CountryTable}) for every country; a currency without a rate stays in euros converted
+ * to US dollars, and says so. Installation is not included: quotes from partner installers come later.
  *
- * <ul>
- *   <li>where the expert gave a regional example, that example, in its own currency;</li>
- *   <li>elsewhere the expert's global band by the country's World Bank income group: low and
- *       lower-middle income the low band, every other country the middle band (the European examples
- *       fall in the middle band too);</li>
- *   <li>converted with the World Bank exchange rates ({@link CountryTable}); a currency without a rate
- *       stays in US dollars, and says so.</li>
- * </ul>
- * The bands are for a typical home system of about 5 kWp; {@link #rooftopPv} spreads a fixed part over a
- * smaller system [Judgement, WeShape: 30% fixed].
+ * <p>The class keeps its old name; {@link #convert} and the regional sets are used by every option.
+ * {@link #rooftopPv} spreads a fixed part (the inverter, cables) over a smaller system [Judgement, WeShape:
+ * 30% fixed].
  */
 public final class InstalledPrice {
 
-    /** The size the expert's bands are for, kWp. */
+    /** Where the equipment prices come from, for the report. */
+    public static final String EUROPEAN_SHOPS = "European shops";
+
+    /** The size the prices per kWp are for, kWp. */
     public static final double TYPICAL_KWP = 5;
     /** Share of a typical system's price that does not shrink with its size [Judgement, WeShape]. */
     public static final double FIXED_SHARE = 0.30;
@@ -62,25 +60,13 @@ public final class InstalledPrice {
     private InstalledPrice() {
     }
 
-    /** The expert's rooftop PV band for the country, per watt, in its own currency. */
+    /**
+     * Rooftop PV equipment per watt (panels, inverter, mounting, cables), the same for every country: European shops,
+     * November 2026, €450–900 per kWp (docs/research/equipment-prices.md: E1, E2). Installation is not included
+     * (Timi, 2026-11-22: quotes from partner installers come later).
+     */
     static Band rooftopBand(String country, CountryTable.Income income) {
-        String c = country == null ? "" : country.toUpperCase(Locale.ROOT);
-        if (CENTRAL_EASTERN_EUROPE.contains(c)) return new Band(Range.of(0.80, 1.20), "EUR", "Central and Eastern Europe");
-        if (WESTERN_EUROPE.contains(c)) return new Band(Range.of(1.20, 1.80), "EUR", "Western Europe");
-        return switch (c) {
-            // A 5 kWp system R$13,000–25,000 [S33].
-            case "BR" -> new Band(Range.of(2.6, 5.0), "BRL", "Brazil");
-            case "AU" -> new Band(Range.of(0.6, 0.9), "USD", "Australia");
-            case "IN" -> new Band(Range.of(40, 55), "INR", "India");
-            // A grid-tied 5 kW system R85,000–120,000.
-            case "ZA" -> new Band(Range.of(17, 24), "ZAR", "South Africa");
-            case "US" -> new Band(Range.of(2.3, 3.6), "USD", "United States");
-            default -> switch (income) {
-                case LOW, LOWER_MIDDLE -> new Band(Range.of(0.5, 1.0), "USD", "global band, low");
-                case UPPER_MIDDLE, HIGH -> new Band(Range.of(1.0, 2.0), "USD", "global band, medium");
-                case UNKNOWN -> new Band(Range.of(0.5, 2.0), "USD", "global band, low to medium");
-            };
-        };
+        return new Band(Range.of(0.45, 0.90), "EUR", EUROPEAN_SHOPS);
     }
 
     /** Rooftop PV, installed, per watt, in {@code currency}. */
@@ -105,16 +91,8 @@ public final class InstalledPrice {
      */
     public static PerWatt batteryPerKwh(String country, String currency, CountryTable table) {
         CountryTable.Income income = table.income(country);
-        Band band;
-        if ("ZA".equalsIgnoreCase(country)) {
-            band = new Band(Range.of(7500, 9500), "ZAR", "South Africa");
-        } else {
-            band = switch (income) {
-                case LOW, LOWER_MIDDLE -> new Band(Range.of(200, 300), "USD", "global band, low");
-                case UPPER_MIDDLE, HIGH -> new Band(Range.of(300, 600), "USD", "global band, medium");
-                case UNKNOWN -> new Band(Range.of(200, 600), "USD", "global band, low to medium");
-            };
-        }
+        // Home batteries in European shops, €150–500 per kWh (E4, E5), for every country.
+        Band band = new Band(Range.of(150, 500), "EUR", EUROPEAN_SHOPS);
         boolean regional = !band.region().startsWith("global");
         Basis basis = regional ? Basis.REGIONAL
                 : income == CountryTable.Income.UNKNOWN ? Basis.GLOBAL_BAND_INCOME_UNKNOWN : Basis.GLOBAL_BAND;
