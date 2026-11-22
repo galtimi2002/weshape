@@ -171,6 +171,8 @@ public class ReportService {
         Scoring scoring = Scoring.bundled();
         Ranking.Options options = new Ranking.Options(roof, balconyResult, water, heat, boilers, other);
         Ranking.Result ranking = Ranking.of(answers, a.getCurrency(), baseline, options, scoring, table);
+        // After the option pages, as in the sample report: how robust the results are.
+        pages.add(new SensitivityPage(Sensitivity.of(ranking, scoring), ranking, f).html());
         pages.add(1, new RankingPage(ranking, scoring, f, table).html());
         // Page 1, the summary, as in the sample report.
         pages.add(0, new SummaryPage(ranking, options, answers, baseline, f, found, monthlyMeanC).html());

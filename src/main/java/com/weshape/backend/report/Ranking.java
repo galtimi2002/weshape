@@ -90,10 +90,11 @@ public final class Ranking {
      * @param needsPrice       could suit, but a price is missing
      * @param billsYear        what the person pays today, the base of the savings
      * @param co2Year          today's CO₂, kg, the base of the environmental benefit
+     * @param candidates       every option with a price, ranked or not, for the sensitivity page
      */
     public record Result(Scoring.Priority priority, Map<Criterion, Double> weights, List<Scored> ranked,
                          List<Scored> addOns, List<Left> notRecommended, List<Left> needsPrice, double billsYear,
-                         double co2Year) {
+                         double co2Year, List<Candidate> candidates) {
 
         /** Every scored option, the main ones first. */
         public List<Scored> scored() {
@@ -264,7 +265,7 @@ public final class Ranking {
         ranked.sort(best);
         addOns.sort(best);
         return new Result(priority, scoring.weights().get(priority), List.copyOf(ranked), List.copyOf(addOns),
-                List.copyOf(notRecommended), List.copyOf(needsPrice), bills, co2);
+                List.copyOf(notRecommended), List.copyOf(needsPrice), bills, co2, List.copyOf(candidates));
     }
 
     static Scored score(Candidate c, Scoring.Priority p, Scoring scoring, String currency, CountryTable table,

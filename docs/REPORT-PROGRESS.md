@@ -34,6 +34,7 @@ app `flutter analyze` and `flutter test`), and only then commit. Nothing is push
 | Ranking (page after "Your situation") | 2026-11-22-ranking.md |
 | Page 1, the summary | 2026-11-22-summary.md |
 | Equipment prices only, installation "coming soon" (all options) | 2026-11-22-equipment-prices.md |
+| Sensitivity: how robust are the results (after the option pages) | 2026-11-22-sensitivity.md |
 
 Agreed everywhere: no export (the left-over stays with the person, worth 0 in money, the report says
 how much); **equipment prices only, installation not included** (European shop prices, converted for every
@@ -52,8 +53,7 @@ the text; English only for now.
 
 ## Next steps, in order
 
-1. **Sensitivity:** payback when the energy price changes; does the ranking hold.
-2. **Last pages:** assumptions, data and model sources, limitations, "About WeShape Energy" with the logo.
+1. **Last pages:** assumptions, data and model sources, limitations, "About WeShape Energy" with the logo.
    **Timi, 2026-11-22: a red notice on the last page** (against people who keep an old report or never
    update the app): when the answers were given (from–to: the app has to record the day the assessment
    was started and send it with the finished one; the backend keeps it), the day it was worked out,
