@@ -46,7 +46,7 @@ class AssessmentApiTest {
         ObjectNode b = MAPPER.createObjectNode()
                 .put("language", "hu").put("country", "RO").put("unitSystem", "METRIC").put("currency", "RON")
                 .put("address", "Strada X 29, Cluj-Napoca, Romania");
-        if (madeOn != null) b.put("madeOn", madeOn.toString());
+        if (madeOn != null) b.put("madeOn", madeOn.toString()).put("startedOn", madeOn.minusDays(2).toString());
         b.set("answers", answers);
         return MAPPER.writeValueAsString(b);
     }
@@ -73,6 +73,7 @@ class AssessmentApiTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.reportNumber").value(prefix + "00001"))
                 .andExpect(jsonPath("$.madeOn").value(today.toString()))
+                .andExpect(jsonPath("$.startedOn").value(today.minusDays(2).toString()))
                 .andExpect(jsonPath("$.validUntil").value(ReportDates.validUntil(today).toString()))
                 .andExpect(jsonPath("$.language").value("hu"))
                 .andExpect(jsonPath("$.country").value("RO"))

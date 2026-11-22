@@ -85,6 +85,7 @@ public class AssessmentService {
             a.setUserId(userId);
             a.setReportNumber(nextNumber(madeOn));
             a.setMadeOn(madeOn);
+            a.setStartedOn(ReportDates.startedOn(request.startedOn(), madeOn));
             a.setValidUntil(ReportDates.validUntil(madeOn));
             a.setLanguage(language);
             a.setCountry(country);

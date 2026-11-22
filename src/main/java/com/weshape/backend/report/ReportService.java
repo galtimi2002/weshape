@@ -173,6 +173,11 @@ public class ReportService {
         Ranking.Result ranking = Ranking.of(answers, a.getCurrency(), baseline, options, scoring, table);
         // After the option pages, as in the sample report: how robust the results are.
         pages.add(new SensitivityPage(Sensitivity.of(ranking, scoring), ranking, f).html());
+        // The last two pages; the red notice only on the very last one (Timi, 2026-11-22).
+        ClosingPages closing = new ClosingPages(f, a.getCountry(), a.getCurrency(), table, new ClosingPages.Dates(
+                a.getStartedOn(), a.getMadeOn(), a.getValidUntil(), com.weshape.backend.assessment.ReportDates.todayUtc()));
+        pages.add(closing.assumptions());
+        pages.add(closing.about(ReportHtml.LOGO));
         pages.add(1, new RankingPage(ranking, scoring, f, table).html());
         // Page 1, the summary, as in the sample report.
         pages.add(0, new SummaryPage(ranking, options, answers, baseline, f, found, monthlyMeanC).html());

@@ -13,6 +13,7 @@ public record AssessmentDto(
         String reportNumber,
         Instant createdAt,
         LocalDate madeOn,
+        LocalDate startedOn,
         LocalDate validUntil,
         String language,
         String country,
@@ -26,7 +27,7 @@ public record AssessmentDto(
 
     static AssessmentDto of(Assessment a, JsonNode answers) {
         List<String> flags = a.getFlags().isEmpty() ? List.of() : List.of(a.getFlags().split(","));
-        return new AssessmentDto(a.getReportNumber(), a.getCreatedAt(), a.getMadeOn(), a.getValidUntil(),
+        return new AssessmentDto(a.getReportNumber(), a.getCreatedAt(), a.getMadeOn(), a.getStartedOn(), a.getValidUntil(),
                 a.getLanguage(), a.getCountry(), a.getUnitSystem().name(), a.getCurrency(),
                 a.getLatitude(), a.getLongitude(), a.getAddress(), flags, answers);
     }

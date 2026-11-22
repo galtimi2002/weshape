@@ -35,6 +35,7 @@ app `flutter analyze` and `flutter test`), and only then commit. Nothing is push
 | Page 1, the summary | 2026-11-22-summary.md |
 | Equipment prices only, installation "coming soon" (all options) | 2026-11-22-equipment-prices.md |
 | Sensitivity: how robust are the results (after the option pages) | 2026-11-22-sensitivity.md |
+| Last pages: assumptions and sources; limitations, about, the red notice; the app sends the start day | 2026-11-22-last-pages.md |
 
 Agreed everywhere: no export (the left-over stays with the person, worth 0 in money, the report says
 how much); **equipment prices only, installation not included** (European shop prices, converted for every
@@ -53,14 +54,8 @@ the text; English only for now.
 
 ## Next steps, in order
 
-1. **Last pages:** assumptions, data and model sources, limitations, "About WeShape Energy" with the logo.
-   **Timi, 2026-11-22: a red notice on the last page** (against people who keep an old report or never
-   update the app): when the answers were given (from–to: the app has to record the day the assessment
-   was started and send it with the finished one; the backend keeps it), the day it was worked out,
-   and the versions/dates of the data used (prices, CO₂, maps). If more than a year has passed (after
-   "Valid until"), the prices, data and rules may have changed, the app was not updated, and WeShape
-   Energy takes no responsibility for decisions made on it; make a new assessment. The wording to be
-   checked by a lawyer: `docs/legal/questions-for-the-lawyer.md`. Timi: the notice goes **only on the very last page** (preview agreed: red frame "How old is this report?"); no red line on the other pages. Possibly a red banner in the app when an old report is opened.
+1. **The lawyer:** the red notice's wording and the disclaimer (`docs/legal/questions-for-the-lawyer.md`).
+2. Possibly a red banner in the app when an old report is opened.
 
 ## Open items
 

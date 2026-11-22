@@ -34,6 +34,18 @@ public final class ReportDates {
         return sent;
     }
 
+    /** How long before the report an assessment may have been started; older is taken as not known. */
+    static final int MAX_DAYS_ANSWERING = 365;
+
+    /**
+     * The day the answers were started: as the app sends it when it is on or before the day the report is made
+     * and within a year of it; otherwise, or without one, null (the report then gives only the day it was made).
+     */
+    public static LocalDate startedOn(LocalDate sent, LocalDate madeOn) {
+        if (sent == null || sent.isAfter(madeOn) || sent.isBefore(madeOn.minusDays(MAX_DAYS_ANSWERING))) return null;
+        return sent;
+    }
+
     public static LocalDate todayUtc() {
         return LocalDate.now(ZoneOffset.UTC);
     }

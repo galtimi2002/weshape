@@ -22,6 +22,7 @@ class ReportPdfTest {
     static Assessment sample() {
         Assessment a = new Assessment();
         a.setReportNumber("WSE-2026-11-00001");
+        a.setStartedOn(LocalDate.of(2026, 11, 10));
         a.setMadeOn(LocalDate.of(2026, 11, 14));
         a.setValidUntil(LocalDate.of(2027, 10, 31));
         a.setLanguage("en");

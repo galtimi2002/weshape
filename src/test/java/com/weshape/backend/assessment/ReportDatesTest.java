@@ -37,6 +37,17 @@ class ReportDatesTest {
     }
 
     @Test
+    @DisplayName("started on: the person's day when on or before the report's day and within a year; otherwise not known")
+    void startedOn() {
+        LocalDate made = d(2026, 11, 22);
+        assertThat(ReportDates.startedOn(d(2026, 11, 18), made)).isEqualTo(d(2026, 11, 18));
+        assertThat(ReportDates.startedOn(made, made)).isEqualTo(made);
+        assertThat(ReportDates.startedOn(d(2026, 11, 23), made)).isNull(); // after the report: a wrong clock
+        assertThat(ReportDates.startedOn(d(2025, 11, 1), made)).isNull();  // more than a year before
+        assertThat(ReportDates.startedOn(null, made)).isNull();
+    }
+
+    @Test
     @DisplayName("WSE-year-month-number, counting up within the month and starting again the next")
     void numbers() {
         assertThat(ReportNumbers.prefix(d(2026, 11, 14))).isEqualTo("WSE-2026-11-");

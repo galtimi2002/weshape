@@ -37,6 +37,10 @@ public class Assessment {
     @Column(name = "made_on", nullable = false)
     private LocalDate madeOn;
 
+    /** The day the person started answering; null when the app did not send it. */
+    @Column(name = "started_on")
+    private LocalDate startedOn;
+
     @Column(name = "valid_until", nullable = false)
     private LocalDate validUntil;
 

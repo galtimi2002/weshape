@@ -15,6 +15,7 @@ import java.time.LocalDate;
  * @param unitSystem METRIC or US, the units the assessment was answered in
  * @param currency   ISO 4217, the currency the bills were given in
  * @param madeOn     the person's calendar day when sending (their time zone); optional
+ * @param startedOn  the person's calendar day when they started the assessment; optional
  * @param address    the place as the app names it ("Strada X 29, Cluj-Napoca"); optional
  * @param answers    every answer, exactly as the app keeps them
  */
@@ -24,6 +25,7 @@ public record SubmitAssessmentRequest(
         @NotBlank String unitSystem,
         @NotBlank @Size(min = 3, max = 3) String currency,
         LocalDate madeOn,
+        LocalDate startedOn,
         @Size(max = 400) String address,
         @NotNull JsonNode answers) {
 }

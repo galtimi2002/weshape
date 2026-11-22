@@ -24,7 +24,7 @@ public final class ReportHtml {
     /** The watermark: the green at about 6% on white, drawn under the text. */
     static final String WATERMARK = "#F1F8F4";
 
-    private static final String LOGO = "data:image/png;base64," + Base64.getEncoder().encodeToString(resource("report/logo.png"));
+    static final String LOGO = "data:image/png;base64," + Base64.getEncoder().encodeToString(resource("report/logo.png"));
 
     /** What the header and footer say. */
     public record Frame(String reportNumber, String address, double latitude, double longitude,
@@ -146,6 +146,14 @@ public final class ReportHtml {
             .kv { font-size: 14px; font-weight: 700; color: NAVY; }
             ul.find { margin: 0; padding-left: 14px; }
             ul.find li { margin-bottom: 3px; }
+            table.about { width: 100%; border-collapse: collapse; margin-top: 1mm; }
+            table.about td { vertical-align: middle; font-size: 9.6px; padding: 0; }
+            table.about td.alogo { width: 38mm; padding-right: 6mm; }
+            table.about td.alogo img { height: 16mm; }
+            .notice { border: 2px solid #C0432B; border-radius: 6px; padding: 8px 12px; margin-top: 6mm;
+                      background-color: #FDF1EF; color: #8E2A1B; font-size: 9.6px; }
+            .notice .ntitle { font-size: 12px; font-weight: 700; color: #C0432B; margin-bottom: 2mm; }
+            .notice p { margin: 0 0 1.5mm 0; }
             """
             .replace("NAVY", NAVY).replace("GREEN", GREEN).replace("MUTED", MUTED)
             .replace("WATERMARK", WATERMARK).replace("LINE", LINE);
