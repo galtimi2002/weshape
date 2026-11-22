@@ -153,6 +153,9 @@ public class ReportService {
                         CountryTable.bundled()).html());
             }
         }
+        OtherOptions.Result other = OtherOptions.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC, found,
+                CountryTable.bundled());
+        pages.add(new OtherOptionsPage(other, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD")).html());
         ReportHtml.Frame frame = new ReportHtml.Frame(a.getReportNumber(), a.getAddress(), a.getLatitude(),
                 a.getLongitude(), a.getMadeOn(), a.getValidUntil());
         return ReportHtml.document(frame, f, pages);

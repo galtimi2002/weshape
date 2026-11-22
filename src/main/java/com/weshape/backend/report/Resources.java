@@ -107,6 +107,44 @@ public final class Resources {
         return List.of(r.solar(), r.wind(), r.hydro(), r.biomass(), r.geothermal());
     }
 
+    /** The wind at the hub of a home turbine on a {@link #TOWER_M} tower, with its verdict. */
+    public record Hub(double speedMs, Wind.Verdict verdict) {
+    }
+
+    /** The wind at the hub, as in the resource table; null without wind data at the place. */
+    static Hub windHub(JsonNode answers, Found found) {
+        if (found == null || found.wind() == null) return null;
+        WindPoint w = found.wind();
+        int mapHeight = 100;
+        double mapSpeed = w.speed100();
+        for (WindPoint.Speed s : w.speeds()) {
+            if (s.height() == 50) {
+                mapHeight = 50;
+                mapSpeed = s.speed();
+            }
+        }
+        double hub = Wind.hubSpeed(mapSpeed, mapHeight, TOWER_M, new Resources(answers, null, 0, found).terrain());
+        return new Hub(hub, Wind.verdict(hub));
+    }
+
+    /**
+     * The river site as the resource table shows it "possible"; null when the table rules it out or does not
+     * assess it (no river, too far, cannot be reached).
+     */
+    static Hydro.Site hydroSite(JsonNode answers, Found found) {
+        if (found == null || found.hydro() == null) return null;
+        HydroPoint h = found.hydro();
+        double distanceM = h.distanceKm() * 1000;
+        if (distanceM > Hydro.MAX_STREAM_DISTANCE_M) return null;
+        JsonNode river = answers.get("river");
+        if (river != null && "cannot".equals(river.asText())) return null;
+        double pipeM = Math.min(Hydro.MAX_PIPE_M, h.reachKm() * 1000);
+        double headM = h.reachKm() > 0 ? h.headM() * pipeM / (h.reachKm() * 1000) : 0;
+        double dryLps = h.driestMonthFlow() * (1 - h.ecologicalShare()) * 1000;
+        Hydro.Site site = Hydro.assess(headM, dryLps, distanceM, pipeM);
+        return site.shown() ? site : null;
+    }
+
     // ------------------------------------------------------------------ sun
 
     /** The person's roof as the expert's facing; null when no roof facing was given. */
@@ -266,9 +304,10 @@ public final class Resources {
             "cattle", Biogas.Animal.CATTLE, "pigs", Biogas.Animal.PIG, "poultry", Biogas.Animal.POULTRY,
             "horses", Biogas.Animal.HORSE, "sheepGoats", Biogas.Animal.SHEEP_GOAT);
 
-    private Row biomass() {
+    /** The person's animals and how many of each. */
+    static Map<Biogas.Animal, Integer> animals(JsonNode answers) {
         Map<Biogas.Animal, Integer> animals = new EnumMap<>(Biogas.Animal.class);
-        JsonNode counts = a.get("animalCounts");
+        JsonNode counts = answers.get("animalCounts");
         if (counts != null && counts.isObject()) {
             counts.fields().forEachRemaining(e -> {
                 Biogas.Animal animal = ANIMALS.get(e.getKey());
@@ -277,6 +316,11 @@ public final class Resources {
                 }
             });
         }
+        return animals;
+    }
+
+    private Row biomass() {
+        Map<Biogas.Animal, Integer> animals = animals(a);
         double manure = Biogas.manureKgPerDay(animals).typical();
         double foodWaste = num("foodWastePerWeek");
         boolean crops = a.get("cropArea") != null && a.get("cropArea").size() > 0;

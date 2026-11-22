@@ -1,0 +1,259 @@
+package com.weshape.backend.report;
+
+import com.weshape.backend.calc.Biogas;
+import com.weshape.backend.calc.Eligibility;
+import com.weshape.backend.calc.Hydro;
+import com.weshape.backend.calc.Payback;
+import com.weshape.backend.calc.Range;
+import com.weshape.backend.calc.Wind;
+import com.weshape.backend.report.OtherOptions.BiogasResult;
+import com.weshape.backend.report.OtherOptions.CookingResult;
+import com.weshape.backend.report.OtherOptions.HydroResult;
+import com.weshape.backend.report.OtherOptions.Result;
+import com.weshape.backend.report.OtherOptions.WindResult;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.weshape.backend.report.ReportFormat.NBSP;
+import static com.weshape.backend.report.ReportFormat.esc;
+
+/** Small wind, micro-hydro, biogas and clean cooking on one page (docs/decisions/2026-11-22-wind-water-biogas-cooking.md). */
+public final class OtherOptionsPage {
+
+    private final Result r;
+    private final ReportFormat f;
+    private final ReportFormat usd;
+
+    public OtherOptionsPage(Result result, ReportFormat format, ReportFormat usdFormat) {
+        this.r = result;
+        this.f = format;
+        this.usd = usdFormat;
+    }
+
+    public String html() {
+        StringBuilder b = new StringBuilder("<h1>Wind, water, biogas and cooking</h1>");
+        b.append("<p class=\"sub\">Options that fit only some places: a small wind turbine, a small water turbine on a ")
+                .append("stream, gas from your animals’ manure, and cleaner cooking.</p>");
+        wind(b);
+        hydro(b);
+        biogas(b);
+        cooking(b);
+        b.append("<h2>How it was worked out</h2><div class=\"notes\">");
+        for (String n : notes()) b.append("<p class=\"small\">").append(esc(n)).append("</p>");
+        return b.append("</div>").toString();
+    }
+
+    // ------------------------------------------------------------------ wind
+
+    private void wind(StringBuilder b) {
+        WindResult w = r.wind();
+        b.append("<h2>Small wind turbine</h2>");
+        if (w.status() != OtherOptions.WindStatus.SHOWN) {
+            box(b, switch (w.status()) {
+                case NOT_OWNER -> "Not shown: it needs the owner’s agreement, and you said the home is rented or shared.";
+                case NO_WIND_DATA -> "Not assessed: there was no wind data for this place.";
+                case TOO_LITTLE_WIND -> "Not recommended: about " + f.speed(w.hub().speedMs()) + " at a "
+                        + f.roundLength(Resources.TOWER_M) + " tower here, below " + f.speed(Wind.POSSIBLE_MS) + ".";
+                case NO_LAND -> "Not shown: a turbine on a " + f.roundLength(Resources.TOWER_M) + " tower needs open land "
+                        + "of about " + f.area(Wind.MIN_LAND_M2) + " (an acre), and at least "
+                        + f.roundLength(Wind.SETBACK_PER_TOWER_HEIGHT * Resources.TOWER_M) + " to the boundary.";
+                case SHOWN -> "";
+            });
+            return;
+        }
+        ReportFormat m = money(w.currency());
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{"Turbine", f.whole(OtherOptions.WIND_KW) + NBSP + "kW on a " + f.roundLength(Resources.TOWER_M)
+                + " tower; the wind at the top about " + f.speed(w.hub().speedMs())
+                + (w.hub().verdict() == Wind.Verdict.GOOD ? " (good)" : " (possible: measure for a year first)")});
+        rows.add(new String[]{"Price, installed (our estimate)", m.moneyRange(w.price().low(), w.price().high())});
+        rows.add(new String[]{"Electricity a year", "about " + f.whole(round10(w.kwhYear().typical())) + NBSP + "kWh ("
+                + f.whole(round10(w.kwhYear().low())) + "–" + f.whole(round10(w.kwhYear().high())) + ")"});
+        rows.add(new String[]{"Used in your home", "about " + f.whole(round10(w.usedKwh().typical())) + NBSP
+                + "kWh; the rest goes to the grid unpaid"});
+        rows.add(new String[]{"Saves a year", w.saving() == null ? "not known without your electricity price"
+                : "about " + f.money(ReportFormat.rounded(w.saving().typical()))});
+        rows.add(new String[]{"Pays back in", payback(w.paybackYears(), w.saving())});
+        rows.add(new String[]{"Money after 20 years", net(w.netCash20())});
+        rows.add(new String[]{"CO₂ avoided a year", "about " + f.mass(w.co2SavedKg())});
+        rows.add(new String[]{"Your work", "a yearly check of the blades, bolts and brake; a permit and the neighbours "
+                + "(noise) first"});
+        table(b, rows);
+    }
+
+    // ------------------------------------------------------------------ water
+
+    private void hydro(StringBuilder b) {
+        HydroResult h = r.hydro();
+        b.append("<h2>Small water turbine</h2>");
+        if (h.status() != OtherOptions.HydroStatus.SHOWN) {
+            box(b, h.status() == OtherOptions.HydroStatus.NOT_OWNER
+                    ? "Not shown: it needs the owner’s agreement, and you said the home is rented or shared."
+                    : "Not possible here: see the water row of the resource table.");
+            return;
+        }
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{"Power, all year", "about " + f.whole(Math.round(h.powerW() / 10) * 10) + NBSP
+                + "W, from the driest month’s flow"});
+        rows.add(new String[]{"Electricity a year", "about " + f.whole(round10(h.kwhYear())) + NBSP + "kWh if it runs all the time"});
+        rows.add(new String[]{"Worth a year", h.worthAtMost() == null ? "not known without your electricity price"
+                : "at most about " + f.money(ReportFormat.rounded(h.worthAtMost())) + ", if your home uses all of it"});
+        rows.add(new String[]{"Price", "depends on the site: ask an installer (the pipe alone is 30–50% of the cost)"});
+        rows.add(new String[]{"Your work", "keep the intake clear of leaves and debris, often in autumn; a water-use "
+                + "permit first"});
+        table(b, rows);
+    }
+
+    // ------------------------------------------------------------------ biogas
+
+    private void biogas(StringBuilder b) {
+        BiogasResult g = r.biogas();
+        b.append("<h2>Biogas from manure</h2>");
+        if (g.status() != OtherOptions.BiogasStatus.SHOWN) {
+            box(b, switch (g.status()) {
+                case NOT_OWNER -> "Not shown: it needs the owner’s agreement, and you said the home is rented or shared.";
+                case NO_COOKING -> "Not assessed: the gas is for cooking, and cooking was not among what you want to power.";
+                case NOT_ENOUGH_MANURE -> "Not possible: a digester needs at least "
+                        + f.mass(Eligibility.MIN_MANURE_KG_PER_DAY) + " of manure a day (3–5 cattle or 8–12 pigs)"
+                        + (g.manureKgPerDay() > 0 ? "; your animals give about " + f.mass(g.manureKgPerDay()) : "") + ".";
+                case SHOWN -> "";
+            });
+            return;
+        }
+        ReportFormat m = money(g.currency());
+        List<String[]> rows = new ArrayList<>();
+        rows.add(new String[]{"Gas a day", "about " + f.number(g.m3PerDay().typical(), 1) + NBSP + "m³ from about "
+                + f.mass(g.manureKgPerDay()) + " of manure"});
+        rows.add(new String[]{"Energy a year", "about " + f.whole(round10(g.kwhYear().typical())) + NBSP + "kWh ("
+                + f.whole(round10(g.kwhYear().low())) + "–" + f.whole(round10(g.kwhYear().high())) + ")"});
+        rows.add(new String[]{"Your cooking", g.cookingNeedKwh() == null
+                ? "enough for the cooking of about " + f.whole(Math.floor(g.kwhYear().typical() / 200)) + " people (we do "
+                + "not know how many live with you)"
+                : "about " + f.whole(round10(g.cookingNeedKwh().typical())) + NBSP + "kWh of gas a year; "
+                + (g.kwhYear().typical() >= g.cookingNeedKwh().typical() ? "the biogas covers it, the rest is not counted"
+                : "the biogas covers about " + f.whole(100 * g.kwhYear().typical() / g.cookingNeedKwh().typical()) + "%")});
+        rows.add(new String[]{"Price, installed (our estimate)", m.moneyRange(g.price().low(), g.price().high())});
+        rows.add(new String[]{"Saves a year", g.saving() == null ? "not known (" + (g.cookingNeedKwh() == null
+                ? "how many people cook" : "your cooking fuel’s price") + ")"
+                : "about " + f.money(ReportFormat.rounded(g.saving().typical())) + ", instead of "
+                + SituationPage.name(g.replaces()).toLowerCase()});
+        rows.add(new String[]{"Pays back in", payback(g.paybackYears(), g.saving())});
+        rows.add(new String[]{"Money after 20 years", net(g.netCash20())});
+        if (g.saving() != null) rows.add(new String[]{"CO₂ avoided a year", "about " + f.mass(g.co2SavedKg())});
+        rows.add(new String[]{"Your work", "feeding it every day, about 20–40 minutes; the slurry is a good fertiliser"});
+        table(b, rows);
+    }
+
+    // ------------------------------------------------------------------ cooking
+
+    private void cooking(StringBuilder b) {
+        CookingResult c = r.cooking();
+        b.append("<h2>Cleaner cooking</h2>");
+        if (c.status() != OtherOptions.CookingStatus.SHOWN) {
+            box(b, "Not assessed: cooking was not among what you want to power.");
+            return;
+        }
+        switch (c.today()) {
+            case GAS -> {
+                List<String[]> rows = new ArrayList<>();
+                rows.add(new String[]{"Instead of the gas hob", "an induction hob and an electric pressure cooker: "
+                        + "no flame or fumes in the kitchen, and less energy for the same meals"});
+                if (c.gasKwh() != null) {
+                    rows.add(new String[]{"Energy a year", "about " + f.whole(round10(c.gasKwh().typical())) + NBSP
+                            + "kWh of gas now, about " + f.whole(round10(c.electricKwh().typical())) + NBSP
+                            + "kWh of electricity instead"});
+                    rows.add(new String[]{"Running cost against today", c.savingYear() == null ? "not known without your prices"
+                            : c.savingYear() >= 0 ? "about " + f.money(ReportFormat.rounded(c.savingYear())) + " a year less"
+                            : "about " + f.money(ReportFormat.rounded(-c.savingYear())) + " a year more"});
+                    rows.add(new String[]{"CO₂ avoided a year", c.co2SavedKg() >= 0 ? "about " + f.mass(c.co2SavedKg())
+                            : "about " + f.mass(-c.co2SavedKg()) + " more"});
+                } else {
+                    rows.add(new String[]{"Energy a year", "not known: we do not know how many people live with you"});
+                }
+                rows.add(new String[]{"Price", "not researched yet: compare hobs in local shops; induction needs pans "
+                        + "a magnet sticks to"});
+                table(b, rows);
+            }
+            case FIREWOOD_HOT -> box(b, "Cooking on wood: an improved stove uses much less wood and smoke; bottled gas "
+                    + "(LPG) or an electric pressure cooker, where the electricity is reliable, have no smoke at all.");
+            case OTHER -> box(b, "You seem to cook with electricity already: an electric pressure cooker or a slow "
+                    + "cooker can cut the energy for cooking a lot.");
+        }
+    }
+
+    // ------------------------------------------------------------------ shared
+
+    private ReportFormat money(String currency) {
+        return currency != null && !currency.equals(f.currencyCode()) ? usd : f;
+    }
+
+    private String payback(Range years, Range saving) {
+        if (saving == null) return "–";
+        if (years == null) {
+            return saving.typical() <= 0 ? "never: it saves nothing" : "more than " + Payback.YEARS + " years";
+        }
+        return "about " + f.whole(years.typical()) + " years (" + f.whole(Math.floor(years.low())) + "–"
+                + (years.high() >= Payback.YEARS ? Payback.YEARS + "+" : f.whole(Math.ceil(years.high()))) + ")";
+    }
+
+    private String net(Double v) {
+        return v == null ? "–" : (v < 0 ? "−" : "+") + f.money(ReportFormat.rounded(Math.abs(v)));
+    }
+
+    private static double round10(double v) {
+        return Math.round(v / 10) * 10;
+    }
+
+    private static void box(StringBuilder b, String text) {
+        b.append("<div class=\"box\"><b>").append(esc(text)).append("</b></div>");
+    }
+
+    private static void table(StringBuilder b, List<String[]> rows) {
+        b.append("<table class=\"data\"><tbody>");
+        for (String[] row : rows) {
+            b.append("<tr><td class=\"lbl\">").append(esc(row[0])).append("</td><td>").append(esc(row[1])).append("</td></tr>");
+        }
+        b.append("</tbody></table>");
+    }
+
+    List<String> notes() {
+        List<String> out = new ArrayList<>();
+        if (r.wind().status() == OtherOptions.WindStatus.SHOWN) {
+            out.add("Wind: small turbines give on average " + pct(Wind.CAPACITY_FACTOR.typical()) + " of their full power "
+                    + "over a year (measured " + pct(Wind.CAPACITY_FACTOR.low()) + "–" + pct(Wind.CAPACITY_FACTOR.high())
+                    + "); the share used at home is taken as measured for solar panels without a battery, on the safe side. "
+                    + "Price: our own estimate, $4,000–8,000 per kW installed with the tower, to be confirmed by an expert "
+                    + "(the expert’s only example: a 1.2 kW rooftop turbine about $11,000). About "
+                    + OtherOptions.LIFETIME_YEARS + " years.");
+        }
+        if (r.hydro().status() == OtherOptions.HydroStatus.SHOWN) {
+            out.add("Water: about " + f.whole(Hydro.WATTS_PER_METRE_PER_LPS) + NBSP + "W per metre of drop per litre a "
+                    + "second, with the flow of the driest month after the share left for nature; measure the flow and the "
+                    + "drop on site before anything else.");
+        }
+        if (r.biogas().status() == OtherOptions.BiogasStatus.SHOWN) {
+            out.add("Biogas: gas from each animal’s manure, about " + f.number(Biogas.KWH_PER_M3.typical(), 0) + NBSP
+                    + "kWh per m³; it replaces the gas for cooking only (about 200 kWh per person a year, expert), the rest "
+                    + "is not counted. Price: our own estimate from a Kenyan 6–10 m³ fixed-dome digester (KES 120,000–200,000 "
+                    + "with the building work), to be confirmed. About " + OtherOptions.LIFETIME_YEARS + " years. In cold "
+                    + "winters it gives less gas unless kept warm.");
+        }
+        if (r.cooking().gasKwh() != null) {
+            out.add("Cooking: about 200 kWh of gas or 150 kWh of electricity per person a year (expert), at your own prices.");
+        }
+        if (usedUsd()) out.add("There is no exchange rate for your currency, so prices are in US dollars.");
+        out.add("Upkeep is described, not counted in the money. Prices rise " + f.whole(Payback.PRICE_GROWTH * 100)
+                + "% a year (an assumption).");
+        return out;
+    }
+
+    private boolean usedUsd() {
+        String c = r.wind().currency() != null ? r.wind().currency() : r.biogas().currency();
+        return c != null && !c.equals(f.currencyCode());
+    }
+
+    private String pct(double share) {
+        return f.whole(share * 100) + "%";
+    }
+}

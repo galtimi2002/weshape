@@ -30,30 +30,39 @@ app `flutter analyze` and `flutter test`), and only then commit. Nothing is push
 | Solar water heater | 2026-11-22-solar-water-heater.md |
 | Heat pumps (air; ground with a garden) | 2026-11-22-heat-pump.md |
 | Log and pellet boilers | 2026-11-22-boilers.md |
+| Small wind, micro-hydro, biogas, clean cooking (one page) | 2026-11-22-wind-water-biogas-cooking.md |
 
 Agreed everywhere: no export (the left-over stays with the person, worth 0 in money, the report says
 how much); installed prices from the expert's bands, by region or World Bank income group; every
 figure's source in a "How it was worked out" block; the upkeep question is gone (Timi, 2026-11-22):
-nothing is left out because of upkeep, every option's upkeep is written in the report; estimates of our own are marked as such; when data
+nothing is left out because of upkeep, every option's upkeep is written in the report as text
+(what it needs), **never counted in the money**; the money counts only parts bought again (inverter, battery,
+heat pump machine); estimates of our own are marked as such; when data
 is missing, say so and never guess.
 
 ## Next steps, in order
 
-1. **Small wind, micro-hydro, biogas, clean cooking** (short; the resource table already decides
-   where they can apply).
-2. **Ranking:** the expert's 8 criteria and weights by priority (`calc/Scoring`, `calc/scoring.xlsx`);
+1. **Ranking:** the expert's 8 criteria and weights by priority (`calc/Scoring`, `calc/scoring.xlsx`);
    our maintenance and site-fit tiers per option still to set; the roof shared by panels and a solar
    water heater must not be counted twice.
-3. **Page 1, the summary:** the recommended option, the ranked table, not recommended with the reason,
+2. **Page 1, the summary:** the recommended option, the ranked table, not recommended with the reason,
    key findings, what was missing.
-4. **Sensitivity:** payback when the energy price changes; does the ranking hold.
-5. **Last pages:** assumptions, data and model sources, limitations, "About WeShape Energy" with the logo.
+3. **Sensitivity:** payback when the energy price changes; does the ranking hold.
+4. **Last pages:** assumptions, data and model sources, limitations, "About WeShape Energy" with the logo.
+   **Timi, 2026-11-22: a red notice on the last page** (against people who keep an old report or never
+   update the app): when the answers were given (from–to: the app has to record the day the assessment
+   was started and send it with the finished one; the backend keeps it), the day it was worked out,
+   and the versions/dates of the data used (prices, CO₂, maps). If more than a year has passed (after
+   "Valid until"), the prices, data and rules may have changed, the app was not updated, and WeShape
+   Energy takes no responsibility for decisions made on it; make a new assessment. The wording to be
+   checked by a lawyer: `docs/legal/questions-for-the-lawyer.md`. Timi: the notice goes **only on the very last page** (preview agreed: red frame "How old is this report?"); no red line on the other pages. Possibly a red banner in the app when an old report is opened.
 
 ## Open items
 
 - For the expert: our judgements (30% fixed part of a small PV system, 15% inverter, hybrid +10%,
   battery and heat pump bands mapping, solar water heater cover above 60%, 1,100 kWh/kWp reference,
-  log and pellet boiler installed prices, "garden or land" as the rural test).
+  log and pellet boiler installed prices, "garden or land" as the rural test, small wind $4,000–8,000/kW,
+  biogas digester bands, solar self-consumption shares used for wind).
 - `countries.csv`: Zimbabwe's currency code (ZWL in Java, ZiG in the World Bank data).
 - The R2 copy of `data/electricity-co2.csv` is rejected at start-up ("Unexpected header: <html>").
 - Climate data: Timi still has to set up the Copernicus account and run the "Build climate data"
