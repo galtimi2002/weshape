@@ -58,6 +58,10 @@ the text; English only for now.
 1. **The lawyer:** the red notice's wording and the disclaimer (`docs/legal/questions-for-the-lawyer.md`).
 2. Possibly a red banner in the app when an old report is opened.
 
+**Languages (Timi, 2026-11-22):** the report stays in English until the English report has been
+tested through and is right; only then are its texts moved out and translated (the app already
+sends the person's language, and the backend keeps it with each assessment).
+
 ## Open items
 
 - For the expert: our judgements (30% fixed part of a small PV system, 15% inverter, hybrid +10%,
