@@ -58,3 +58,14 @@ after the chimney, about 4.3 kWp):
 | Saved the first year | about 1,590 lei | about 1,900 lei |
 | Installed price (Central and Eastern Europe band) | about 9,500–14,300 lei | about 16,500–24,700 lei |
 | Payback | about 7 years (5–9) | about 10 years (7–16) |
+
+## The page (2026-11-22, with Timi)
+
+One page, "Rooftop solar": the roof (what was taken off, how much fits, the yield of a kWp), then the
+two sizes side by side, called **"Small system: what you use in the day"** and **"Larger system: a
+year's electricity"** (the earlier "daytime / yearly" was not clear): size and panels, installed price,
+made a year, used at home, left over, saved the first year, payback, money after 20 years, the new
+inverter of year 12 (counted), CO₂ avoided. Then the **monthly production** (PVGIS shares of the year,
+for each size; the monthly split of used and left over is not measured, so not shown), and "How it was
+worked out": the price band and the exchange rate, the JRC measurements, the 3% a year as an
+assumption, the lifetimes, how the payback range is made, the upkeep.

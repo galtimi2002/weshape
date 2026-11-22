@@ -54,8 +54,10 @@ class ReportPdfTest {
         Files.write(Path.of("target", "report-sample.pdf"), pdf);
 
         assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+        int pages;
         try (PDDocument doc = PDDocument.load(pdf)) {
-            assertThat(doc.getNumberOfPages()).isEqualTo(2);
+            pages = doc.getNumberOfPages();
+            assertThat(pages).isGreaterThanOrEqualTo(3); // situation and resources, then rooftop solar
             assertThat(doc.getDocumentInformation().getTitle()).isEqualTo("WeShape Energy report WSE-2026-11-00001");
         }
         String t = text(pdf);
@@ -64,7 +66,8 @@ class ReportPdfTest {
         assertThat(t).contains("46.7712° N · 23.5897° E");
         assertThat(t).contains("Made: 14 November 2026");
         assertThat(t).contains("Valid until: 31 October 2027");
-        assertThat(t).contains("Page 1 of 2").contains("Page 2 of 2");
+        assertThat(t).contains("Page 1 of " + pages).contains("Page " + pages + " of " + pages);
+        assertThat(t).contains("Rooftop solar").contains("Two sizes for your home");
         assertThat(t).contains("Resource data at the address").contains("1,220 kWh/kWp");
         assertThat(t).contains("Your situation and energy today");
         assertThat(t).contains("Back of the roof: there is a chimney");

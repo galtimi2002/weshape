@@ -115,6 +115,18 @@ public final class ReportHtml {
             .bad { color: #C0432B; font-weight: 600; }
             .grey { color: MUTED; font-weight: 600; }
             .why { color: MUTED; font-size: 8.4px; white-space: normal; font-weight: 400; }
+            .box { border: 1px solid LINE; border-radius: 6px; padding: 7px 10px; margin: 1mm 0 2mm 0; font-size: 9.6px;
+                   background-color: #F7F9FC; }
+            table.cmp td.lbl { color: MUTED; width: 22%; }
+            table.cmp th.head { color: NAVY; font-size: 10px; font-weight: 700; width: 39%; }
+            table.chart { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+            table.chart td.month { height: 112px; vertical-align: bottom; text-align: center; border-bottom: 1px solid #CBD3DF;
+                                   padding: 0 2px; }
+            .bar { display: inline-block; width: 36%; vertical-align: bottom; margin: 0 1px; }
+            .s0 { background-color: GREEN; }
+            .s1 { background-color: NAVY; }
+            td.mname { text-align: center; font-size: 7.6px; color: MUTED; padding-top: 3px; }
+            .key { display: inline-block; width: 10px; }
             tr.total td { background-color: #EEF7F1; border-top: 1.5px solid #CBD3DF; font-weight: 700; }
             """
             .replace("NAVY", NAVY).replace("GREEN", GREEN).replace("MUTED", MUTED)

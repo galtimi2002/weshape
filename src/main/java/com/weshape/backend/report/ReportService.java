@@ -13,6 +13,7 @@ import com.weshape.backend.geo.GeoData;
 import com.weshape.backend.geo.GeoPoint;
 import com.weshape.backend.hydro.HydroData;
 import com.weshape.backend.hydro.HydroPoint;
+import com.weshape.backend.prices.CountryTable;
 import com.weshape.backend.solar.SolarPoint;
 import com.weshape.backend.solar.SolarResource;
 import com.weshape.backend.wind.WindData;
@@ -21,13 +22,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * The report of a saved assessment. Built step by step with Timi: so far page 2 ("Your situation and
- * energy today"); the other pages follow once each is agreed.
+ * The report of a saved assessment. Built step by step with Timi: so far "Your situation and energy
+ * today" with the resources at the address, and the rooftop solar page; the others follow once each is agreed.
  */
 @Service
 public class ReportService {
@@ -109,8 +111,24 @@ public class ReportService {
         Baseline.Result baseline = Baseline.of(answers, a.getCountry(), monthlyMeanC);
         List<Resources.Row> resources = found == null ? null : Resources.of(answers, f, a.getLatitude(), found);
         String page2 = new SituationPage(answers, a.getCountry(), f, baseline, monthlyMeanC, resources).html();
+        List<String> pages = new ArrayList<>(List.of(page2));
+        if (found != null) pages.add(rooftopSolar(a, answers, f, baseline, found.solar()));
         ReportHtml.Frame frame = new ReportHtml.Frame(a.getReportNumber(), a.getAddress(), a.getLatitude(),
                 a.getLongitude(), a.getMadeOn(), a.getValidUntil());
-        return ReportHtml.document(frame, f, List.of(page2));
+        return ReportHtml.document(frame, f, pages);
+    }
+
+    /** The rooftop solar page, from the electricity of the baseline and the sun at the place. */
+    static String rooftopSolar(Assessment a, JsonNode answers, ReportFormat f, Baseline.Result baseline, SolarPoint solar) {
+        Baseline.Line electricity = baseline.lines().stream().filter(l -> l.energy() == Baseline.Energy.ELECTRICITY)
+                .findFirst().orElse(null);
+        double kwh = electricity == null ? 0 : electricity.amountYear();
+        double price = electricity == null || electricity.pricePerKwh() == null ? 0 : electricity.pricePerKwh();
+        double pvout = solar == null ? Double.NaN : solar.pvout();
+        CountryTable table = CountryTable.bundled();
+        RooftopSolar.Result r = RooftopSolar.of(answers, f, a.getCountry(), a.getCurrency(), a.getLatitude(), kwh, price,
+                pvout, table);
+        ReportFormat usd = new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD");
+        return new RooftopSolarPage(r, f, usd, solar == null ? null : solar.pvoutMonthly(), table).html();
     }
 }

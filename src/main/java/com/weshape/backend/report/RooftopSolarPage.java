@@ -1,0 +1,278 @@
+package com.weshape.backend.report;
+
+import com.weshape.backend.calc.Payback;
+import com.weshape.backend.calc.Range;
+import com.weshape.backend.calc.SelfConsumption;
+import com.weshape.backend.calc.SolarPv;
+import com.weshape.backend.prices.CountryTable;
+import com.weshape.backend.prices.InstalledPrice;
+import com.weshape.backend.report.RooftopSolar.Result;
+import com.weshape.backend.report.RooftopSolar.Variant;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.weshape.backend.report.ReportFormat.NBSP;
+import static com.weshape.backend.report.ReportFormat.esc;
+
+/**
+ * The rooftop solar page: the roof, the two sizes side by side, the monthly production and how it was
+ * worked out. Decided with Timi on 2026-11-22 (docs/decisions/2026-11-22-rooftop-solar.md): one page,
+ * "Small system: what you use in the day" and "Larger system: a year's electricity".
+ */
+public final class RooftopSolarPage {
+
+    /** A panel of today, W, for "about 3 panels" [Judgement, WeShape]. */
+    static final double PANEL_W = 450;
+
+    private final Result r;
+    private final ReportFormat f;
+    /** Money in US dollars when there is no rate for the person's currency. */
+    private final ReportFormat money;
+    private final double[] monthlyPerKwp;
+    private final CountryTable table;
+
+    /**
+     * @param monthlyPerKwp PVGIS kWh per kWp at the best tilt for each month, January first; null for none
+     */
+    public RooftopSolarPage(Result result, ReportFormat format, ReportFormat usdFormat, double[] monthlyPerKwp,
+                            CountryTable table) {
+        this.r = result;
+        this.f = format;
+        this.money = result.perWatt() != null && result.perWatt().inUsd() ? usdFormat : format;
+        this.monthlyPerKwp = monthlyPerKwp;
+        this.table = table;
+    }
+
+    public String html() {
+        StringBuilder b = new StringBuilder("<h1>Rooftop solar</h1>");
+        b.append("<p class=\"sub\">Panels on the part of your roof that faces the sun. Nothing is sold to the grid: ")
+                .append("what the home does not use at the moment it is made is left over for you.</p>");
+        if (r.status() != RooftopSolar.Status.SHOWN) {
+            b.append("<div class=\"box\"><b>").append(esc(notShown())).append("</b></div>");
+            if (!r.roofNotes().isEmpty()) b.append(roof());
+            return b.toString();
+        }
+        b.append(roof());
+        b.append("<h2>Two sizes for your home</h2>").append(table());
+        if (monthlyPerKwp != null && monthlyPerKwp.length == 12) {
+            b.append("<h2>Electricity made each month (kWh)</h2>").append(chart());
+        }
+        b.append("<h2>How it was worked out</h2><div class=\"notes\">");
+        for (String n : notes()) b.append("<p class=\"small\">").append(n).append("</p>");
+        return b.append("</div>").toString();
+    }
+
+    private String notShown() {
+        return switch (r.status()) {
+            case NO_ROOF -> "Not assessed: the roof was not among the places with free space.";
+            case NOT_OWNER -> "Not shown: panels on the roof need the owner’s agreement, and you said the home is rented or shared.";
+            case NO_ELECTRICITY -> "Not assessed: no electricity bill to compare with.";
+            case NO_SOLAR_DATA -> "Not assessed: the solar data for this place was not available.";
+            case ROOF_KEPT_FREE -> "Not possible: the part of the roof facing the sun is kept free.";
+            case ROOF_TOO_SMALL -> "Not possible: less than " + f.number(RooftopSolar.MIN_KWP, 1) + NBSP
+                    + "kWp fits on the part of the roof facing the sun.";
+            case SHOWN -> "";
+        };
+    }
+
+    private String roof() {
+        StringBuilder b = new StringBuilder("<div class=\"box\"><span class=\"fl\">YOUR ROOF</span>");
+        List<String> lines = new ArrayList<>(r.roofNotes());
+        if (r.roofKwp() != null) {
+            lines.add("Room for about " + f.number(r.roofKwp().low(), 1) + "–" + f.number(r.roofKwp().high(), 1) + NBSP
+                    + "kWp: " + f.whole(SolarPv.USABLE_ROOF_SHARE.low() * 100) + "–" + f.whole(SolarPv.USABLE_ROOF_SHARE.high() * 100)
+                    + "% of it usable (edges and gaps), " + f.number(SolarPv.ROOF_M2_PER_KWP.low(), 1) + "–"
+                    + f.number(SolarPv.ROOF_M2_PER_KWP.high(), 1) + NBSP + "m² for each kWp");
+        }
+        if (r.yieldPerKwp() != null) {
+            lines.add("Each kWp makes " + range(r.yieldPerKwp(), 10) + NBSP + "kWh a year on this roof");
+        }
+        for (int i = 0; i < lines.size(); i++) b.append(i == 0 ? "" : "<br/>").append(esc(lines.get(i)));
+        return b.append("</div>").toString();
+    }
+
+    // ------------------------------------------------------------------ the two sizes
+
+    private String table() {
+        List<Variant> v = r.variants();
+        StringBuilder b = new StringBuilder("<table class=\"data cmp\"><thead><tr><th></th>");
+        for (Variant x : v) {
+            b.append("<th class=\"head\">").append(esc(title(x))).append("<br/><span class=\"why\">")
+                    .append(esc(subtitle(x))).append("</span></th>");
+        }
+        b.append("</tr></thead><tbody>");
+        row(b, "Size", v, x -> f.number(x.kWp(), 1) + NBSP + "kWp, about " + panels(x) + " panels"
+                + (x.roofLimited() ? " (as much as the roof takes)" : ""));
+        row(b, "Price, installed", v, x -> money.moneyRange(x.price().low(), x.price().high()));
+        row(b, "Made a year", v, x -> f.whole(x.productionKwh().typical()) + NBSP + "kWh");
+        row(b, "Used at home", v, x -> "about " + f.whole(x.usedKwh().typical()) + NBSP + "kWh ("
+                + f.whole(100 * x.usedKwh().typical() / x.productionKwh().typical()) + "%)");
+        row(b, "Left over for you", v, x -> "about " + f.whole(x.leftOverKwh().typical()) + NBSP + "kWh a year");
+        row(b, "Saved the first year", v, x -> "about " + f.money(ReportFormat.rounded(x.savingFirstYear().typical()))
+                + " (" + f.moneyRange(x.savingFirstYear().low(), x.savingFirstYear().high()) + ")");
+        row(b, "Pays back in", v, x -> x.paybackYears() == null ? "more than " + Payback.YEARS + " years"
+                : "about " + f.whole(x.paybackYears().typical()) + " years (" + f.whole(Math.floor(x.paybackYears().low()))
+                + "–" + (x.paybackYears().high() >= Payback.YEARS ? Payback.YEARS + "+" : f.whole(Math.ceil(x.paybackYears().high())))
+                + ")");
+        row(b, "Money after 20 years", v, x -> sameCurrency() ? signed(x.netCash20()) : "–");
+        row(b, "New inverter in year " + RooftopSolar.INVERTER_YEAR, v, x -> "about "
+                + money.money(ReportFormat.rounded(x.inverterCost())) + ", counted above");
+        row(b, "CO₂ avoided a year", v, x -> "about " + f.mass(x.co2SavedKg()));
+        return b.append("</tbody></table>").toString();
+    }
+
+    private interface Cell {
+        String text(Variant v);
+    }
+
+    private static void row(StringBuilder b, String label, List<Variant> vs, Cell cell) {
+        b.append("<tr><td class=\"lbl\">").append(esc(label)).append("</td>");
+        for (Variant v : vs) b.append("<td>").append(esc(cell.text(v))).append("</td>");
+        b.append("</tr>");
+    }
+
+    static String title(Variant v) {
+        return v.size() == RooftopSolar.Size.DAYTIME ? "Small system: what you use in the day"
+                : "Larger system: a year’s electricity";
+    }
+
+    private String subtitle(Variant v) {
+        return v.size() == RooftopSolar.Size.DAYTIME
+                ? "Makes about a third of your year’s electricity, so most of it is used as it is made"
+                : "Makes about as much as you use in a year, but much of it at midday in summer, when the home needs little";
+    }
+
+    private static long panels(Variant v) {
+        return Math.max(1, Math.round(v.kWp() * 1000 / PANEL_W));
+    }
+
+    private boolean sameCurrency() {
+        return money == f;
+    }
+
+    private String signed(double v) {
+        String s = f.money(ReportFormat.rounded(Math.abs(v)));
+        return v < 0 ? "−" + s : "+" + s;
+    }
+
+    private String range(Range r, double step) {
+        String lo = f.whole(Math.round(r.low() / step) * step);
+        String hi = f.whole(Math.round(r.high() / step) * step);
+        return lo.equals(hi) ? "about " + lo : lo + "–" + hi;
+    }
+
+    // ------------------------------------------------------------------ the monthly chart
+
+    /** Bars for each month, one per size, drawn as a table (no SVG in the PDF). */
+    private String chart() {
+        double yieldFactor = r.yieldPerKwp().typical() / sum(monthlyPerKwp);
+        List<Variant> v = r.variants();
+        double max = 0;
+        double[][] kwh = new double[v.size()][12];
+        for (int i = 0; i < v.size(); i++) {
+            for (int m = 0; m < 12; m++) {
+                kwh[i][m] = monthlyPerKwp[m] * yieldFactor * v.get(i).kWp();
+                max = Math.max(max, kwh[i][m]);
+            }
+        }
+        double heightPx = 110;
+        StringBuilder b = new StringBuilder("<table class=\"chart\"><tr>");
+        for (int m = 0; m < 12; m++) {
+            b.append("<td class=\"month\">");
+            for (int i = 0; i < v.size(); i++) {
+                int h = (int) Math.max(1, Math.round(kwh[i][m] / max * heightPx));
+                b.append("<div class=\"bar s").append(i).append("\" style=\"height:").append(h).append("px\"></div>");
+            }
+            b.append("</td>");
+        }
+        b.append("</tr><tr>");
+        for (int m = 0; m < 12; m++) {
+            b.append("<td class=\"mname\">").append(SituationPage.MONTHS[m], 0, 3).append("<br/>");
+            for (int i = 0; i < v.size(); i++) {
+                if (i > 0) b.append(" · ");
+                b.append(f.whole(kwh[i][m]));
+            }
+            b.append("</td>");
+        }
+        b.append("</tr></table><p class=\"small\">");
+        for (int i = 0; i < v.size(); i++) {
+            b.append("<span class=\"key s").append(i).append("\">&#160;&#160;&#160;</span> ")
+                    .append(esc(i == 0 ? "Small system" : "Larger system")).append("&#160;&#160;&#160;");
+        }
+        b.append(esc("Each month’s share of the year from PVGIS. The summer months make several times more than the "
+                + "winter ones: that is when most is left over."));
+        return b.append("</p>").toString();
+    }
+
+    private static double sum(double[] v) {
+        double s = 0;
+        for (double x : v) s += x;
+        return s;
+    }
+
+    // ------------------------------------------------------------------ how it was worked out
+
+    List<String> notes() {
+        List<String> out = new ArrayList<>();
+        InstalledPrice.PerWatt p = r.perWatt();
+        String band = switch (p.basis()) {
+            case REGIONAL -> "the expert’s price for " + p.region();
+            case GLOBAL_BAND -> "the expert’s worldwide price band for countries of this income level";
+            case GLOBAL_BAND_INCOME_UNKNOWN -> "the expert’s worldwide price band (the country’s income level is not known, so it is wide)";
+        };
+        out.add(esc("Price: equipment and installation together, taxes included, before any grant, from " + band + ": "
+                + money.moneyRange(p.perWatt().low() * 1000, p.perWatt().high() * 1000) + " per kWp for a typical "
+                + f.whole(InstalledPrice.TYPICAL_KWP) + NBSP + "kWp home system. A smaller system costs more for each kWp, "
+                + "because about " + f.whole(InstalledPrice.FIXED_SHARE * 100) + "% of the price (inverter, call-out, "
+                + "connection, paperwork) is the same whatever the size. " + rate()));
+        out.add(esc("Used at home: measured in 144 homes (European Commission JRC, 2014): a system making a third of the "
+                + "year’s electricity is "
+                + f.whole(SelfConsumption.THIRD.low() * 100) + "–" + f.whole(SelfConsumption.THIRD.high() * 100)
+                + "% used as it is made, one making the whole year’s 20–40%. The rest is left over: you can store it in a battery, or use it for hot water or an electric car "
+                + "at midday. It is not counted in the money."));
+        out.add(esc("Saving: the electricity used at home × your own price ("
+                + f.price(firstPrice()) + "/kWh, from your bills). Over the years we count your price rising "
+                + f.whole(Payback.PRICE_GROWTH * 100) + "% a year: an assumption, since no one knows future prices, and they may rise faster or slower. "
+                + "We also count the panels making " + f.number(Payback.PV_DEGRADATION * 100, 1) + "% less each year as they age."));
+        out.add(esc("Lifetime: the panels last about 25 years; the inverter, which turns their power into household "
+                + "electricity, about " + RooftopSolar.INVERTER_YEAR + " years, so it is bought once more in year "
+                + RooftopSolar.INVERTER_YEAR + " (we count " + f.whole(RooftopSolar.INVERTER_SHARE * 100) + "% of the "
+                + "system’s price). The payback and the money after 20 years include it."));
+        out.add(esc("Payback: the year the savings have paid the price. The range comes from the price and the saving "
+                + "both being uncertain, combined as they usually combine, not worst with worst."));
+        out.add(esc("Upkeep, not counted in the money: look at the panels once or twice a year and rinse them if dusty "
+                + "(1–2 hours), and have a technician check the system every 5 years."));
+        return out;
+    }
+
+    private double firstPrice() {
+        Variant v = r.variants().get(0);
+        return v.savingFirstYear().typical() / v.usedKwh().typical();
+    }
+
+    private String rate() {
+        InstalledPrice.PerWatt p = r.perWatt();
+        if (p.inUsd()) {
+            return "There is no exchange rate for your currency, so prices are in US dollars.";
+        }
+        String bandCurrency = p.basis() == InstalledPrice.Basis.REGIONAL ? regionCurrency(p.region()) : "USD";
+        if (bandCurrency.equals(p.currency())) return "";
+        double perUsdTo = table.perUsd(p.currency()).orElse(0.0);
+        double perUsdFrom = table.perUsd(bandCurrency).orElse(0.0);
+        if (!(perUsdFrom > 0)) return "";
+        String one = "EUR".equals(bandCurrency) ? "1 €" : "USD".equals(bandCurrency) ? "1 US$" : "1 " + bandCurrency;
+        return "Converted at " + one + " = " + f.price(perUsdTo / perUsdFrom).replace(NBSP, " ") + " (World Bank, "
+                + table.year(p.currency()) + " average).";
+    }
+
+    private static String regionCurrency(String region) {
+        return switch (region) {
+            case "Central and Eastern Europe", "Western Europe" -> "EUR";
+            case "Brazil" -> "BRL";
+            case "India" -> "INR";
+            case "South Africa" -> "ZAR";
+            default -> "USD";
+        };
+    }
+}

@@ -93,6 +93,22 @@ public final class ReportFormat {
         return money(v, 0);
     }
 
+    /** A sum rounded to three significant digits, for estimates: 9,736 → 9,740; 14,605 → 14,600. */
+    public static double rounded(double v) {
+        if (v == 0) return 0;
+        double step = Math.pow(10, Math.floor(Math.log10(Math.abs(v))) - 2);
+        return Math.round(v / step) * step;
+    }
+
+    /** A range of money, three significant digits: "9,740–14,600 RON", "$9,740–$14,600". */
+    public String moneyRange(double low, double high) {
+        String symbol = currencySymbol();
+        if (symbol.chars().allMatch(Character::isLetter)) {
+            return whole(rounded(low)) + "–" + whole(rounded(high)) + NBSP + symbol;
+        }
+        return money(rounded(low)) + "–" + money(rounded(high));
+    }
+
     /** Money with a price's digits: "1.35 RON", "$0.152". */
     public String price(double v) {
         if (v == 0) return money(0, 0);

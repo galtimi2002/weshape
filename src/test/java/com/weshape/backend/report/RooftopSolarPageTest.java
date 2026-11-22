@@ -1,0 +1,70 @@
+package com.weshape.backend.report;
+
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.weshape.backend.assessment.SampleAnswers;
+import com.weshape.backend.model.UnitSystem;
+import com.weshape.backend.prices.InstalledPriceTest;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/** The rooftop solar page as text: the figures of RooftopSolar, said plainly, with how they were found. */
+@DisplayName("Report: the rooftop solar page")
+class RooftopSolarPageTest {
+
+    static final ReportFormat RO = RooftopSolarTest.RO;
+    static final ReportFormat USD = new ReportFormat("RO", UnitSystem.METRIC, "USD");
+    static final double[] MONTHS = {45, 65, 100, 125, 140, 145, 155, 145, 115, 90, 55, 40};
+
+    static String page(ObjectNode a, double[] months) {
+        RooftopSolar.Result r = RooftopSolarTest.run(a);
+        return SituationPageTest.text(new RooftopSolarPage(r, RO, USD, months, InstalledPriceTest.T).html());
+    }
+
+    @Test
+    @DisplayName("the two sizes side by side, with price, use at home, left over, payback and the inverter")
+    void sizes() {
+        RooftopSolar.Result r = RooftopSolarTest.run(SampleAnswers.answers());
+        String t = page(SampleAnswers.answers(), MONTHS);
+        assertThat(t).contains("Small system: what you use in the day").contains("Larger system: a year’s electricity");
+        assertThat(t).contains("Size 1.3 kWp, about 3 panels 3.8 kWp, about 8 panels");
+        RooftopSolar.Variant small = r.variants().get(0);
+        assertThat(t).contains("Price, installed " + RO.moneyRange(small.price().low(), small.price().high()).replace(' ', ' '));
+        assertThat(t).contains("Made a year 1,586 kWh 4,636 kWh");
+        assertThat(t).contains("Left over for you about " + RO.whole(small.leftOverKwh().typical()) + " kWh a year");
+        assertThat(t).contains("New inverter in year 12 about");
+        assertThat(t).contains("Pays back in about " + RO.whole(small.paybackYears().typical()) + " years");
+    }
+
+    @Test
+    @DisplayName("the roof and what was taken off; the notes say where every figure comes from")
+    void notes() {
+        String t = page(SampleAnswers.answers(), MONTHS);
+        assertThat(t).contains("Roof about 60 m²: the half facing that way, about 30 m²");
+        assertThat(t).contains("A chimney (the back of the roof): 2 m² left out");
+        assertThat(t).contains("the expert’s price for Central and Eastern Europe");
+        assertThat(t).contains("Converted at 1 € = ");
+        assertThat(t).contains("measured in 144 homes (European Commission JRC, 2014)");
+        assertThat(t).contains("rising 3% a year: an assumption");
+        assertThat(t).contains("bought once more in year 12");
+        assertThat(t).contains("Upkeep, not counted in the money");
+    }
+
+    @Test
+    @DisplayName("the monthly chart: PVGIS shares of the year's yield, for each size")
+    void chart() {
+        String t = page(SampleAnswers.answers(), MONTHS);
+        // July: 155 of 1,220 at the best tilt; this roof makes 1,220 a kWp; × 1.3 and × 3.8 kWp.
+        assertThat(t).contains("Jul " + RO.whole(155 * 1.3) + " · " + RO.whole(155 * 3.8));
+        assertThat(page(SampleAnswers.answers(), null)).doesNotContain("Electricity made each month");
+    }
+
+    @Test
+    @DisplayName("not shown: says why, in one line")
+    void notShown() {
+        ObjectNode a = SampleAnswers.answers();
+        a.put("ownership", "rent");
+        assertThat(page(a, MONTHS)).contains("panels on the roof need the owner’s agreement").doesNotContain("Two sizes");
+    }
+}
