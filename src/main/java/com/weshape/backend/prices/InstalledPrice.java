@@ -49,6 +49,16 @@ public final class InstalledPrice {
     private record Band(Range perWatt, String currency, String region) {
     }
 
+    /** In the expert's "Central and Eastern Europe". */
+    public static boolean isCentralEasternEurope(String country) {
+        return country != null && CENTRAL_EASTERN_EUROPE.contains(country.toUpperCase(Locale.ROOT));
+    }
+
+    /** In the expert's "Western Europe". */
+    public static boolean isWesternEurope(String country) {
+        return country != null && WESTERN_EUROPE.contains(country.toUpperCase(Locale.ROOT));
+    }
+
     private InstalledPrice() {
     }
 

@@ -133,6 +133,12 @@ public class ReportService {
         if (found != null) pages.add(rooftopSolar(a, answers, f, baseline, found.solar()));
         String balcony = found == null ? null : balconySolar(a, answers, f, baseline, found.upright());
         if (balcony != null) pages.add(balcony);
+        HeatPumpOption.Result heat = HeatPumpOption.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC,
+                CountryTable.bundled());
+        if (heat.status() != HeatPumpOption.Status.NO_HEATING) {
+            pages.add(new HeatPumpPage(heat, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD"),
+                    CountryTable.bundled()).html());
+        }
         if (found != null) {
             SolarWaterHeater.Result water = SolarWaterHeater.of(answers, a.getCountry(), a.getCurrency(), baseline,
                     found.solar() == null ? Double.NaN : found.solar().pvout(), CountryTable.bundled());
