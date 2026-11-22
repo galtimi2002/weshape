@@ -44,6 +44,10 @@ class SummaryPageTest {
                 "Your priority: lower upfront cost", "upfront cost carries the largest weight (35%)",
                 "Ranked options", "Typical price", "Not recommended or does not apply", "Key findings");
         assertThat(html).containsAnyOf("RECOMMENDED · RANK 1", "A GOOD START · ADD-ON");
+        // The sample house's first option is rooftop solar: total price = price per kWp × installed capacity.
+        assertThat(html).contains("Total price = price per kWp × installed capacity", "/kWp × 1.3",
+                "the price per kWp is the equipment price for each kilowatt-peak of panel capacity",
+                "Equipment only, installation not included.");
     }
 
     @Test

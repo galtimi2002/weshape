@@ -66,7 +66,11 @@ class RankingTest {
         List<String> all = new ArrayList<>();
         r.scored().forEach(s -> all.add(s.candidate().name()));
         r.notRecommended().forEach(l -> all.add(l.name()));
-        assertThat(all).anyMatch(n -> n.startsWith("Rooftop solar") && n.contains("battery"));
+        assertThat(all).anyMatch(n -> n.startsWith("Rooftop solar") && n.contains(" + ") && n.endsWith("kWh battery"));
+        // The same panels without the battery say so, so the two are told apart.
+        List<String> named = new ArrayList<>(all);
+        r.needsPrice().forEach(l -> named.add(l.name()));
+        assertThat(named).anyMatch(n -> n.startsWith("Rooftop solar") && n.endsWith(", no battery"));
     }
 
     @Test

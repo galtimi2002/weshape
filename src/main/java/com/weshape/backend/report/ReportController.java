@@ -28,7 +28,7 @@ public class ReportController {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.inline().filename("WeShape-Energy-" + reportNumber + ".pdf").build().toString())
+                        ContentDisposition.inline().filename(reportNumber + ".pdf").build().toString())
                 .body(pdf);
     }
 }

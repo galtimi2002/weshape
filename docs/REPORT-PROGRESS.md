@@ -36,6 +36,7 @@ app `flutter analyze` and `flutter test`), and only then commit. Nothing is push
 | Equipment prices only, installation "coming soon" (all options) | 2026-11-22-equipment-prices.md |
 | Sensitivity: how robust are the results (after the option pages) | 2026-11-22-sensitivity.md |
 | Last pages: assumptions and sources; limitations, about, the red notice; the app sends the start day | 2026-11-22-last-pages.md |
+| Option pages only for ranked options, numbered; how prices are shown; the PDF named WSE-….pdf; saved assessments list | 2026-11-22-option-pages-and-prices-shown.md |
 
 Agreed everywhere: no export (the left-over stays with the person, worth 0 in money, the report says
 how much); **equipment prices only, installation not included** (European shop prices, converted for every

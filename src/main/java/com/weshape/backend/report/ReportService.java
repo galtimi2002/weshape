@@ -130,47 +130,32 @@ public class ReportService {
         Baseline.Result baseline = Baseline.of(answers, a.getCountry(), monthlyMeanC);
         List<Resources.Row> resources = found == null ? null : Resources.of(answers, f, a.getLatitude(), found);
         String page2 = new SituationPage(answers, a.getCountry(), f, baseline, monthlyMeanC, resources).html();
-        List<String> pages = new ArrayList<>(List.of(page2));
         CountryTable table = CountryTable.bundled();
         ReportFormat usd = new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD");
-        RooftopSolar.Result roof = null;
-        if (found != null) {
-            roof = rooftopResult(a, answers, f, baseline, found.solar());
-            pages.add(new RooftopSolarPage(roof, f, usd, found.solar() == null ? null : found.solar().pvoutMonthly(), table).html());
-        }
+
+        // Every option is worked out first; the ranking decides which get a page.
+        RooftopSolar.Result roof = found == null ? null : rooftopResult(a, answers, f, baseline, found.solar());
         BalconySolar.Result balconyResult = found == null ? null : balconyResult(a, answers, baseline, found.upright());
-        if (balconyResult != null && balconyResult.status() != BalconySolar.Status.NO_BALCONY) {
-            String name = new java.util.Locale.Builder().setRegion(a.getCountry()).build().getDisplayCountry(java.util.Locale.ENGLISH);
-            pages.add(new BalconySolarPage(balconyResult, f, usd, name, table).html());
-        }
-        HeatPumpOption.Result heat = HeatPumpOption.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC,
-                CountryTable.bundled());
-        if (heat.status() != HeatPumpOption.Status.NO_HEATING) {
-            pages.add(new HeatPumpPage(heat, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD"),
-                    CountryTable.bundled()).html());
-        }
-        BoilerOption.Result boilers = BoilerOption.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC,
-                CountryTable.bundled());
-        if (boilers.status() != BoilerOption.Status.NO_HEATING) {
-            pages.add(new BoilerPage(boilers, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD"),
-                    CountryTable.bundled()).html());
-        }
-        SolarWaterHeater.Result water = null;
-        if (found != null) {
-            water = SolarWaterHeater.of(answers, a.getCountry(), a.getCurrency(), baseline,
-                    found.solar() == null ? Double.NaN : found.solar().pvout(), CountryTable.bundled());
-            if (water.status() != SolarWaterHeater.Status.NO_HOT_WATER) {
-                pages.add(new SolarWaterHeaterPage(water, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD"),
-                        CountryTable.bundled()).html());
-            }
-        }
+        HeatPumpOption.Result heat = HeatPumpOption.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC, table);
+        BoilerOption.Result boilers = BoilerOption.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC, table);
+        SolarWaterHeater.Result water = found == null ? null : SolarWaterHeater.of(answers, a.getCountry(), a.getCurrency(),
+                baseline, found.solar() == null ? Double.NaN : found.solar().pvout(), table);
         OtherOptions.Result other = OtherOptions.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC, found,
-                CountryTable.bundled());
-        pages.add(new OtherOptionsPage(other, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD")).html());
-        // As in the sample report: how the options were ranked comes right after "Your situation".
+                table);
         Scoring scoring = Scoring.bundled();
         Ranking.Options options = new Ranking.Options(roof, balconyResult, water, heat, boilers, other);
         Ranking.Result ranking = Ranking.of(answers, a.getCurrency(), baseline, options, scoring, table);
+
+        // As in the sample report: page 1 the summary, then "Your situation", then how the options were ranked.
+        List<String> pages = new ArrayList<>();
+        pages.add(new SummaryPage(ranking, options, answers, baseline, f, found, monthlyMeanC).html());
+        pages.add(page2);
+        pages.add(new RankingPage(ranking, scoring, f, table).html());
+        // Then a page for each ranked option only, numbered as in the ranked options table, best first (Timi,
+        // 2026-11-22); options that do not suit the home are named with the reason on page 1, without a page.
+        String country = new java.util.Locale.Builder().setRegion(a.getCountry()).build().getDisplayCountry(java.util.Locale.ENGLISH);
+        pages.addAll(OptionPages.of(ranking, f, usd, table, roof, found == null || found.solar() == null ? null
+                : found.solar().pvoutMonthly(), balconyResult, country, water, heat, boilers, other));
         // After the option pages, as in the sample report: how robust the results are.
         pages.add(new SensitivityPage(Sensitivity.of(ranking, scoring), ranking, f).html());
         // The last two pages; the red notice only on the very last one (Timi, 2026-11-22).
@@ -178,9 +163,6 @@ public class ReportService {
                 a.getStartedOn(), a.getMadeOn(), a.getValidUntil(), com.weshape.backend.assessment.ReportDates.todayUtc()));
         pages.add(closing.assumptions());
         pages.add(closing.about(ReportHtml.LOGO));
-        pages.add(1, new RankingPage(ranking, scoring, f, table).html());
-        // Page 1, the summary, as in the sample report.
-        pages.add(0, new SummaryPage(ranking, options, answers, baseline, f, found, monthlyMeanC).html());
         ReportHtml.Frame frame = new ReportHtml.Frame(a.getReportNumber(), a.getAddress(), a.getLatitude(),
                 a.getLongitude(), a.getMadeOn(), a.getValidUntil());
         return ReportHtml.document(frame, f, pages);

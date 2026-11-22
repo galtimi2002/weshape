@@ -46,8 +46,9 @@ public final class RooftopSolarPage {
 
     public String html() {
         StringBuilder b = new StringBuilder("<h1>Rooftop solar</h1>");
-        b.append("<p class=\"sub\">Panels on the part of your roof that faces the sun. Nothing is sold to the grid: ")
-                .append("what the home does not use at the moment it is made is left over for you.</p>");
+        b.append("<p class=\"sub\">Solar panels on the parts of your roof that get the sun. The money counts only the ")
+                .append("electricity your home uses at the moment it is made. What is left over goes to the grid and is ")
+                .append("counted as worth nothing, because the rules for selling it differ by country and change.</p>");
         if (r.status() != RooftopSolar.Status.SHOWN) {
             b.append("<div class=\"box\"><b>").append(esc(notShown())).append("</b></div>");
             if (!r.roofNotes().isEmpty()) b.append(roof());
@@ -81,8 +82,11 @@ public final class RooftopSolarPage {
         List<String> lines = new ArrayList<>(r.roofNotes());
         if (r.roofKwp() != null) {
             lines.add("Room for about " + f.number(r.roofKwp().low(), 1) + "–" + f.number(r.roofKwp().high(), 1) + NBSP
-                    + "kWp: " + f.whole(SolarPv.USABLE_ROOF_SHARE.low() * 100) + "–" + f.whole(SolarPv.USABLE_ROOF_SHARE.high() * 100)
-                    + "% of it usable (edges and gaps), " + f.number(SolarPv.ROOF_M2_PER_KWP.low(), 1) + "–"
+                    + "kWp of panels (kWp: the panels’ power in full sun; about "
+                    + Math.max(1, Math.round(r.roofKwp().low() * 1000 / PANEL_W)) + "–"
+                    + Math.max(1, Math.round(r.roofKwp().high() * 1000 / PANEL_W)) + " panels). "
+                    + "Not all of the roof can be used: " + f.whole(SolarPv.USABLE_ROOF_SHARE.low() * 100) + "–" + f.whole(SolarPv.USABLE_ROOF_SHARE.high() * 100)
+                    + "% of it, because of the edges and the gaps between panels; " + f.number(SolarPv.ROOF_M2_PER_KWP.low(), 1) + "–"
                     + f.number(SolarPv.ROOF_M2_PER_KWP.high(), 1) + NBSP + "m² for each kWp");
         }
         if (r.yieldPerKwp() != null) {
@@ -106,7 +110,11 @@ public final class RooftopSolarPage {
                 + (x.roofLimited() ? " (as much as the roof takes)" : ""));
         row(b, "Battery", v, x -> x.battery() == null ? "none" : f.number(x.battery().kwh(), 1) + NBSP + "kWh"
                 + (x.battery().forCuts() ? " (sized for your power cuts)" : ""));
-        row(b, Installers.PRICE + " for this size", v, x -> money.moneyRange(x.price().low(), x.price().high()));
+        // As in the sample report: total price = price per kWp × installed capacity.
+        row(b, Installers.PRICE + " for this size", v, x -> money.moneyRange(x.price().low(), x.price().high())
+                + (x.battery() != null ? " (panels and battery)"
+                : " (" + money.moneyRange(x.price().low() / x.kWp(), x.price().high() / x.kWp()) + "/kWp × "
+                + f.number(x.kWp(), 1) + NBSP + "kWp)"));
         row(b, "Made a year", v, x -> f.whole(x.productionKwh().typical()) + NBSP + "kWh");
         row(b, "Used at home", v, x -> "about " + f.whole(x.usedKwh().typical()) + NBSP + "kWh ("
                 + f.whole(100 * x.usedKwh().typical() / x.productionKwh().typical()) + "%)");
@@ -181,7 +189,8 @@ public final class RooftopSolarPage {
     private String chart() {
         double yieldFactor = r.yieldPerKwp().typical() / sum(monthlyPerKwp);
         // The battery does not change what the panels make.
-        List<Variant> v = r.variants().stream().filter(x -> x.battery() == null).toList();
+        List<Variant> panels = r.variants().stream().filter(x -> x.battery() == null).toList();
+        List<Variant> v = panels.isEmpty() ? r.variants() : panels;
         double max = 0;
         double[][] kwh = new double[v.size()][12];
         for (int i = 0; i < v.size(); i++) {

@@ -62,13 +62,15 @@ class ReportPdfTest {
             assertThat(doc.getDocumentInformation().getTitle()).isEqualTo("WeShape Energy report WSE-2026-11-00001");
         }
         String t = text(pdf);
-        assertThat(t).contains("Energy report · WSE-2026-11-00001");
+        assertThat(t).contains("WSE-2026-11-00001").doesNotContain("Energy report ·");
         assertThat(t).contains("Strada X 29, Cluj-Napoca, Romania");
         assertThat(t).contains("46.7712° N · 23.5897° E");
         assertThat(t).contains("Made: 14 November 2026");
         assertThat(t).contains("Valid until: 31 October 2027");
         assertThat(t).contains("Page 1 of " + pages).contains("Page " + pages + " of " + pages);
         assertThat(t).contains("Rooftop solar").contains("Your options on the roof");
+        // Only ranked options get a page, numbered as in the ranked options table (Timi, 2026-11-22).
+        assertThat(t).contains("1., 2. and 3. Rooftop solar").doesNotContain("Wind, water, biogas and cooking");
         assertThat(t).contains("Resource data at the address").contains("1,220 kWh/kWp");
         assertThat(t).contains("Your situation and energy today");
         assertThat(t).contains("Back of the roof: there is a chimney");

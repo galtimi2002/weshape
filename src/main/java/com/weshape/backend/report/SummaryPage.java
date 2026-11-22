@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static com.weshape.backend.report.ReportFormat.NBSP;
 import static com.weshape.backend.report.ReportFormat.esc;
 
 /**
@@ -118,15 +119,28 @@ public final class SummaryPage {
                     + "covers only part of what you use, but it is the best way to start.")).append("</p>");
         }
         b.append("<table class=\"kpi\"><tr>");
-        kpi(b, Installers.PRICE, f.moneyRange(c.price().low(), c.price().high()),
-                "central " + f.money(ReportFormat.rounded(c.price().typical())));
+        Ranking.PerUnit u = c.perUnit();
+        if (u != null) {
+            kpi(b, "Total price = price per " + u.unit() + " × installed capacity", f.moneyRange(c.price().low(), c.price().high()),
+                    f.moneyRange(u.price().low(), u.price().high()) + "/" + u.unit() + " × " + f.number(u.size(), 1) + NBSP
+                            + u.unit() + " (central " + f.money(ReportFormat.rounded(c.price().typical())) + ")");
+        } else {
+            kpi(b, Installers.PRICE, f.moneyRange(c.price().low(), c.price().high()),
+                    "central " + f.money(ReportFormat.rounded(c.price().typical())));
+        }
         kpi(b, "Saves a year", c.savingRange() == null ? "–" : range(c.savingRange()),
                 "central " + f.money(ReportFormat.rounded(c.savingFirstYear())));
         kpi(b, "Pays back in", c.paybackYears() == null ? "–" : f.number(c.paybackYears(), 1) + " years",
                 c.paybackRange() == null ? "" : "range " + years(c.paybackRange()));
         kpi(b, "Money after 20 years", c.netCash20() == null ? "–"
                 : (c.netCash20() < 0 ? "−" : "") + f.money(ReportFormat.rounded(Math.abs(c.netCash20()))), "central case");
-        b.append("</tr></table></div>");
+        b.append("</tr></table>");
+        String what = u == null ? "" : "Note: the price per " + u.unit() + " is the equipment price for each "
+                + ("kWp".equals(u.unit()) ? "kilowatt-peak of panel capacity" : "kilowatt of turbine capacity")
+                + "; multiplied by the installed capacity (" + f.number(u.size(), 1) + NBSP + u.unit()
+                + ") it gives the total price. ";
+        b.append("<p class=\"small\">").append(esc(what + "Equipment only, installation not included. "
+                + Installers.TYPICAL)).append("</p></div>");
     }
 
     private void kpi(StringBuilder b, String label, String value, String note) {
@@ -289,9 +303,12 @@ public final class SummaryPage {
         List<Candidate> roof = new ArrayList<>();
         r.scored().forEach(s -> roof.add(s.candidate()));
         for (Candidate c : roof) {
-            if (!c.name().startsWith("Rooftop solar")) continue;
-            if (c.name().contains("battery")) with = c;
-            else without = c; // the larger size comes last
+            if (c.name().startsWith("Rooftop solar") && c.name().contains("kWh battery")) with = c;
+        }
+        if (with != null) {
+            // The same panels without the battery.
+            String panels = with.name().substring(0, with.name().indexOf(" + "));
+            for (Candidate c : roof) if (c.name().equals(panels + ", no battery")) without = c;
         }
         if (with == null || without == null) return Optional.empty();
         double extraPrice = with.price().typical() - without.price().typical();

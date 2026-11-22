@@ -31,6 +31,19 @@ public final class OtherOptionsPage {
         this.usd = usdFormat;
     }
 
+    /**
+     * Only the small wind turbine, under its number in the ranking: in the report only ranked options get a page
+     * (Timi, 2026-11-22); the others are named with the reason on page 1.
+     */
+    public String windPage(String title) {
+        StringBuilder b = new StringBuilder("<h1>").append(esc(title)).append("</h1>");
+        wind(b);
+        b.append("<h2>How it was worked out</h2><div class=\"notes\">");
+        List<String> n = notes();
+        if (!n.isEmpty()) b.append("<p class=\"small\">").append(esc(n.get(0))).append("</p>");
+        return b.append("</div>").toString();
+    }
+
     public String html() {
         StringBuilder b = new StringBuilder("<h1>Wind, water, biogas and cooking</h1>");
         b.append("<p class=\"sub\">Options that fit only some places: a small wind turbine, a small water turbine on a ")

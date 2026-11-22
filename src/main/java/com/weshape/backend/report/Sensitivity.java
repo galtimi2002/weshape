@@ -132,7 +132,7 @@ public final class Sensitivity {
     static Confidence confidence(Candidate c) {
         String n = c.name();
         String resource, economics, why;
-        if (n.startsWith("Rooftop solar") && n.contains("battery")) {
+        if (n.startsWith("Rooftop solar") && n.contains("kWh battery")) {
             resource = "High";
             economics = "Low";
             why = "The battery's price and how much of it you use each day";

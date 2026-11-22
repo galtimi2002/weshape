@@ -58,7 +58,7 @@ class ReportApiTest {
         byte[] pdf = mockMvc.perform(get("/api/v1/assessments/" + number + "/report.pdf").header("Authorization", ADA))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.APPLICATION_PDF))
-                .andExpect(header().string("Content-Disposition", "inline; filename=\"WeShape-Energy-" + number + ".pdf\""))
+                .andExpect(header().string("Content-Disposition", "inline; filename=\"" + number + ".pdf\""))
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
         String t = ReportPdfTest.text(pdf);

@@ -53,7 +53,7 @@ public final class ReportHtml {
     private static String header(Frame frame, ReportFormat f) {
         return "<div class=\"header\"><table class=\"frame\"><tr>"
                 + "<td class=\"logo\"><img src=\"" + LOGO + "\" alt=\"WeShape Energy\"/></td>"
-                + "<td class=\"who\"><b>Energy report · " + esc(frame.reportNumber()) + "</b><br/>"
+                + "<td class=\"who\"><b>" + esc(frame.reportNumber()) + "</b><br/>"
                 + esc(frame.address()) + "<br/>"
                 + "<span class=\"mono\">" + esc(f.coordinates(frame.latitude(), frame.longitude())) + "</span></td>"
                 + "</tr></table></div>";

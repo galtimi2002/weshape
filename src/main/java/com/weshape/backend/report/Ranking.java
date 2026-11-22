@@ -51,10 +51,32 @@ public final class Ranking {
      * @param coverage       share of the demand it targets that it covers, 0–1
      * @param savingRange    first year's saving, low to high
      * @param paybackRange   payback, low to high; null when it does not pay back within 20 years
+     * @param perUnit        the price per kWp (per kW for wind) and the size, as in the sample report's
+     *                       "Total price = price per kWp × installed capacity"; null where that does not fit
      */
     public record Candidate(String name, Range price, Double paybackYears, double savingFirstYear, double coverage,
                             double co2SavedKg, int maintenance, double reliabilityHours, int siteFit, Double netCash20,
-                            Range savingRange, Range paybackRange, Cash cash) {
+                            Range savingRange, Range paybackRange, Cash cash, PerUnit perUnit) {
+
+        public Candidate(String name, Range price, Double paybackYears, double savingFirstYear, double coverage,
+                         double co2SavedKg, int maintenance, double reliabilityHours, int siteFit, Double netCash20,
+                         Range savingRange, Range paybackRange, Cash cash) {
+            this(name, price, paybackYears, savingFirstYear, coverage, co2SavedKg, maintenance, reliabilityHours, siteFit,
+                    netCash20, savingRange, paybackRange, cash, null);
+        }
+    }
+
+    /**
+     * The price per unit of size: the total price divided by the size, so for a small system it includes its share of
+     * the parts that cost the same whatever the size.
+     *
+     * @param unit "kWp" (solar panels) or "kW" (a wind turbine)
+     */
+    public record PerUnit(Range price, double size, String unit) {
+
+        static PerUnit of(Range total, double size, String unit) {
+            return new PerUnit(total.times(1 / size), size, unit);
+        }
     }
 
     /**
@@ -102,6 +124,13 @@ public final class Ranking {
             all.addAll(addOns);
             return all;
         }
+
+        /** The option's number in the ranked options table (1 the best), or null when it was not ranked. */
+        public Integer rank(String name) {
+            List<Scored> all = scored();
+            for (int i = 0; i < all.size(); i++) if (all.get(i).candidate().name().equals(name)) return i + 1;
+            return null;
+        }
     }
 
     private Ranking() {
@@ -126,8 +155,7 @@ public final class Ranking {
         if (o.rooftop() != null && o.rooftop().status() == RooftopSolar.Status.SHOWN) {
             RooftopSolar.Result r = o.rooftop();
             for (RooftopSolar.Variant v : r.variants()) {
-                String name = "Rooftop solar, " + one(v.kWp()) + " kWp"
-                        + (v.battery() != null ? ", with a " + one(v.battery().kwh()) + " kWh battery" : "");
+                String name = rooftopName(r, v);
                 if (r.perWatt().inUsd()) {
                     needsPrice.add(new Left(name, "no exchange rate for your currency: the price is only in US dollars"));
                     continue;
@@ -138,12 +166,13 @@ public final class Ranking {
                         share(v.usedKwh().typical(), homeKwh), v.co2SavedKg(), MAINT_ROOFTOP,
                         v.battery() != null ? HOURS_ALL_DAY : HOURS_SOLAR, site, v.netCash20(), v.savingFirstYear(), v.paybackYears(),
                         new Cash(Payback.PV_DEGRADATION, RooftopSolar.INVERTER_YEAR,
-                                v.inverterCost() + (v.battery() == null ? 0 : v.battery().cost()), null)));
+                                v.inverterCost() + (v.battery() == null ? 0 : v.battery().cost()), null),
+                        v.battery() == null ? PerUnit.of(v.price(), v.kWp(), "kWp") : null));
             }
         }
         if (o.balcony() != null && o.balcony().status() == BalconySolar.Status.SHOWN) {
             BalconySolar.Result b = o.balcony();
-            String name = "Balcony solar (" + Math.round(b.watts()) + " W)";
+            String name = balconyName(b);
             if (!currency.equals(b.currency())) {
                 needsPrice.add(new Left(name, "no exchange rate for your currency: the price is only in US dollars"));
             } else {
@@ -151,7 +180,7 @@ public final class Ranking {
                 candidates.add(new Candidate(name, b.price(), central(b.paybackYears()), b.savingFirstYear().typical(),
                         share(b.usedKwh().typical(), homeKwh), b.co2SavedKg(), MAINT_BALCONY, HOURS_SOLAR,
                         "large".equals(size) ? SITE_ROOMY : SITE_ENOUGH, b.netCash20(), b.savingFirstYear(), b.paybackYears(),
-                        new Cash(Payback.PV_DEGRADATION, 0, 0, null)));
+                        new Cash(Payback.PV_DEGRADATION, 0, 0, null), PerUnit.of(b.price(), b.watts() / 1000, "kWp")));
             }
         }
         if (o.water() != null && o.water().status() == SolarWaterHeater.Status.SHOWN) {
@@ -204,7 +233,7 @@ public final class Ranking {
         if (o.other() != null) {
             OtherOptions.WindResult w = o.other().wind();
             if (w.status() == OtherOptions.WindStatus.SHOWN) {
-                String name = "Small wind turbine (" + one(OtherOptions.WIND_KW) + " kW)";
+                String name = WIND_NAME;
                 if (w.saving() == null || !currency.equals(w.currency())) {
                     needsPrice.add(new Left(name, w.saving() == null ? "needs your electricity price"
                             : "no exchange rate for your currency: the price is only in US dollars"));
@@ -214,7 +243,8 @@ public final class Ranking {
                             ? SITE_ROOMY : SITE_ENOUGH;
                     candidates.add(new Candidate(name, w.price(), central(w.paybackYears()), w.saving().typical(),
                             share(w.usedKwh().typical(), homeKwh), w.co2SavedKg(), MAINT_WIND, HOURS_WIND, site,
-                            w.netCash20(), w.saving(), w.paybackYears(), Cash.NONE));
+                            w.netCash20(), w.saving(), w.paybackYears(), Cash.NONE,
+                            PerUnit.of(w.price(), OtherOptions.WIND_KW, "kW")));
                 }
             }
             if (o.other().hydro().status() == OtherOptions.HydroStatus.SHOWN) {
@@ -326,6 +356,23 @@ public final class Ranking {
     private static double share(double part, double whole) {
         return whole > 0 ? Math.min(1, part / whole) : 0;
     }
+
+    /** The names in the ranking, also used to number the option pages. */
+    static String rooftopName(RooftopSolar.Result r, RooftopSolar.Variant v) {
+        // The two larger systems have the same panels: "no battery" and "+ battery" tell them apart.
+        boolean sameWithBattery = r.variants().stream().anyMatch(x -> x.battery() != null
+                && Math.abs(x.kWp() - v.kWp()) < 0.05);
+        return "Rooftop solar, " + one(v.kWp()) + " kWp"
+                + (v.battery() != null ? " + " + one(v.battery().kwh()) + " kWh battery"
+                : sameWithBattery ? ", no battery" : "");
+    }
+
+    static String balconyName(BalconySolar.Result b) {
+        return "Balcony solar (" + Math.round(b.watts()) + " W)";
+    }
+
+    static final String WATER_NAME = "Solar water heater";
+    static final String WIND_NAME = "Small wind turbine (" + one(OtherOptions.WIND_KW) + " kW)";
 
     private static String one(double v) {
         return v == Math.rint(v) ? String.valueOf((long) v) : String.format(java.util.Locale.ROOT, "%.1f", v);

@@ -67,7 +67,7 @@ public class SensitivityTest {
             assertThat(c.overall()).isIn(c.resource(), c.economics());
             if (c.resource().equals("Low") || c.economics().equals("Low")) assertThat(c.overall()).isEqualTo("Low");
         }
-        assertThat(Sensitivity.confidence(new Candidate("Rooftop solar, small, with battery", null, null, 0, 0, 0, 0, 0,
+        assertThat(Sensitivity.confidence(new Candidate("Rooftop solar, 3.8 kWp + 11.5 kWh battery", null, null, 0, 0, 0, 0, 0,
                 0, null, null, null, Ranking.Cash.NONE)).overall()).isEqualTo("Low");
     }
 
