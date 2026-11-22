@@ -42,7 +42,7 @@ class SummaryPageTest {
         String html = page(SampleAnswers.answers(), BaselineTest.CLUJ, cluj()).html();
         assertThat(html).contains("Energy assessment report", "4-person household", "owner-occupied house",
                 "Your priority: lower upfront cost", "upfront cost carries the largest weight (35%)",
-                "Ranked options", "Equipment price", "Not recommended or does not apply", "Key findings");
+                "Ranked options", "Typical price", "Not recommended or does not apply", "Key findings");
         assertThat(html).containsAnyOf("RECOMMENDED · RANK 1", "A GOOD START · ADD-ON");
     }
 

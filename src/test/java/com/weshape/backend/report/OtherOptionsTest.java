@@ -162,7 +162,7 @@ class OtherOptionsTest {
         ReportFormat usd = new ReportFormat("RO", UnitSystem.METRIC, "USD");
         String html = new OtherOptionsPage(run(a, found(wind(8), river(0.2, 0.02, 9, 0.3))), f, usd).html();
         assertThat(html).contains("Small wind turbine", "Small water turbine", "Biogas from manure", "Cleaner cooking",
-                "Equipment price (our estimate)", "depends on the site", "induction hob", "coming soon",
+                "Typical price (our estimate)", "depends on the site", "induction hob", "coming soon",
                 "the digester is building work");
         String none = new OtherOptionsPage(run(SampleAnswers.answers(), found(wind(4), null)), f, usd).html();
         assertThat(none).contains("Not recommended", "Not possible here", "a digester needs at least");

@@ -95,7 +95,7 @@ public final class SummaryPage {
         String text = "Your priority: " + RankingPage.priorityName(r.priority()).toLowerCase() + ". The options are ranked "
                 + "on eight criteria" + (top == null ? "" : "; " + RankingPage.name(top.getKey()).toLowerCase()
                 + " carries the largest weight (" + f.whole(top.getValue() * 100) + "%)") + ". Every figure is an "
-                + "estimate shown as a range; prices are for the equipment only, from European shops, before grants; installation is not included (" + Installers.SOON_SHORT + "). How the options were "
+                + "estimate shown as a range; prices are typical ranges for the equipment only, from European shops, before grants (sellers differ); installation is not included (" + Installers.SOON_SHORT + "). How the options were "
                 + "ranked is on page 3.";
         b.append("<div class=\"lead\">").append(esc(text)).append("</div>");
     }
@@ -118,7 +118,7 @@ public final class SummaryPage {
                     + "covers only part of what you use, but it is the best way to start.")).append("</p>");
         }
         b.append("<table class=\"kpi\"><tr>");
-        kpi(b, "Equipment price", f.moneyRange(c.price().low(), c.price().high()),
+        kpi(b, Installers.PRICE, f.moneyRange(c.price().low(), c.price().high()),
                 "central " + f.money(ReportFormat.rounded(c.price().typical())));
         kpi(b, "Saves a year", c.savingRange() == null ? "–" : range(c.savingRange()),
                 "central " + f.money(ReportFormat.rounded(c.savingFirstYear())));
@@ -140,7 +140,7 @@ public final class SummaryPage {
         List<Scored> all = r.scored();
         if (all.isEmpty()) return;
         b.append("<h2>Ranked options</h2><table class=\"data\"><thead><tr><th>#</th><th>Option</th>")
-                .append("<th class=\"r\">Equipment price</th><th class=\"r\">Saves a year</th>")
+                .append("<th class=\"r\">Typical price</th><th class=\"r\">Saves a year</th>")
                 .append("<th class=\"r\">Payback (range)</th><th class=\"r\">20-yr net cash</th>")
                 .append("<th class=\"r\">CO₂ saved a year</th><th class=\"r\">Score</th></tr></thead><tbody>");
         int i = 0;

@@ -128,7 +128,7 @@ public final class RankingPage {
             case SAVINGS -> "First year's saving as a share of the " + f.money(ReportFormat.rounded(r.billsYear()))
                     + " you pay a year";
             case COVERAGE -> "Share of the demand the option targets that it covers";
-            case UPFRONT -> "Equipment price, central case";
+            case UPFRONT -> "Typical price, central case";
             case MAINTENANCE -> "Upkeep tier (our estimate)";
             case ENVIRONMENT -> "Share of your energy’s CO₂ it avoids";
             case RELIABILITY -> "Hours a day it serves on its own (our estimate)";

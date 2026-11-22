@@ -42,3 +42,11 @@ Decided with Timi, 2026-11-22.
 The installed bands by region and income group in `2026-11-22-rooftop-solar.md`, `-battery.md`,
 `-heat-pump.md`, `-solar-water-heater.md`, `-boilers.md` and `-wind-water-biogas-cooking.md`. Those
 files stay as the record of what was decided before.
+
+## Typical prices, not guaranteed (Juliana and Timi, 2026-11-22)
+
+Prices differ between sellers, so the report cannot promise the price of one product. The price row
+is called **"Typical price"** ("Typical price for this size" for rooftop solar), and every price note
+says: "Prices differ between sellers: this is a typical range for the size, not a guaranteed price for
+one product." For rooftop solar the note also gives the range per watt of panels (€0.45–0.90/W,
+converted), multiplied by the size of the system. The solar yield itself comes from PVGIS 5.3.

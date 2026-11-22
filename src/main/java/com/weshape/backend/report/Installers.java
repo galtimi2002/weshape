@@ -13,6 +13,13 @@ final class Installers {
     /** Short form, for tables and lists. */
     static final String SOON_SHORT = "coming soon, from the companies on our website";
 
+    /** The label of the price row: a typical range, not one product's price (Juliana and Timi, 2026-11-22). */
+    static final String PRICE = "Typical price";
+
+    /** Said with every price: sellers differ, so the range is typical, not guaranteed. */
+    static final String TYPICAL = "Prices differ between sellers: this is a typical range for the size, not a "
+            + "guaranteed price for one product.";
+
     private Installers() {
     }
 }

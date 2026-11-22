@@ -89,6 +89,6 @@ class SolarWaterHeaterTest {
         assertThat(t).contains("Covered by the sun about 67%");
         assertThat(t).contains("It replaces Piped gas: about " + RooftopSolarTest.RO.whole(r.fuelSavedKwh()) + " kWh a year less");
         assertThat(t).contains("we take what heats the water now as piped gas");
-        assertThat(t).contains("Equipment price").contains("Installation is not included");
+        assertThat(t).contains("Typical price").contains("Installation is not included");
     }
 }

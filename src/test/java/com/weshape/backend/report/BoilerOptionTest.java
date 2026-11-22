@@ -116,7 +116,7 @@ class BoilerOptionTest {
         ReportFormat usd = new ReportFormat("RO", UnitSystem.METRIC, "USD");
         String html = new BoilerPage(run(withWood()), f, usd, InstalledPriceTest.T).html();
         assertThat(html).contains("Wood and pellet boilers", "Log boiler (wood gasification)", "Pellet boiler",
-                "Equipment price", "ask the local price (per bag or tonne)", "stacked m³",
+                "Typical price", "ask the local price (per bag or tonne)", "stacked m³",
                 "We do not guess wood or pellet prices", "1,000 L buffer tank", "Installation, a chimney liner");
         String low = new BoilerPage(run(withGarden()), f, usd, InstalledPriceTest.T).html();
         assertThat(low).contains("Not recommended").doesNotContain("<table");

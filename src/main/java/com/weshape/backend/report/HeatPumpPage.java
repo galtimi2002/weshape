@@ -43,7 +43,7 @@ public final class HeatPumpPage {
         b.append("<table class=\"data cmp\"><thead><tr><th></th>");
         for (Variant x : v) b.append("<th class=\"head\">").append(esc(title(x))).append("</th>");
         b.append("</tr></thead><tbody>");
-        row(b, "Equipment price", v, x -> money.moneyRange(x.price().low(), x.price().high())
+        row(b, Installers.PRICE, v, x -> money.moneyRange(x.price().low(), x.price().high())
                 + (x.kind() == HeatPump.Kind.GROUND ? " + the boreholes (price coming soon)" : ""));
         row(b, "Heat per kWh of electricity", v, x -> f.number(x.factor().low(), 1) + "–" + f.number(x.factor().high(), 1)
                 + " (about " + f.number(x.factor().typical(), 1) + ")");
@@ -132,7 +132,8 @@ public final class HeatPumpPage {
             rate = " There is no exchange rate for your currency, so prices are in US dollars.";
         }
         out.add("Price: the equipment only, an air-to-water heat pump of about 8 kW in European shops (November 2026), "
-                + "taxes included, before grants; outside Europe shop prices can differ. Installation is not included. "
+                + "taxes included, before grants; outside Europe shop prices can differ. " + Installers.TYPICAL
+                + " Installation is not included. "
                 + "A ground-source heat pump also needs boreholes, which "
                 + "are building work: their price is coming soon too, so its payback is not worked out yet. We do not give "
                 + "an estimate of our own: what boreholes cost depends on the ground, how deep they must go, the local "

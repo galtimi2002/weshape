@@ -46,7 +46,7 @@ public final class BoilerPage {
         b.append("<table class=\"data cmp\"><thead><tr><th></th>");
         for (Variant x : v) b.append("<th class=\"head\">").append(esc(title(x.kind()))).append("</th>");
         b.append("</tr></thead><tbody>");
-        row(b, "Equipment price", v, x -> money.moneyRange(x.price().low(), x.price().high()));
+        row(b, Installers.PRICE, v, x -> money.moneyRange(x.price().low(), x.price().high()));
         row(b, "Heat from the fuel", v, x -> pct(x.kind().boiler.efficiency.low()) + "–"
                 + pct(x.kind().boiler.efficiency.high()) + " (about " + pct(x.kind().boiler.efficiency.typical()) + ")");
         row(b, "Fuel it needs a year", v, this::amount);
@@ -166,7 +166,7 @@ public final class BoilerPage {
         }
         out.add("Price: the equipment only, in European shops (November 2026), taxes included: a 25 kW log boiler with "
                 + "the 1,000 L buffer tank it needs (about 50 L per kW, at least 300 L), and a 15 kW pellet boiler with its "
-                + "burner and hopper. Outside Europe shop prices can differ. Installation, a chimney liner or a fuel store "
+                + "burner and hopper. Outside Europe shop prices can differ. " + Installers.TYPICAL + " Installation, a chimney liner or a fuel store "
                 + "are not included. " + Installers.SOON + rate);
         out.add("Lifetime: about 20 years, so nothing is bought again within the 20 years counted.");
         out.add("Upkeep, not counted in the money: a log boiler is loaded by hand, a fill burns up to about 4 hours; a "

@@ -106,7 +106,7 @@ public final class RooftopSolarPage {
                 + (x.roofLimited() ? " (as much as the roof takes)" : ""));
         row(b, "Battery", v, x -> x.battery() == null ? "none" : f.number(x.battery().kwh(), 1) + NBSP + "kWh"
                 + (x.battery().forCuts() ? " (sized for your power cuts)" : ""));
-        row(b, "Equipment price", v, x -> money.moneyRange(x.price().low(), x.price().high()));
+        row(b, Installers.PRICE + " for this size", v, x -> money.moneyRange(x.price().low(), x.price().high()));
         row(b, "Made a year", v, x -> f.whole(x.productionKwh().typical()) + NBSP + "kWh");
         row(b, "Used at home", v, x -> "about " + f.whole(x.usedKwh().typical()) + NBSP + "kWh ("
                 + f.whole(100 * x.usedKwh().typical() / x.productionKwh().typical()) + "%)");
@@ -232,7 +232,10 @@ public final class RooftopSolarPage {
         InstalledPrice.PerWatt p = r.perWatt();
         out.add(esc("Price: the equipment only (panels, inverter, mounting and cables), taxes included, before any grant, "
                 + "from European shops in November 2026: " + money.moneyRange(p.perWatt().low() * 1000, p.perWatt().high() * 1000)
-                + " per kWp for a typical " + f.whole(InstalledPrice.TYPICAL_KWP) + NBSP + "kWp home system. Outside Europe "
+                + " per kWp for a typical " + f.whole(InstalledPrice.TYPICAL_KWP) + NBSP + "kWp home system, that is "
+                + money.price(p.perWatt().low()).replace(NBSP, " ") + "–" + money.price(p.perWatt().high()).replace(NBSP, " ")
+                + " per watt of panels, "
+                + "multiplied by the size of your system. " + Installers.TYPICAL + " Outside Europe "
                 + "shop prices can differ (import duties and taxes). A smaller system costs more for each kWp, because about "
                 + f.whole(InstalledPrice.FIXED_SHARE * 100) + "% of the price (the inverter, cables) is the same whatever "
                 + "the size (our estimate). Installation is not included. " + Installers.SOON + " "

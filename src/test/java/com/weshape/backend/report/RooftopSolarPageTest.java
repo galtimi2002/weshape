@@ -30,7 +30,7 @@ class RooftopSolarPageTest {
         assertThat(t).contains("Small system: what you use in the day").contains("Larger system: a year’s electricity");
         assertThat(t).contains("Size 1.3 kWp, about 3 panels 3.8 kWp, about 8 panels");
         RooftopSolar.Variant small = r.variants().get(0);
-        assertThat(t).contains("Equipment price " + RO.moneyRange(small.price().low(), small.price().high()).replace(' ', ' '));
+        assertThat(t).contains("Typical price for this size " + RO.moneyRange(small.price().low(), small.price().high()).replace(' ', ' '));
         assertThat(t).contains("Made a year 1,586 kWh 4,636 kWh");
         assertThat(t).contains("Left over for you about " + RO.whole(small.leftOverKwh().typical()) + " kWh a year");
         assertThat(t).contains("Bought again in year 12 the inverter, about");
@@ -47,6 +47,8 @@ class RooftopSolarPageTest {
         assertThat(t).contains("Roof about 60 m²: the half facing that way, about 30 m²");
         assertThat(t).contains("A chimney (the back of the roof): 2 m² left out");
         assertThat(t).contains("European shops in November 2026").contains("Installation is not included");
+        assertThat(t).contains("per watt of panels, multiplied by the size of your system")
+                .contains("not a guaranteed price for one product");
         assertThat(t).contains("Converted at 1 € = ");
         assertThat(t).contains("measured in 144 homes (European Commission JRC, 2014)");
         assertThat(t).contains("rising 3% a year: an assumption");

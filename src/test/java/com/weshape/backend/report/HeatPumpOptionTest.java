@@ -95,6 +95,6 @@ class HeatPumpOptionTest {
         assertThat(t).contains("a year more").contains("Pays back in never: it costs more to run");
         assertThat(t).contains("Fraunhofer ISE field trial");
         assertThat(t).contains("Bought again in year 15 the machine");
-        assertThat(t).contains("Equipment price").contains("Installation is not included");
+        assertThat(t).contains("Typical price").contains("Installation is not included");
     }
 }

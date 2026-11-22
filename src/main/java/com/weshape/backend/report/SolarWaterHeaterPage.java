@@ -36,7 +36,7 @@ public final class SolarWaterHeaterPage {
         row(b, "Size", f.number(r.areaM2().low(), 0) + "–" + f.number(r.areaM2().high(), 0) + NBSP + "m² of collector for "
                 + r.people() + (r.people() == 1 ? " person" : " people") + ", with a tank of about "
                 + f.whole(Math.round(r.people() * 80 / 50.0) * 50) + NBSP + "L");
-        row(b, "Equipment price", money.moneyRange(r.price().low(), r.price().high()));
+        row(b, Installers.PRICE, money.moneyRange(r.price().low(), r.price().high()));
         row(b, "Hot water a year", "about " + f.whole(r.heatKwh()) + NBSP + "kWh of heat");
         row(b, "Covered by the sun", "about " + f.whole(r.cover() * 100) + "%");
         row(b, "It replaces", replaces() + ": about " + f.whole(r.fuelSavedKwh()) + NBSP + "kWh a year less");
@@ -109,7 +109,7 @@ public final class SolarWaterHeaterPage {
         out.add("Price: the equipment only, a 200 L set with collectors and tank in shops (November 2026), "
                 + "€400–1,500 for 4 people; for " + r.people() + (r.people() == 1 ? " person" : " people")
                 + " half of it is the same whatever the size (our estimate). Outside Europe shop prices can differ. "
-                + "Installation is not included. " + Installers.SOON + rate);
+                + Installers.TYPICAL + " Installation is not included. " + Installers.SOON + rate);
         out.add("Over the years: the price of energy rising " + f.whole(Payback.PRICE_GROWTH * 100)
                 + "% a year (an assumption). A solar water heater lasts about 20 years (expert), so nothing is replaced.");
         out.add("Upkeep, not counted in the money: about an hour a year, a check every 1–2 years; hard water can leave "

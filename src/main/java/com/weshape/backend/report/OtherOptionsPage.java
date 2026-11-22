@@ -67,7 +67,7 @@ public final class OtherOptionsPage {
         rows.add(new String[]{"Turbine", f.whole(OtherOptions.WIND_KW) + NBSP + "kW on a " + f.roundLength(Resources.TOWER_M)
                 + " tower; the wind at the top about " + f.speed(w.hub().speedMs())
                 + (w.hub().verdict() == Wind.Verdict.GOOD ? " (good)" : " (possible: measure for a year first)")});
-        rows.add(new String[]{"Equipment price (our estimate)", m.moneyRange(w.price().low(), w.price().high())});
+        rows.add(new String[]{Installers.PRICE + " (our estimate)", m.moneyRange(w.price().low(), w.price().high())});
         rows.add(new String[]{"Electricity a year", "about " + f.whole(round10(w.kwhYear().typical())) + NBSP + "kWh ("
                 + f.whole(round10(w.kwhYear().low())) + "–" + f.whole(round10(w.kwhYear().high())) + ")"});
         rows.add(new String[]{"Used in your home", "about " + f.whole(round10(w.usedKwh().typical())) + NBSP
@@ -224,7 +224,7 @@ public final class OtherOptionsPage {
                     + "over a year (measured " + pct(Wind.CAPACITY_FACTOR.low()) + "–" + pct(Wind.CAPACITY_FACTOR.high())
                     + "); the share used at home is taken as measured for solar panels without a battery, on the safe side. "
                     + "Price: the equipment only, our own estimate from cost guides (a 5 kW turbine with its controller and "
-                    + "tower, €700–2,400 per kW), to be confirmed; no foundation or installation. " + Installers.SOON + " About "
+                    + "tower, €700–2,400 per kW), to be confirmed; no foundation or installation. " + Installers.TYPICAL + " " + Installers.SOON + " About "
                     + OtherOptions.LIFETIME_YEARS + " years.");
         }
         if (r.hydro().status() == OtherOptions.HydroStatus.SHOWN) {

@@ -142,7 +142,7 @@ public final class BalconySolarPage {
         out.add("Price: complete sets in European shops, November 2026 (our research): one panel about €"
                 + f.whole(BalconySolar.ONE_PANEL_EUR.low()) + "–" + f.whole(BalconySolar.ONE_PANEL_EUR.high())
                 + ", two panels about €" + f.whole(BalconySolar.TWO_PANELS_EUR.low()) + "–"
-                + f.whole(BalconySolar.TWO_PANELS_EUR.high()) + ", tax included. Elsewhere shop prices may differ." + rate);
+                + f.whole(BalconySolar.TWO_PANELS_EUR.high()) + ", tax included. Elsewhere shop prices may differ. " + Installers.TYPICAL + rate);
         out.add("Used at home: such a small set makes far less than the home uses, so most of it is used as it is made "
                 + "(European Commission JRC, 2014: 60–90% for a system making a third of the year’s electricity). "
                 + "Nothing is sold to the grid.");
