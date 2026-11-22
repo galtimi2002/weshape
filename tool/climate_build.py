@@ -69,7 +69,15 @@ def main(src, out):
 
     with np.errstate(invalid="ignore", divide="ignore"):
         mean = sums / counts
-    tenths = np.where(counts > 0, np.round(mean * 10), NO_DATA).astype(">i2")
+    write_outputs(mean, counts > 0, step, out,
+                  "ERA5 monthly averaged reanalysis, 2m_temperature, C3S Climate Data Store (CC-BY 4.0), DOI 10.24381/cds.f17050d7")
+
+
+def write_outputs(mean, ok, step, out, source):
+    """Writes t2m-monthly.bin.gz and .json from the 12 monthly means (°C, rows from 90° N, columns from 0° E).
+    Also used by tool/climate_build_ncar.py, which builds the same file from the NCAR copy of ERA5."""
+    rows, cols = mean.shape[1], mean.shape[2]
+    tenths = np.where(ok, np.round(np.nan_to_num(mean) * 10), NO_DATA).astype(">i2")
 
     header = MAGIC + struct.pack(">ii", rows, cols) + struct.pack(">fff", 90.0, 0.0, step)
     path = f"{out}/t2m-monthly.bin.gz"
@@ -81,7 +89,7 @@ def main(src, out):
     r, c = round((90 - 46.77) / step), round(23.59 / step) % cols
     cluj = [int(tenths[m, r, c]) / 10 for m in range(12)]
     info = {
-        "source": "ERA5 monthly averaged reanalysis, 2m_temperature, C3S Climate Data Store (CC-BY 4.0), DOI 10.24381/cds.f17050d7",
+        "source": source,
         "years": [YEARS.start, YEARS.stop - 1],
         "rows": rows,
         "columns": cols,

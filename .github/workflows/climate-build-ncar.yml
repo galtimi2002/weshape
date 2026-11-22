@@ -1,0 +1,105 @@
+name: Build climate data (NCAR, no account)
+
+# The same climate table as "Build climate data" (climate/t2m-monthly.bin.gz and .json in R2), built from
+# the public NCAR copy of ERA5 on AWS, which needs no account: hourly 2 m temperature, averaged per month,
+# 2016-2025. One job per year in parallel, then a job that averages the years and uploads.
+# See tool/climate_build_ncar.py. Run from the Actions tab with "Run workflow".
+#
+# Needs only the repository secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
+# (already there for the map data). With "upload" off it only builds and reports.
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to R2 (off: only build and report)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: climate-build
+  cancel-in-progress: false
+
+jobs:
+  year:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: true
+      max-parallel: 5
+      matrix:
+        year: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-numpy python3-netcdf4 > /dev/null
+
+      - name: The 12 monthly means of ${{ matrix.year }}
+        env:
+          PYTHONUNBUFFERED: "1"
+        run: |
+          mkdir -p part
+          python3 tool/climate_build_ncar.py year ${{ matrix.year }} part/${{ matrix.year }}.npz
+          ls -lh part
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: climate-${{ matrix.year }}
+          path: part/${{ matrix.year }}.npz
+          retention-days: 3
+
+  merge:
+    needs: year
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-numpy python3-netcdf4 > /dev/null
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: climate-*
+          path: parts
+
+      - name: Average 2016-2025
+        run: python3 tool/climate_build_ncar.py merge parts out
+
+      - name: Report
+        run: |
+          {
+            echo "### Climate data (NCAR copy of ERA5)"
+            echo '```'
+            ls -lh out
+            cat out/t2m-monthly.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to R2
+        if: ${{ inputs.upload }}
+        run: |
+          up() {
+            for attempt in 1 2 3 4 5; do
+              aws s3 cp "$1" "s3://$BUCKET/$2" --endpoint-url "$ENDPOINT" --only-show-errors && return 0
+              echo "upload of $1 failed, trying again ($attempt)"; sleep 20
+            done
+            return 1
+          }
+          up out/t2m-monthly.bin.gz climate/t2m-monthly.bin.gz
+          up out/t2m-monthly.json climate/t2m-monthly.json
+          echo "Uploaded to R2: climate/" >> "$GITHUB_STEP_SUMMARY"
