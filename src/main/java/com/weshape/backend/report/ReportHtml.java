@@ -135,6 +135,17 @@ public final class ReportHtml {
             table.rank td.rscore { width: 12%; text-align: right; font-weight: 700; padding: 5px 0 5px 6px; }
             table.stack { width: 100%; border-collapse: collapse; table-layout: fixed; }
             table.stack td { height: 13px; padding: 0; border: 0; }
+            .lead { background-color: NAVY; color: #FFFFFF; border-radius: 6px; padding: 8px 12px; font-size: 10.2px;
+                    margin: 2mm 0 3mm 0; }
+            .rec { border: 1.5px solid GREEN; border-radius: 6px; padding: 8px 12px; background-color: #F3FAF5;
+                   margin-bottom: 3mm; }
+            .rec .fl { color: GREEN; }
+            .recname { font-size: 17px; font-weight: 700; color: NAVY; margin: 1mm 0 0.5mm 0; }
+            table.kpi { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+            table.kpi td { width: 25%; vertical-align: top; padding: 2px 8px 0 0; }
+            .kv { font-size: 14px; font-weight: 700; color: NAVY; }
+            ul.find { margin: 0; padding-left: 14px; }
+            ul.find li { margin-bottom: 3px; }
             """
             .replace("NAVY", NAVY).replace("GREEN", GREEN).replace("MUTED", MUTED)
             .replace("WATERMARK", WATERMARK).replace("LINE", LINE);

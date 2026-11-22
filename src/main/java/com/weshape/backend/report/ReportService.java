@@ -169,9 +169,11 @@ public class ReportService {
         pages.add(new OtherOptionsPage(other, f, new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD")).html());
         // As in the sample report: how the options were ranked comes right after "Your situation".
         Scoring scoring = Scoring.bundled();
-        Ranking.Result ranking = Ranking.of(answers, a.getCurrency(), baseline,
-                new Ranking.Options(roof, balconyResult, water, heat, boilers, other), scoring, table);
+        Ranking.Options options = new Ranking.Options(roof, balconyResult, water, heat, boilers, other);
+        Ranking.Result ranking = Ranking.of(answers, a.getCurrency(), baseline, options, scoring, table);
         pages.add(1, new RankingPage(ranking, scoring, f, table).html());
+        // Page 1, the summary, as in the sample report.
+        pages.add(0, new SummaryPage(ranking, options, answers, baseline, f, found, monthlyMeanC).html());
         ReportHtml.Frame frame = new ReportHtml.Frame(a.getReportNumber(), a.getAddress(), a.getLatitude(),
                 a.getLongitude(), a.getMadeOn(), a.getValidUntil());
         return ReportHtml.document(frame, f, pages);

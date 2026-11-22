@@ -32,6 +32,7 @@ app `flutter analyze` and `flutter test`), and only then commit. Nothing is push
 | Log and pellet boilers | 2026-11-22-boilers.md |
 | Small wind, micro-hydro, biogas, clean cooking (one page) | 2026-11-22-wind-water-biogas-cooking.md |
 | Ranking (page after "Your situation") | 2026-11-22-ranking.md |
+| Page 1, the summary | 2026-11-22-summary.md |
 
 Agreed everywhere: no export (the left-over stays with the person, worth 0 in money, the report says
 how much); installed prices from the expert's bands, by region or World Bank income group; every
@@ -48,10 +49,8 @@ the text; English only for now.
 
 ## Next steps, in order
 
-1. **Page 1, the summary:** the recommended option, the ranked table, not recommended with the reason,
-   key findings, what was missing.
-2. **Sensitivity:** payback when the energy price changes; does the ranking hold.
-3. **Last pages:** assumptions, data and model sources, limitations, "About WeShape Energy" with the logo.
+1. **Sensitivity:** payback when the energy price changes; does the ranking hold.
+2. **Last pages:** assumptions, data and model sources, limitations, "About WeShape Energy" with the logo.
    **Timi, 2026-11-22: a red notice on the last page** (against people who keep an old report or never
    update the app): when the answers were given (from–to: the app has to record the day the assessment
    was started and send it with the finished one; the backend keeps it), the day it was worked out,

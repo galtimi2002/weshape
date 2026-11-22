@@ -48,9 +48,12 @@ public final class Ranking {
      * @param price          installed, in the person's currency
      * @param paybackYears   central; null when it does not pay back within 20 years
      * @param coverage       share of the demand it targets that it covers, 0–1
+     * @param savingRange    first year's saving, low to high
+     * @param paybackRange   payback, low to high; null when it does not pay back within 20 years
      */
     public record Candidate(String name, Range price, Double paybackYears, double savingFirstYear, double coverage,
-                            double co2SavedKg, int maintenance, double reliabilityHours, int siteFit, Double netCash20) {
+                            double co2SavedKg, int maintenance, double reliabilityHours, int siteFit, Double netCash20,
+                            Range savingRange, Range paybackRange) {
     }
 
     /**
@@ -120,7 +123,7 @@ public final class Ranking {
                         : r.roofKwp().typical() >= 2 * v.kWp() ? SITE_ROOMY : SITE_ENOUGH;
                 candidates.add(new Candidate(name, v.price(), central(v.paybackYears()), v.savingFirstYear().typical(),
                         share(v.usedKwh().typical(), homeKwh), v.co2SavedKg(), MAINT_ROOFTOP,
-                        v.battery() != null ? HOURS_ALL_DAY : HOURS_SOLAR, site, v.netCash20()));
+                        v.battery() != null ? HOURS_ALL_DAY : HOURS_SOLAR, site, v.netCash20(), v.savingFirstYear(), v.paybackYears()));
             }
         }
         if (o.balcony() != null && o.balcony().status() == BalconySolar.Status.SHOWN) {
@@ -132,7 +135,7 @@ public final class Ranking {
                 String size = a.path("sizes").path("balcony").path("size").asText("");
                 candidates.add(new Candidate(name, b.price(), central(b.paybackYears()), b.savingFirstYear().typical(),
                         share(b.usedKwh().typical(), homeKwh), b.co2SavedKg(), MAINT_BALCONY, HOURS_SOLAR,
-                        "large".equals(size) ? SITE_ROOMY : SITE_ENOUGH, b.netCash20()));
+                        "large".equals(size) ? SITE_ROOMY : SITE_ENOUGH, b.netCash20(), b.savingFirstYear(), b.paybackYears()));
             }
         }
         if (o.water() != null && o.water().status() == SolarWaterHeater.Status.SHOWN) {
@@ -142,7 +145,7 @@ public final class Ranking {
             } else {
                 candidates.add(new Candidate("Solar water heater", w.price(), central(w.paybackYears()), w.savingFirstYear(),
                         Math.min(1, w.cover()), w.co2SavedKg(), MAINT_SOLAR_WATER, HOURS_ALL_DAY, SITE_ENOUGH,
-                        w.netCash20()));
+                        w.netCash20(), Range.exactly(w.savingFirstYear()), w.paybackYears()));
             }
         }
         if (o.heatPump() != null && o.heatPump().status() == HeatPumpOption.Status.SHOWN) {
@@ -155,7 +158,7 @@ public final class Ranking {
                 }
                 int site = v.kind() == HeatPump.Kind.GROUND && roomyGround(a, spaces) ? SITE_ROOMY : SITE_ENOUGH;
                 candidates.add(new Candidate(name, v.price(), central(v.paybackYears()), v.savingFirstYear().typical(), 1,
-                        v.co2SavedKg(), MAINT_HEAT_PUMP, HOURS_ALL_DAY, site, v.netCash20()));
+                        v.co2SavedKg(), MAINT_HEAT_PUMP, HOURS_ALL_DAY, site, v.netCash20(), v.savingFirstYear(), v.paybackYears()));
             }
         }
         if (o.boilers() != null && o.boilers().status() == BoilerOption.Status.SHOWN) {
@@ -173,7 +176,7 @@ public final class Ranking {
                 }
                 candidates.add(new Candidate(name, v.price(), central(v.paybackYears()), v.savingFirstYear().typical(), 1,
                         v.co2SavedKg(), v.kind() == BoilerOption.Kind.LOG ? MAINT_LOG : MAINT_PELLET, HOURS_ALL_DAY,
-                        roomyGround(a, spaces) ? SITE_ROOMY : SITE_ENOUGH, v.netCash20()));
+                        roomyGround(a, spaces) ? SITE_ROOMY : SITE_ENOUGH, v.netCash20(), v.savingFirstYear(), v.paybackYears()));
             }
         }
         if (o.other() != null) {
@@ -189,7 +192,7 @@ public final class Ranking {
                             ? SITE_ROOMY : SITE_ENOUGH;
                     candidates.add(new Candidate(name, w.price(), central(w.paybackYears()), w.saving().typical(),
                             share(w.usedKwh().typical(), homeKwh), w.co2SavedKg(), MAINT_WIND, HOURS_WIND, site,
-                            w.netCash20()));
+                            w.netCash20(), w.saving(), w.paybackYears()));
                 }
             }
             if (o.other().hydro().status() == OtherOptions.HydroStatus.SHOWN) {
@@ -205,7 +208,7 @@ public final class Ranking {
                     double cover = g.cookingNeedKwh() == null ? 0 : share(g.usedKwh().typical(), g.cookingNeedKwh().typical());
                     candidates.add(new Candidate("Biogas from manure", g.price(), central(g.paybackYears()),
                             g.saving().typical(), cover, g.co2SavedKg(), MAINT_BIOGAS, HOURS_ALL_DAY, SITE_ENOUGH,
-                            g.netCash20()));
+                            g.netCash20(), g.saving(), g.paybackYears()));
                 }
             }
             if (o.other().cooking().today() == OtherOptions.Today.GAS) {
@@ -236,7 +239,7 @@ public final class Ranking {
                 ranked.add(s);
             }
         }
-        Comparator<Scored> best = Comparator.comparingDouble(Scored::score).reversed();
+        Comparator<Scored> best = Comparator.comparingDouble((Scored s) -> s.score()).reversed();
         ranked.sort(best);
         addOns.sort(best);
         return new Result(priority, scoring.weights().get(priority), List.copyOf(ranked), List.copyOf(addOns),
