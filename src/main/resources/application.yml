@@ -1,4 +1,16 @@
 spring:
+  # Sends the incident emails (Gmail: an app password, not the account password).
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   application:
     name: weshape-backend
 
@@ -45,6 +57,10 @@ server:
     enabled: true
 
 management:
+  health:
+    # Mail is only for incident emails: when it is not set up the service is still healthy.
+    mail:
+      enabled: false
   endpoints:
     web:
       exposure:
@@ -90,6 +106,26 @@ weshape:
       enabled: ${PVGIS_ENABLED:true}
       url: ${PVGIS_URL:https://re.jrc.ec.europa.eu/api/v5_3/PVcalc}
       timeout-seconds: 20
+  trees:
+    overpass:
+      # Single trees mapped in OpenStreetMap. Off: the public Overpass server does not allow
+      # commercial use (Timi, 2026-11-29: only what is allowed). Turn on only with a server whose
+      # terms allow it (OVERPASS_URL), e.g. our own or a paid one.
+      enabled: ${TREES_ENABLED:false}
+      url: ${OVERPASS_URL:https://overpass-api.de/api/interpreter}
+      timeout-seconds: 15
+    canopy:
+      # Tree tops from the Meta & WRI canopy height map (open S3 bucket, read by byte ranges).
+      enabled: ${CANOPY_ENABLED:true}
+      url: ${CANOPY_URL:https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/}
+  alerts:
+    # Incident emails (e.g. "Address search limit reached") go here; empty: only logged.
+    to: ${ALERT_EMAIL:}
+  places:
+    geoapify:
+      # Address search and place names (free plan allows commercial use, with credit).
+      # The key is set on the server (GEOAPIFY_KEY), never in git.
+      key: ${GEOAPIFY_KEY:}
   wind:
     # The Global Wind Atlas layers (250 m) live in a private Cloudflare R2 bucket,
     # built by the "Build wind map data" workflow. Use a read-only token here.

@@ -81,13 +81,13 @@ public final class AnswersCheck {
     private static final Set<String> ROOF_SHAPE = Set.of("gable", "hip", "flat");
     private static final Set<String> KEEP_WHY = Set.of("chimney", "window", "notWanted", "hardToReach", "rules");
     // "trees": the one thing the app asked before several could be marked (2026-11-29).
-    private static final Set<String> NEW_KIND = Set.of("building", "pool", "tree", "trees", "other");
+    private static final Set<String> NEW_KIND = Set.of("building", "pool", "tree", "trees", "other", "treeRow");
     private static final Set<String> NEW_USE = Set.of("yes", "no", "unsure");
     private static final Set<String> TREE_HEIGHT = Set.of("low", "medium", "tall", "veryTall");
     /** A building's height, m: a garden shed up to a tower. */
     private static final double MAX_HEIGHT_M = 500;
     /** Where a building's height came from: the map data, our estimate, or the person. */
-    private static final Set<String> HEIGHT_FROM = Set.of("map", "typical", "person");
+    private static final Set<String> HEIGHT_FROM = Set.of("map", "typical", "person", "satellite");
 
     private static final List<String> GROUND_ZONES = List.of("frontYard", "backYard", "sideLeft", "sideRight");
     private static final Map<String, List<String>> ROOF_ZONES = Map.of(
@@ -421,7 +421,7 @@ public final class AnswersCheck {
         String kind = oneOf(t, at, "newKind", NEW_KIND, true);
         if ("building".equals(kind) || "other".equals(kind)) oneOf(t, at, "newUsable", NEW_USE, true);
         if ("building".equals(kind) && !at.isEmpty()) positive(t.get("newHeightM"), at + "newHeightM", MAX_HEIGHT_M);
-        if ("trees".equals(kind) || "tree".equals(kind)) {
+        if ("trees".equals(kind) || "tree".equals(kind) || "treeRow".equals(kind)) {
             oneOf(t, at, "newTreeHeight", TREE_HEIGHT, true);
         } else if (kind != null) {
             String size = oneOf(t, at, "newSize", AREA_SIZE, false);
@@ -451,6 +451,8 @@ public final class AnswersCheck {
             }
             if (textOf(b.get("id")) == null) error(at + "id", "missing");
             positive(b.get("heightM"), at + "heightM", MAX_HEIGHT_M);
+            // Levels the person counted (rows of windows), when given.
+            numberOf(b.get("floors"), at + "floors", 1, 200, false);
             oneOf(b, at, "from", HEIGHT_FROM, true);
         }
     }

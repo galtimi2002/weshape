@@ -4,7 +4,7 @@ Timi: every building within a distance can shade the panels (roof or balcony), s
 a suggested or real height and the person corrects it if it is wrong. Heights are in exact metres.
 
 - The app reads the buildings at the place and within 50 m from the map (Overture).
-- Each gets a height: the map data's height; else its floors × 3 m + 1.5 m roof; else typical for
+- Each gets a height: the map data's height; else its floors × 4 m (Timi); else typical for
   its size [our estimate]: under 30 m² 3 m, under 250 m² 7 m, else 10 m.
 - Heights are written on the map; a tap on a building (or its row) picks it, and its height can be
   typed. A typed height is kept (`from: person`) even when the map is read again.
@@ -14,3 +14,68 @@ a suggested or real height and the person corrects it if it is wrong. Heights ar
   `from`; a missing `around` is fine.
 - The question now covers everything that casts shade. The shade calculation (roof, balcony,
   wind) and the 3D house come later; for now this is only saved.
+
+Update (Timi, same day): people do not know heights in metres, but they can count the rows of
+windows. Each building has "Levels" next to its height: levels × 4 m. Typed metres that no longer
+match the levels replace them. A line says plainly that the heights are estimates to check.
+Satellite pictures are taken from above and show no windows, so the app does not read floors
+from them; per-building heights from EU satellite data (JRC DBSM) or an AI on street photos may
+come later.
+
+Update (Timi, same day): trees already on the map show too. The backend reads the single trees
+(OpenStreetMap natural=tree) within 50 m through the Overpass API (`/api/v1/trees/near`, cached,
+no trees when Overpass cannot be reached; switched off in tests). Each joins the list after the
+buildings as "Tree n" with a height: its height tag in metres, else 8 m [our estimate]. On the map
+a tree is a small crown (5 m wide) raised over its trunk in 3D, labelled with a tree icon.
+The tree height options are now singular (one tree each), e.g. "Magas", not "Magasak".
+
+Update (Timi, same day): trees in 3D and rows of trees.
+- A tree is drawn as a trunk and a round crown (Timi picked the round look over blocks and cones).
+  The map has no round 3D shapes, so the crown is eight thin round slices stacked like a ball;
+  no extra 3D library. Height = the tree's height; the crown is the upper two thirds.
+- A single tree is only a point: "Draw around it on the map" is offered for a row of trees
+  (new kind `treeRow`), not for one tree. A row needs its height band and an outline drawn
+  around it; in 3D its trees stand every 5 m along the middle of the outline. Trees can also be
+  marked one by one with "A tree".
+- A marked tree stands in 3D as soon as its height band is set (the middle of the band: 4, 7.5,
+  15 or 22 m). Tapping it on the map opens it again.
+- Next (agreed): trees already standing there but not mapped, read from the satellite-based
+  canopy height map (Meta & WRI, 1 m), for the person to check.
+
+Update (Timi, same day): trees that stand there but are on no map (Strada Zorilor 37, Cluj:
+the yard trees are visible on satellite pictures, not in OpenStreetMap). The backend now also
+reads the Meta & WRI canopy height map, version 2 (2026, CC BY 4.0; open S3 bucket
+`forests/v2/global/dinov3_global_chm_v2_ml3/chm/<zoom-10 quadkey>.tif`: cloud-optimised
+GeoTIFF, Web Mercator, about 1.19 m per pixel, 8-bit heights in metres, DEFLATE, 512-pixel
+blocks; checked on 1203202013.tif, 65 MB, of which only the header and a few blocks are read).
+- Tree tops: points at least 3 m high that are the highest within 2 m; of two closer than
+  3.5 m only the taller stays; none on a building outline; within 50 m.
+- A mapped tree and a tree top within 4 m are one tree; a mapped tree without a height takes
+  the tree top's. Each satellite tree shows "from the satellite picture" and can be corrected.
+- Google's satellite pictures are not used: their terms do not allow it.
+
+Update (Timi, same day): only sources whose terms allow this app's use.
+- OpenStreetMap trees through the public Overpass server: off by default (TREES_ENABLED=false).
+  The OSM data itself may be used commercially (ODbL, with credit), but the public server asks
+  commercial users to run their own or pay. Trees now come from the canopy height map
+  (CC BY 4.0, commercial use allowed with credit), shown in the map's corner.
+- Checked the other live services: OpenFreeMap map tiles (free, commercial use allowed, credit
+  added by MapLibre), Photon address search (public API may be used by projects, fair use, it
+  throttles heavy use), PVGIS (European Commission, free reuse with credit), World Bank API
+  (CC BY 4.0), Overture buildings (open licences, with credit). Google imagery: never used.
+
+Update (Timi, same day): the address search moves from the public Photon server (fair use, no
+guarantee) to Geoapify, whose free plan explicitly allows commercial use with credit
+(3,000 requests a day; paid plans above). The backend asks Geoapify (`/api/v1/places/search`,
+`/reverse`, `/country`, signed in, cached) so the key (GEOAPIFY_KEY, set on Render and in
+application-local.yml, never in git) never reaches the browser; the answers keep the shape the
+app already read. The map's credits always show "Powered by Geoapify".
+
+Update (Timi, same day): when the address search cannot answer (the day's limit reached, a
+refused key, an error), people see "The address search is not available right now. We are
+already working on it; until then, click your place on the map." (59 languages), and the team
+gets an email, at most one per kind of incident every 6 hours: "[WeShapeEnergy] Address search
+limit reached", with the link to choose a paid Geoapify plan. Sent over SMTP from Timi's Gmail
+(app password; MAIL_USERNAME, MAIL_PASSWORD, ALERT_EMAIL on Render, never in git). Without
+those settings the incident is only logged; the mail health check is off so the service stays
+healthy.

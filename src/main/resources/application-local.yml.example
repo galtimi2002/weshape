@@ -18,3 +18,9 @@ weshape:
       credentials-path: serviceAccount.json
   cors:
     allowed-origins: http://localhost:*,https://localhost:*
+
+# Address search for the map (geoapify.com, free key). Or set GEOAPIFY_KEY.
+#weshape:
+#  places:
+#    geoapify:
+#      key: your-key-here

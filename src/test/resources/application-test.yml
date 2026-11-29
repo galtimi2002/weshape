@@ -20,3 +20,8 @@ weshape:
     pvgis:
       # Tests never call the internet; the example values answer instead.
       enabled: false
+  trees:
+    overpass:
+      enabled: false
+    canopy:
+      enabled: false

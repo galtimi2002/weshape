@@ -396,6 +396,11 @@ class AnswersCheckTest {
         assertThat(check(a).errors()).containsKeys("things[2].newLat", "things[2].newSize");
         things.remove(2);
         assertThat(check(a).errors()).isEmpty();
+        // A row of trees: its height band.
+        things.addObject().put("newLat", 46.7715).put("newLon", 23.5899).put("newKind", "treeRow");
+        assertThat(check(a).errors()).containsKey("things[2].newTreeHeight");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) things.get(2)).put("newTreeHeight", "tall");
+        assertThat(check(a).errors()).isEmpty();
     }
 
     @Test
@@ -403,10 +408,11 @@ class AnswersCheckTest {
         var a = SampleAnswers.answers();
         var around = a.putArray("around");
         around.addObject().put("id", "home").put("main", true).put("heightM", 8.4).put("from", "map");
-        around.addObject().put("id", "n1").put("heightM", 14).put("from", "person");
+        around.addObject().put("id", "n1").put("floors", 4).put("heightM", 16).put("from", "person");
         assertThat(check(a).errors()).isEmpty();
         around.addObject().put("heightM", -2).put("from", "guess");
-        assertThat(check(a).errors()).containsKeys("around[2].id", "around[2].heightM", "around[2].from");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) around.get(2)).put("floors", 0);
+        assertThat(check(a).errors()).containsKeys("around[2].id", "around[2].heightM", "around[2].from", "around[2].floors");
         around.remove(2);
         a.put("around", "lots");
         assertThat(check(a).errors()).containsKey("around");

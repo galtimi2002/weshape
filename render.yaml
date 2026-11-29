@@ -36,5 +36,19 @@ services:
       - key: DOCS_PUBLIC
         value: "false"
 
+      # --- Address search ---------------------------------------------------
+      # Geoapify API key (geoapify.com, free plan: commercial use allowed with credit).
+      - key: GEOAPIFY_KEY
+        sync: false
+
+      # --- Incident emails (Gmail app password: Google account > Security >
+      # 2-Step Verification > App passwords) -----------------------------------
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: ALERT_EMAIL
+        sync: false
+
       - key: JAVA_OPTS
         value: -XX:MaxRAMPercentage=60 -XX:+UseSerialGC
