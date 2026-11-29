@@ -116,6 +116,13 @@ public class PlaceSearch {
                                 + "Ha nem teszel semmit, a keret holnap újraindul, és a kereső magától újra működik.");
                 throw new PlacesUnavailableException("busy", "Address search is busy; try again later");
             }
+            if (status == 400) {
+                // Text it cannot read as a place (odd characters, nonsense): simply no matches,
+                // not an incident.
+                ObjectNode none = JsonNodeFactory.instance.objectNode();
+                none.putArray("features");
+                return none;
+            }
             if (status == 401 || status == 403) {
                 alerts.report("geoapify-key", SUBJECT,
                         "A Geoapify elutasította az API-kulcsot (HTTP " + status + "), ezért a címkereső nem működik.\n\n"

@@ -79,3 +79,32 @@ limit reached", with the link to choose a paid Geoapify plan. Sent over SMTP fro
 (app password; MAIL_USERNAME, MAIL_PASSWORD, ALERT_EMAIL on Render, never in git). Without
 those settings the incident is only logged; the mail health check is off so the service stays
 healthy.
+
+Update (Timi, same day): how far buildings count. A fixed 50 m misses towers: a 60-storey
+block shades from hundreds of metres. Now:
+- Within 50 m: every building, all around (as before; also the ones to pick instead).
+- Farther: a building counts if its shadow reaches, with the sun 15 degrees high (lower, panels
+  hardly produce): shadow = height / tan 15 deg, about 3.7 x the height (7 m house: 26 m;
+  30 m block: 112 m; 200 m tower: 746 m), and only on the side the sun comes from (north of the
+  tropics: east through south to west; south of them, the other half; in between, all around).
+- Height for this: the map data's, else floors x 4 m, else typical for the size (3 / 7 / 10 m),
+  as the app suggests. So unknown heights stay near; tall buildings mapped with a height or
+  floors are found up to 1 km away (a second read of only buildings of 13 m or 4 floors and up).
+- At most 60 near and 40 far buildings, nearest first.
+
+Update (Timi, same day): while the buildings and trees around load, the step says so
+("Loading the buildings and trees around…", grey pulsing rows; on the map a "Loading 3D…"
+badge) and waits: the question and Continue come alive once both reads are in. After 20 s,
+or if the buildings cannot be read, a notice says the heights can be given later, and the
+step goes on.
+
+Update (Timi, same day):
+- Only trees taller than 3 m count (canopy tree tops from 4 m; lower ones are bushes).
+- The trees are one line, "Trees (n) · 4–15 m", opened to see and correct them one by one
+  (it opens by itself when a tree is picked on the map); the buildings stay row by row.
+- "This is my building" shows on every building row (not only the picked one), so the guess
+  from the place can be corrected at once.
+
+Update (Timi, same day): a row of trees is drawn as a line (press at one end, drag to the
+other), its length is shown ("The row is about 21 m long"), and in 3D a tree stands every 5 m
+along it, as tall as the height band picked. The button to mark one more thing just says "Add".

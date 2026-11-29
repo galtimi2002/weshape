@@ -149,4 +149,38 @@ class BuildingDataTest {
         assertThatThrownBy(() -> BuildingIndex.parse("{\"release\":\"x\"}".getBytes(StandardCharsets.UTF_8)))
                 .isInstanceOf(IOException.class);
     }
+
+    @Test
+    @DisplayName("farther buildings count where their shadow reaches, on the side the sun comes from")
+    void shadeReach() {
+        List<BuildingReader.Raw> near = List.of(
+                new BuildingReader.Raw("house", polygon(rect(-5, -5, 5, 5)), 7.0, 2, null, null, "house"),
+                // 80 m south, 7 m: its shadow (26 m) does not reach.
+                new BuildingReader.Raw("low-south", polygon(rect(-5, -90, 5, -80)), 7.0, null, null, null, null));
+        List<BuildingReader.Raw> tall = List.of(
+                // 150 m south, 60 m: shadow 224 m, reaches.
+                new BuildingReader.Raw("tower-south", polygon(rect(-10, -170, 10, -150)), 60.0, null, null, null, null),
+                // 150 m north, 60 m: tall enough, but the sun never comes from there.
+                new BuildingReader.Raw("tower-north", polygon(rect(-10, 150, 10, 170)), 60.0, null, null, null, null),
+                // 400 m south-west, 25 floors (100 m): shadow 373 m, does not reach.
+                new BuildingReader.Raw("floors-far", polygon(rect(-300, -300, -280, -280)), null, 25, null, null, null),
+                // The house again (a tall read can repeat a near building).
+                new BuildingReader.Raw("house", polygon(rect(-5, -5, 5, 5)), 7.0, 2, null, null, "house"));
+        BuildingsAt at = BuildingData.answer(near, tall, LAT, LON, "r");
+        assertThat(at.building().id()).isEqualTo("house");
+        assertThat(at.nearby()).extracting(BuildingsAt.Building::id).containsExactly("tower-south");
+    }
+
+    @Test
+    @DisplayName("a building's height for its shadow, and which side the sun comes from")
+    void heightAndSide() {
+        assertThat(BuildingData.heightOf(new BuildingReader.Raw("a", null, 21.0, 3, null, null, null), 100)).isEqualTo(21.0);
+        assertThat(BuildingData.heightOf(new BuildingReader.Raw("a", null, null, 3, null, null, null), 100)).isEqualTo(12.0);
+        assertThat(BuildingData.heightOf(new BuildingReader.Raw("a", null, null, null, null, null, null), 20)).isEqualTo(3.0);
+        assertThat(BuildingData.sunnySide(180, 46.8)).isTrue();
+        assertThat(BuildingData.sunnySide(0, 46.8)).isFalse();
+        assertThat(BuildingData.sunnySide(0, -33.9)).isTrue();
+        assertThat(BuildingData.sunnySide(0, 5)).isTrue();
+        assertThat(BuildingData.FAR_MIN_HEIGHT_M).isEqualTo(13.0);
+    }
 }

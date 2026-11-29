@@ -34,8 +34,8 @@ public class CanopyData {
     public static final String ATTRIBUTION = "Tree heights: <a href=\"https://registry.opendata.aws/dataforgood-fb-forestsv2/\" "
             + "target=\"_blank\" rel=\"noopener\">Meta and WRI canopy height maps</a> (CC BY 4.0)";
 
-    /** Lower than this is a hedge or grass, not a tree that shades, m. */
-    public static final int MIN_TREE_M = 3;
+    /** At most 3 m is a hedge or a bush, not a tree that shades (Timi, 2026-11-29: only taller than 3 m). */
+    public static final int MIN_TREE_M = 4;
     /** A crown's top is the highest point within this, m. */
     static final double TOP_RADIUS_M = 2.0;
     /** Two tops closer than this are one tree, m. */

@@ -34,10 +34,25 @@ public class BuildingData {
     static final double HALF_M = 120;
     /** A place outside every building still picks the nearest one within this distance, m. */
     static final double PICK_M = 20;
-    /** Buildings within this distance count as neighbours (shade, or another pick), m. */
+    /** Buildings within this distance count as neighbours (shade, or another pick), m, all around. */
     static final double NEARBY_M = 50;
-    /** At most this many neighbours in an answer. */
+    /** At most this many neighbours in an answer within {@link #NEARBY_M}. */
     static final int MAX_NEARBY = 60;
+    /**
+     * Farther buildings count where their shadow can reach (Timi, 2026-11-29): with the sun
+     * 15 degrees high (lower, panels hardly produce) a building's shadow is its height / tan 15°,
+     * about 3.7 times its height long. A 7 m house: 26 m; a 200 m tower: 750 m.
+     */
+    static final double SUN_DEG = 15;
+    static final double REACH_PER_M = 1 / Math.tan(Math.toRadians(SUN_DEG));
+    /** Half the side of the square searched for tall buildings, m (a 268 m tower reaches this far). */
+    static final double FAR_HALF_M = 1000;
+    /** Beyond {@link #NEARBY_M} only buildings this tall can shade (NEARBY_M / reach per metre). */
+    static final double FAR_MIN_HEIGHT_M = Math.floor(NEARBY_M / REACH_PER_M);
+    /** At most this many far buildings in an answer, nearest first. */
+    static final int MAX_FAR = 40;
+    /** One floor, m (as the app counts levels: rows of windows). */
+    static final double LEVEL_M = 4;
     private static final long RETRY_AFTER_MS = 5 * 60 * 1000;
     private static final long REFRESH_AFTER_MS = 6 * 60 * 60 * 1000;
     private static final int CACHE_ENTRIES = 300;
@@ -103,7 +118,18 @@ public class BuildingData {
             throw new BuildingsUnavailableException("Building data could not be read just now");
         }
         log.debug("Buildings around {}, {}: {} in {} ms", lat, lon, raw.size(), System.currentTimeMillis() - t);
-        BuildingsAt answer = answer(raw, lat, lon, idx.release());
+        // Tall buildings farther off, which can shade from there (none when that read fails).
+        List<BuildingReader.Raw> tall = List.of();
+        double farLat = Math.toDegrees(FAR_HALF_M / 6_371_008.8);
+        double farLon = farLat / Math.max(0.05, Math.cos(Math.toRadians(lat)));
+        try {
+            tall = reader.readTall(idx.filesFor(lon - farLon, lat - farLat, lon + farLon, lat + farLat),
+                    lon - farLon, lat - farLat, lon + farLon, lat + farLat,
+                    FAR_MIN_HEIGHT_M, (int) Math.ceil(FAR_MIN_HEIGHT_M / LEVEL_M));
+        } catch (IOException ex) {
+            log.warn("Tall buildings around {}, {} unreadable: {}", lat, lon, ex.getMessage());
+        }
+        BuildingsAt answer = answer(raw, tall, lat, lon, idx.release());
         synchronized (cache) {
             cache.put(key, answer);
         }
@@ -112,9 +138,24 @@ public class BuildingData {
 
     /** Picks the building and its neighbours among the ones read. */
     static BuildingsAt answer(List<BuildingReader.Raw> raw, double lat, double lon, String release) {
+        return answer(raw, List.of(), lat, lon, release);
+    }
+
+    /**
+     * Picks the building and the ones that can shade it: everything within {@link #NEARBY_M}, and
+     * farther buildings [raw] or [tall] whose shadow reaches it, on the side the sun comes from.
+     */
+    static BuildingsAt answer(List<BuildingReader.Raw> raw, List<BuildingReader.Raw> tall, double lat, double lon,
+                              String release) {
         List<BuildingReader.Raw> rows = new ArrayList<>();
         List<Footprint> shapes = new ArrayList<>();
-        for (BuildingReader.Raw r : raw) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        List<BuildingReader.Raw> all = new ArrayList<>(raw);
+        all.addAll(tall);
+        for (BuildingReader.Raw r : all) {
+            if (r.id() != null && !seen.add(r.id())) {
+                continue; // a tall building near the place comes in both reads
+            }
             Footprint f;
             try {
                 f = new Footprint(Wkb.polygons(r.wkb()), lat, lon);
@@ -141,6 +182,7 @@ public class BuildingData {
         Footprint main = chosen >= 0 ? shapes.get(chosen) : null;
         double[] from = main != null ? main.centroid() : new double[] {0, 0};
         List<double[]> near = new ArrayList<>(); // {index, distance}
+        List<double[]> far = new ArrayList<>();
         for (int i = 0; i < shapes.size(); i++) {
             if (i == chosen) {
                 continue;
@@ -148,17 +190,48 @@ public class BuildingData {
             double d = main != null ? main.distanceTo(shapes.get(i)) : shapes.get(i).distanceTo(0, 0);
             if (d <= NEARBY_M) {
                 near.add(new double[] {i, d});
+            } else if (d <= heightOf(rows.get(i), shapes.get(i).area()) * REACH_PER_M) {
+                double[] c = shapes.get(i).centroid();
+                if (sunnySide(Footprint.bearing(c[0] - from[0], c[1] - from[1]), lat)) {
+                    far.add(new double[] {i, d});
+                }
             }
         }
         near.sort(Comparator.comparingDouble(a -> a[1]));
+        far.sort(Comparator.comparingDouble(a -> a[1]));
         List<BuildingsAt.Building> nearby = new ArrayList<>();
         for (double[] a : near.subList(0, Math.min(MAX_NEARBY, near.size()))) {
+            int i = (int) a[0];
+            nearby.add(building(rows.get(i), shapes.get(i), a[1], from, false));
+        }
+        for (double[] a : far.subList(0, Math.min(MAX_FAR, far.size()))) {
             int i = (int) a[0];
             nearby.add(building(rows.get(i), shapes.get(i), a[1], from, false));
         }
         BuildingsAt.Building building = main == null ? null
                 : building(rows.get(chosen), main, chosenDistance, new double[] {0, 0}, true);
         return new BuildingsAt(building, List.copyOf(nearby), release, ATTRIBUTION);
+    }
+
+    /**
+     * A building's height for its shadow, m: the data's; else its floors × {@link #LEVEL_M}; else
+     * typical for its size (as the app suggests).
+     */
+    static double heightOf(BuildingReader.Raw r, double areaM2) {
+        if (r.heightM() != null && r.heightM() > 0) return r.heightM();
+        if (r.floors() != null && r.floors() > 0) return r.floors() * LEVEL_M;
+        return areaM2 < 30 ? 3 : areaM2 < 250 ? 7 : 10;
+    }
+
+    /**
+     * Whether a building in that direction (compass bearing from the place) is where the sun
+     * comes from: north of the tropics, east through south to west; south of them, the other
+     * half; between them the sun can be on either side.
+     */
+    static boolean sunnySide(double bearing, double lat) {
+        if (Math.abs(lat) < 23.44) return true;
+        double b = ((bearing % 360) + 360) % 360;
+        return lat > 0 ? b >= 90 && b <= 270 : b <= 90 || b >= 270;
     }
 
     private static BuildingsAt.Building building(BuildingReader.Raw r, Footprint f, double distance,

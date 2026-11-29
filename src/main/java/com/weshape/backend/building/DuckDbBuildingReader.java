@@ -61,6 +61,22 @@ public class DuckDbBuildingReader implements BuildingReader {
         }
     }
 
+    @Override
+    public synchronized List<Raw> readTall(List<String> files, double west, double south, double east, double north,
+                                           double minHeightM, int minFloors) throws IOException {
+        if (files.isEmpty() || geometrySql == null) {
+            // The way to read outlines is found by the ordinary lookup, which always runs first.
+            return List.of();
+        }
+        try {
+            String tall = String.format(Locale.ROOT, " AND (height >= %.1f OR num_floors >= %d)", minHeightM, minFloors);
+            return query(connection(), geometrySql, files, west, south, east, north, tall);
+        } catch (SQLException | RuntimeException e) {
+            close();
+            throw new IOException("Tall building lookup failed: " + e.getMessage(), e);
+        }
+    }
+
     private Connection connection() throws SQLException {
         if (connection != null) {
             return connection;
@@ -122,6 +138,11 @@ public class DuckDbBuildingReader implements BuildingReader {
 
     private List<Raw> query(Connection con, String geometry, List<String> files,
                             double w, double s, double e, double n) throws SQLException {
+        return query(con, geometry, files, w, s, e, n, "");
+    }
+
+    private List<Raw> query(Connection con, String geometry, List<String> files,
+                            double w, double s, double e, double n, String extraWhere) throws SQLException {
         StringBuilder list = new StringBuilder("[");
         for (String f : files) {
             if (list.length() > 1) {
@@ -132,7 +153,7 @@ public class DuckDbBuildingReader implements BuildingReader {
         list.append(']');
         String sql = "SELECT id, " + geometry + " AS wkb, height, num_floors, roof_shape, roof_direction, \"class\""
                 + " FROM read_parquet(" + list + ", hive_partitioning = false)"
-                + " WHERE bbox.xmin <= ? AND bbox.xmax >= ? AND bbox.ymin <= ? AND bbox.ymax >= ?";
+                + " WHERE bbox.xmin <= ? AND bbox.xmax >= ? AND bbox.ymin <= ? AND bbox.ymax >= ?" + extraWhere;
         List<Raw> out = new ArrayList<>();
         try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setDouble(1, e);

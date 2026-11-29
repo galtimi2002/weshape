@@ -12,4 +12,13 @@ public interface BuildingReader {
     }
 
     List<Raw> read(List<String> files, double west, double south, double east, double north) throws IOException;
+
+    /**
+     * Only the tall buildings in a (larger) square: at least [minHeightM] high or [minFloors]
+     * floors, as far as the data knows. Those can shade from far away. None by default.
+     */
+    default List<Raw> readTall(List<String> files, double west, double south, double east, double north,
+                               double minHeightM, int minFloors) throws IOException {
+        return List.of();
+    }
 }
