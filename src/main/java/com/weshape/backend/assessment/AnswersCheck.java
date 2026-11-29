@@ -80,9 +80,11 @@ public final class AnswersCheck {
     private static final Set<String> ZONE = Set.of("roofFront", "roofBack", "roofLeft", "roofRight", "roofWhole", "frontYard", "backYard", "sideLeft", "sideRight");
     private static final Set<String> ROOF_SHAPE = Set.of("gable", "hip", "flat");
     private static final Set<String> KEEP_WHY = Set.of("chimney", "window", "notWanted", "hardToReach", "rules");
-    private static final Set<String> NEW_KIND = Set.of("building", "pool", "trees", "other");
+    // "trees": the one thing the app asked before several could be marked (2026-11-29).
+    private static final Set<String> NEW_KIND = Set.of("building", "pool", "tree", "trees", "other");
     private static final Set<String> NEW_USE = Set.of("yes", "no", "unsure");
-    private static final Set<String> TREE_HEIGHT = Set.of("low", "medium", "tall");
+    private static final Set<String> TREE_HEIGHT = Set.of("low", "medium", "tall", "veryTall");
+    private static final Set<String> FLOORS = Set.of("one", "two", "threePlus");
 
     private static final List<String> GROUND_ZONES = List.of("frontYard", "backYard", "sideLeft", "sideRight");
     private static final Map<String, List<String>> ROOF_ZONES = Map.of(
@@ -387,21 +389,55 @@ public final class AnswersCheck {
         return garden == null || !"none".equals(garden.asText());
     }
 
-    /** Something new the map does not show: where, what, and how big or tall. */
+    /**
+     * What the map does not show: one or more things (Timi, 2026-11-29), each with where, what,
+     * and how big or tall; an app from before sends one, in the answers themselves.
+     */
     private void newThing() {
         if (bool("newThing", true) != Boolean.TRUE) return;
-        coordinate(a.get("newLat"), "newLat", 90);
-        coordinate(a.get("newLon"), "newLon", 180);
-        String kind = one("newKind", NEW_KIND, true);
-        if ("building".equals(kind) || "other".equals(kind)) one("newUsable", NEW_USE, true);
-        if ("trees".equals(kind)) {
-            one("newTreeHeight", TREE_HEIGHT, true);
-        } else if (kind != null) {
-            String size = one("newSize", AREA_SIZE, false);
-            JsonNode m2 = a.get("newAreaM2");
-            boolean hasArea = m2 != null && m2.isNumber() && m2.asDouble() > 0 && m2.asDouble() <= MAX_AREA_M2;
-            if (size == null && !hasArea) error("newSize", "missing");
+        JsonNode things = a.get("things");
+        if (things == null || things.isNull()) {
+            thing(a, "");
+            return;
         }
+        if (!things.isArray() || things.isEmpty()) {
+            error("things", "missing");
+            return;
+        }
+        for (int i = 0; i < things.size(); i++) thing(things.get(i), "things[" + i + "].");
+    }
+
+    private void thing(JsonNode t, String at) {
+        if (t == null || !t.isObject()) {
+            error(at.isEmpty() ? "things" : at.substring(0, at.length() - 1), "not an object");
+            return;
+        }
+        numberOf(t.get("newLat"), at + "newLat", -90, 90, true);
+        numberOf(t.get("newLon"), at + "newLon", -180, 180, true);
+        String kind = oneOf(t, at, "newKind", NEW_KIND, true);
+        if ("building".equals(kind) || "other".equals(kind)) oneOf(t, at, "newUsable", NEW_USE, true);
+        if ("building".equals(kind) && !at.isEmpty()) oneOf(t, at, "newFloors", FLOORS, true);
+        if ("trees".equals(kind) || "tree".equals(kind)) {
+            oneOf(t, at, "newTreeHeight", TREE_HEIGHT, true);
+        } else if (kind != null) {
+            String size = oneOf(t, at, "newSize", AREA_SIZE, false);
+            JsonNode m2 = t.get("newAreaM2");
+            boolean hasArea = m2 != null && m2.isNumber() && m2.asDouble() > 0 && m2.asDouble() <= MAX_AREA_M2;
+            if (size == null && !hasArea) error(at + "newSize", "missing");
+        }
+    }
+
+    private String oneOf(JsonNode node, String at, String field, Set<String> allowed, boolean required) {
+        JsonNode n = node.get(field);
+        if (n == null || n.isNull()) {
+            if (required) error(at + field, "missing");
+            return null;
+        }
+        if (!n.isTextual() || !allowed.contains(n.asText())) {
+            error(at + field, "unknown value");
+            return null;
+        }
+        return n.asText();
     }
 
     // ------------------------------------------------------------------ helpers

@@ -379,4 +379,23 @@ class AnswersCheckTest {
         a.put("newTreeHeight", "tall");
         assertThat(check(a).errors()).isEmpty();
     }
+
+    @Test
+    @DisplayName("several things marked: each checked on its own, a building with its floors, a tree with its height")
+    void things() {
+        var a = SampleAnswers.answers();
+        a.put("newThing", true);
+        var things = a.putArray("things");
+        assertThat(check(a).errors()).containsKey("things");
+        things.addObject().put("newLat", 46.7713).put("newLon", 23.5899).put("newKind", "tree").put("newTreeHeight", "veryTall");
+        things.addObject().put("newLat", 46.7714).put("newLon", 23.5899).put("newKind", "building")
+                .put("newSize", "small").put("newUsable", "yes");
+        assertThat(check(a).errors()).containsKey("things[1].newFloors").doesNotContainKey("things[0].newTreeHeight");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) things.get(1)).put("newFloors", "threePlus");
+        things.addObject().put("newKind", "pool");
+        assertThat(check(a).errors()).containsKeys("things[2].newLat", "things[2].newSize");
+        things.remove(2);
+        assertThat(check(a).errors()).isEmpty();
+    }
 }
+
