@@ -84,7 +84,10 @@ public final class AnswersCheck {
     private static final Set<String> NEW_KIND = Set.of("building", "pool", "tree", "trees", "other");
     private static final Set<String> NEW_USE = Set.of("yes", "no", "unsure");
     private static final Set<String> TREE_HEIGHT = Set.of("low", "medium", "tall", "veryTall");
-    private static final Set<String> FLOORS = Set.of("one", "two", "threePlus");
+    /** A building's height, m: a garden shed up to a tower. */
+    private static final double MAX_HEIGHT_M = 500;
+    /** Where a building's height came from: the map data, our estimate, or the person. */
+    private static final Set<String> HEIGHT_FROM = Set.of("map", "typical", "person");
 
     private static final List<String> GROUND_ZONES = List.of("frontYard", "backYard", "sideLeft", "sideRight");
     private static final Map<String, List<String>> ROOF_ZONES = Map.of(
@@ -160,6 +163,7 @@ public final class AnswersCheck {
         followUps();
         exclude(spaces, type);
         newThing();
+        around();
     }
 
     private void place() {
@@ -416,7 +420,7 @@ public final class AnswersCheck {
         numberOf(t.get("newLon"), at + "newLon", -180, 180, true);
         String kind = oneOf(t, at, "newKind", NEW_KIND, true);
         if ("building".equals(kind) || "other".equals(kind)) oneOf(t, at, "newUsable", NEW_USE, true);
-        if ("building".equals(kind) && !at.isEmpty()) oneOf(t, at, "newFloors", FLOORS, true);
+        if ("building".equals(kind) && !at.isEmpty()) positive(t.get("newHeightM"), at + "newHeightM", MAX_HEIGHT_M);
         if ("trees".equals(kind) || "tree".equals(kind)) {
             oneOf(t, at, "newTreeHeight", TREE_HEIGHT, true);
         } else if (kind != null) {
@@ -424,6 +428,30 @@ public final class AnswersCheck {
             JsonNode m2 = t.get("newAreaM2");
             boolean hasArea = m2 != null && m2.isNumber() && m2.asDouble() > 0 && m2.asDouble() <= MAX_AREA_M2;
             if (size == null && !hasArea) error(at + "newSize", "missing");
+        }
+    }
+
+    /**
+     * The buildings at the place and within 50 m (Timi, 2026-11-29), each with its height:
+     * kept for the shade they cast. Optional: an app from before sends none.
+     */
+    private void around() {
+        JsonNode list = a.get("around");
+        if (list == null || list.isNull()) return;
+        if (!list.isArray()) {
+            error("around", "a list");
+            return;
+        }
+        for (int i = 0; i < list.size(); i++) {
+            JsonNode b = list.get(i);
+            String at = "around[" + i + "].";
+            if (b == null || !b.isObject()) {
+                error("around[" + i + "]", "not an object");
+                continue;
+            }
+            if (textOf(b.get("id")) == null) error(at + "id", "missing");
+            positive(b.get("heightM"), at + "heightM", MAX_HEIGHT_M);
+            oneOf(b, at, "from", HEIGHT_FROM, true);
         }
     }
 

@@ -390,12 +390,26 @@ class AnswersCheckTest {
         things.addObject().put("newLat", 46.7713).put("newLon", 23.5899).put("newKind", "tree").put("newTreeHeight", "veryTall");
         things.addObject().put("newLat", 46.7714).put("newLon", 23.5899).put("newKind", "building")
                 .put("newSize", "small").put("newUsable", "yes");
-        assertThat(check(a).errors()).containsKey("things[1].newFloors").doesNotContainKey("things[0].newTreeHeight");
-        ((com.fasterxml.jackson.databind.node.ObjectNode) things.get(1)).put("newFloors", "threePlus");
+        assertThat(check(a).errors()).containsKey("things[1].newHeightM").doesNotContainKey("things[0].newTreeHeight");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) things.get(1)).put("newHeightM", 6.5);
         things.addObject().put("newKind", "pool");
         assertThat(check(a).errors()).containsKeys("things[2].newLat", "things[2].newSize");
         things.remove(2);
         assertThat(check(a).errors()).isEmpty();
+    }
+
+    @Test
+    void buildingsAround() {
+        var a = SampleAnswers.answers();
+        var around = a.putArray("around");
+        around.addObject().put("id", "home").put("main", true).put("heightM", 8.4).put("from", "map");
+        around.addObject().put("id", "n1").put("heightM", 14).put("from", "person");
+        assertThat(check(a).errors()).isEmpty();
+        around.addObject().put("heightM", -2).put("from", "guess");
+        assertThat(check(a).errors()).containsKeys("around[2].id", "around[2].heightM", "around[2].from");
+        around.remove(2);
+        a.put("around", "lots");
+        assertThat(check(a).errors()).containsKey("around");
     }
 }
 
