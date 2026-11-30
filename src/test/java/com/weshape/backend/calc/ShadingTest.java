@@ -1,0 +1,108 @@
+package com.weshape.backend.calc;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
+
+@DisplayName("Shade from the buildings and trees around, hour by hour over a year")
+class ShadingTest {
+
+    static final double CLUJ = 46.77;
+    /** A 10 × 6 m house, its ridge east–west, 6 m to the eaves; the spots on its south half. */
+    static final List<double[]> HOUSE = List.of(new double[] {-5, -3}, new double[] {5, -3}, new double[] {5, 3}, new double[] {-5, 3});
+
+    static List<Shading.Spot> southHalf() {
+        RoofPlanes.Roof roof = RoofPlanes.of(HOUSE, "gable", 35, List.of());
+        return RoofPlanes.spots(HOUSE, roof, Set.of(1), 6, CLUJ, 40);
+    }
+
+    static Shading.Obstacle block(double y0, double y1, double height) {
+        return Shading.Obstacle.block("block", List.of(new double[] {-10, y0}, new double[] {10, y0}, new double[] {10, y1},
+                new double[] {-10, y1}), height);
+    }
+
+    @Test
+    @DisplayName("the sun at noon in Cluj: about 67° high at midsummer, 20° at midwinter, due south")
+    void sun() {
+        double[] summer = SunPath.position(CLUJ, 172, 12), winter = SunPath.position(CLUJ, 355, 12);
+        assertThat(summer[0]).isCloseTo(90 - CLUJ + 23.45, within(0.5));
+        assertThat(winter[0]).isCloseTo(90 - CLUJ - 23.45, within(0.5));
+        assertThat(summer[1]).isCloseTo(180, within(1e-6));
+        assertThat(SunPath.position(CLUJ, 80, 8)[1]).isBetween(90.0, 135.0); // the morning sun in the south-east
+        assertThat(SunPath.month(1)).isZero();
+        assertThat(SunPath.month(365)).isEqualTo(11);
+    }
+
+    @Test
+    @DisplayName("the spots: on the south half of the roof, facing south at 35°, above the eaves")
+    void spots() {
+        List<Shading.Spot> spots = southHalf();
+        assertThat(spots).isNotEmpty().allSatisfy(s -> {
+            assertThat(s.y()).isNegative();
+            assertThat(s.z()).isGreaterThan(6);
+            assertThat(s.ny()).isCloseTo(-Math.sin(Math.toRadians(35)), within(1e-9));
+        });
+    }
+
+    @Test
+    @DisplayName("nothing around: no shade")
+    void nothing() {
+        Shading.Result r = Shading.of(southHalf(), List.of(), CLUJ, null, null);
+        assertThat(r.yearLoss()).isZero();
+        assertThat(r.main()).isNull();
+    }
+
+    @Test
+    @DisplayName("a 20 m block 15 m to the south shades the panels in winter, not in summer")
+    void southBlock() {
+        Shading.Obstacle south = block(-25, -18, 20);
+        Shading.Result r = Shading.of(southHalf(), List.of(south), CLUJ, null, null);
+        assertThat(r.directShaded()[11]).isGreaterThan(0.5); // December
+        assertThat(r.directShaded()[5]).isZero(); // June
+        assertThat(r.hoursPerDay()[0]).isGreaterThan(2);
+        assertThat(r.yearLoss()).isBetween(0.05, 0.25);
+        assertThat(r.main()).isSameAs(south);
+        assertThat(r.mainShare()).isCloseTo(1, within(1e-9));
+    }
+
+    @Test
+    @DisplayName("the same block to the north: no shade on a south roof")
+    void northBlock() {
+        assertThat(Shading.of(southHalf(), List.of(block(18, 25, 20)), CLUJ, null, null).yearLoss()).isZero();
+    }
+
+    @Test
+    @DisplayName("a tree close to the south shades too; a low one far off does not")
+    void trees() {
+        assertThat(Shading.of(southHalf(), List.of(Shading.Obstacle.tree("t", 0, -8, 12)), CLUJ, null, null).yearLoss())
+                .isGreaterThan(0.02);
+        assertThat(Shading.of(southHalf(), List.of(Shading.Obstacle.tree("t", 0, -40, 4)), CLUJ, null, null).yearLoss())
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("shade takes only the direct light: more diffuse light, less lost")
+    void diffuse() {
+        Shading.Obstacle south = block(-25, -18, 20);
+        double[] cloudy = new double[12], clear = new double[12];
+        Arrays.fill(cloudy, 0.8);
+        Arrays.fill(clear, 0.2);
+        double lostCloudy = Shading.of(southHalf(), List.of(south), CLUJ, cloudy, null).yearLoss();
+        double lostClear = Shading.of(southHalf(), List.of(south), CLUJ, clear, null).yearLoss();
+        assertThat(lostCloudy).isCloseTo(lostClear * 0.2 / 0.8, within(1e-12));
+    }
+
+    @Test
+    @DisplayName("a wall facing north gets no direct sun at midday in winter: nothing to lose")
+    void wallAway() {
+        Shading.Spot north = new Shading.Spot(0, 4, 3, 0, 1, 0);
+        Shading.Result r = Shading.of(List.of(north), List.of(block(18, 25, 20)), CLUJ, null, null);
+        assertThat(r.directShaded()[11]).isZero();
+    }
+}

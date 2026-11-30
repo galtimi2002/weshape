@@ -74,19 +74,25 @@ public final class Resources {
      */
     public record Found(SolarPoint solar, boolean solarUnavailable, WindPoint wind, boolean windUnavailable,
                         HydroPoint hydro, boolean hydroUnavailable, BioPoint bio, boolean bioUnavailable,
-                        GeoPoint geo, boolean geoUnavailable, List<SolarPoint> upright) {
+                        GeoPoint geo, boolean geoUnavailable, List<SolarPoint> upright, double[] diffuse) {
 
         public Found(SolarPoint solar, boolean solarUnavailable, WindPoint wind, boolean windUnavailable,
                      HydroPoint hydro, boolean hydroUnavailable, BioPoint bio, boolean bioUnavailable,
                      GeoPoint geo, boolean geoUnavailable) {
             this(solar, solarUnavailable, wind, windUnavailable, hydro, hydroUnavailable, bio, bioUnavailable, geo,
-                    geoUnavailable, null);
+                    geoUnavailable, null, null);
         }
 
         /** With PVGIS for an upright panel on the balcony (one entry per direction). */
         public Found withUpright(List<SolarPoint> upright) {
             return new Found(solar, solarUnavailable, wind, windUnavailable, hydro, hydroUnavailable, bio, bioUnavailable,
-                    geo, geoUnavailable, upright);
+                    geo, geoUnavailable, upright, diffuse);
+        }
+
+        /** With PVGIS's diffuse share of the light each month (Kd), for the shade. */
+        public Found withDiffuse(double[] diffuse) {
+            return new Found(solar, solarUnavailable, wind, windUnavailable, hydro, hydroUnavailable, bio, bioUnavailable,
+                    geo, geoUnavailable, upright, diffuse);
         }
     }
 

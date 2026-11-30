@@ -33,7 +33,7 @@ final class OptionPages {
             List<RooftopSolar.Variant> v = ranked(ranking, roof.variants(), x -> Ranking.rooftopName(roof, x));
             if (!v.isEmpty()) {
                 RooftopSolar.Result only = new RooftopSolar.Result(roof.status(), roof.roofPlaneM2(), roof.roofKwp(),
-                        roof.roofNotes(), roof.yieldPerKwp(), roof.perWatt(), v);
+                        roof.roofNotes(), roof.yieldPerKwp(), roof.perWatt(), v, roof.shade());
                 String html = new RooftopSolarPage(only, f, usd, pvoutMonthly, table).html();
                 List<Integer> ranks = ranks(ranking, v, x -> Ranking.rooftopName(roof, x));
                 for (RooftopSolar.Variant x : v) {

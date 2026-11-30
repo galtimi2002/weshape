@@ -6,6 +6,7 @@ import com.weshape.backend.calc.Payback;
 import com.weshape.backend.calc.Range;
 import com.weshape.backend.calc.RoofPlanes;
 import com.weshape.backend.calc.SelfConsumption;
+import com.weshape.backend.calc.Shading;
 import com.weshape.backend.prices.CountryTable;
 import com.weshape.backend.prices.InstalledPrice;
 
@@ -54,7 +55,14 @@ public final class BalconySolar {
     public record Result(Status status, int panels, double watts, Double yieldPerKwp, String facing, boolean facingAsked,
                          Range productionKwh, Range usedKwh, Range leftOverKwh, Range savingFirstYear, Range price,
                          String currency, Range simplePayback, Range paybackYears, double netCash20, double co2SavedKg,
-                         Rule rule, boolean tenant, double[] monthly) {
+                         Rule rule, boolean tenant, double[] monthly, Shading.Result shade) {
+        public Result(Status status, int panels, double watts, Double yieldPerKwp, String facing, boolean facingAsked,
+                      Range productionKwh, Range usedKwh, Range leftOverKwh, Range savingFirstYear, Range price,
+                      String currency, Range simplePayback, Range paybackYears, double netCash20, double co2SavedKg,
+                      Rule rule, boolean tenant, double[] monthly) {
+            this(status, panels, watts, yieldPerKwp, facing, facingAsked, productionKwh, usedKwh, leftOverKwh, savingFirstYear,
+                    price, currency, simplePayback, paybackYears, netCash20, co2SavedKg, rule, tenant, monthly, null);
+        }
     }
 
     private BalconySolar() {
@@ -89,7 +97,28 @@ public final class BalconySolar {
      * it is, m. With two (a corner flat), the one facing nearest the sun's side (south in the
      * north, north in the south).
      */
-    public record Drawn(double azimuthDeg, double lengthM) {
+    public record Drawn(double azimuthDeg, double lengthM, Shading.Spot spot) {
+    }
+
+    /** A balcony's floor is this high on each level, m (as the app draws them); the panels hang about 1 m over it. */
+    static final double LEVEL_M = 4.0;
+
+    /** Where the panels on balcony [b] hang: in front of the middle of it, about 1 m over its floor, facing out. */
+    static Shading.Spot spot(java.util.List<double[]> ring, JsonNode b, double azimuthDeg) {
+        java.util.List<double[]> r = new java.util.ArrayList<>(ring);
+        double area = 0;
+        for (int i = 0; i < r.size(); i++) {
+            double[] p = r.get(i), q = r.get((i + 1) % r.size());
+            area += p[0] * q[1] - q[0] * p[1];
+        }
+        if (area < 0) java.util.Collections.reverse(r);
+        int wall = b.path("wall").asInt(0);
+        double[] p0 = r.get(wall), p1 = r.get((wall + 1) % r.size());
+        double along = Math.max(0, Math.min(1, b.path("along").asDouble(0.5)));
+        double az = Math.toRadians(azimuthDeg), ox = Math.sin(az), oy = Math.cos(az);
+        int level = Math.max(1, b.path("level").asInt(1));
+        double x = p0[0] + along * (p1[0] - p0[0]) + ox * 0.8, y = p0[1] + along * (p1[1] - p0[1]) + oy * 0.8;
+        return new Shading.Spot(x, y, (level - 1) * LEVEL_M + 1.0, ox, oy, 0);
     }
 
     static Drawn drawn(JsonNode a) {
@@ -114,7 +143,7 @@ public final class BalconySolar {
             double off = Math.abs(((az - sunSide) % 360 + 540) % 360 - 180);
             if (off < bestOff) {
                 bestOff = off;
-                best = new Drawn(az, b.path("widthM").asDouble(0));
+                best = new Drawn(az, b.path("widthM").asDouble(0), spot(ring, b, az));
             }
         }
         return best;
@@ -126,6 +155,39 @@ public final class BalconySolar {
      */
     public static Result of(JsonNode a, String country, String currency, double electricityKwh, double pricePerKwh,
                             double yieldPerKwp, double[] monthlyPerKwp, CountryTable table) {
+        return of(a, country, currency, electricityKwh, pricePerKwh, yieldPerKwp, monthlyPerKwp, table, null);
+    }
+
+    /**
+     * @param diffuse the diffuse share of the light each month (PVGIS Kd), for the shade on the drawn balcony; null when
+     *                not known
+     */
+    public static Result of(JsonNode a, String country, String currency, double electricityKwh, double pricePerKwh,
+                            double yieldPerKwp, double[] monthlyPerKwp, CountryTable table, double[] diffuse) {
+        // Shade from the buildings and trees around, on the drawn balcony (Timi, 2026-11-30).
+        Shading.Result shade = null;
+        Drawn drawnBalcony = drawn(a);
+        DrawnScene scene = drawnBalcony == null ? null : DrawnScene.of(a);
+        if (scene != null && yieldPerKwp > 0) {
+            java.util.List<Shading.Obstacle> around = new java.util.ArrayList<>(scene.obstacles());
+            around.add(scene.own());
+            shade = Shading.of(java.util.List.of(drawnBalcony.spot()), around, a.path("place").path("lat").asDouble(45),
+                    diffuse, monthlyPerKwp);
+            yieldPerKwp *= 1 - shade.yearLoss();
+            if (monthlyPerKwp != null && monthlyPerKwp.length == 12) {
+                double[] m = monthlyPerKwp.clone();
+                for (int i = 0; i < 12; i++) m[i] *= 1 - shade.monthLoss()[i];
+                monthlyPerKwp = m;
+            }
+        }
+        Result r = plain(a, country, currency, electricityKwh, pricePerKwh, yieldPerKwp, monthlyPerKwp, table);
+        return shade == null ? r : new Result(r.status(), r.panels(), r.watts(), r.yieldPerKwp(), r.facing(), r.facingAsked(),
+                r.productionKwh(), r.usedKwh(), r.leftOverKwh(), r.savingFirstYear(), r.price(), r.currency(), r.simplePayback(),
+                r.paybackYears(), r.netCash20(), r.co2SavedKg(), r.rule(), r.tenant(), r.monthly(), shade);
+    }
+
+    private static Result plain(JsonNode a, String country, String currency, double electricityKwh, double pricePerKwh,
+                                double yieldPerKwp, double[] monthlyPerKwp, CountryTable table) {
         Set<String> spaces = texts(a, "spaces");
         String ownership = text(a, "ownership");
         boolean tenant = "rent".equals(ownership) || "shared".equals(ownership);

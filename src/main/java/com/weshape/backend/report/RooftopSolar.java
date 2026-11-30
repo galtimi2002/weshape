@@ -7,6 +7,7 @@ import com.weshape.backend.calc.Payback;
 import com.weshape.backend.calc.Range;
 import com.weshape.backend.calc.RoofPlanes;
 import com.weshape.backend.calc.SelfConsumption;
+import com.weshape.backend.calc.Shading;
 import com.weshape.backend.calc.SolarPv;
 import com.weshape.backend.prices.CountryTable;
 import com.weshape.backend.prices.InstalledPrice;
@@ -89,13 +90,20 @@ public final class RooftopSolar {
      * @param yieldPerKwp  kWh per kWp a year on this roof
      */
     public record Result(Status status, double roofPlaneM2, Range roofKwp, List<String> roofNotes, Range yieldPerKwp,
-                         InstalledPrice.PerWatt perWatt, List<Variant> variants) {
+                         InstalledPrice.PerWatt perWatt, List<Variant> variants, Shading.Result shade) {
+        public Result(Status status, double roofPlaneM2, Range roofKwp, List<String> roofNotes, Range yieldPerKwp,
+                      InstalledPrice.PerWatt perWatt, List<Variant> variants) {
+            this(status, roofPlaneM2, roofKwp, roofNotes, yieldPerKwp, perWatt, variants, null);
+        }
     }
 
     private final JsonNode a;
     private final ReportFormat f;
     /** The way the planes used face, when the roof drawn in the app decided it. */
     private SolarPv.Facing chosen;
+    /** The roof drawn and the planes used, for the shade. */
+    private RoofPlanes.Roof drawnRoof;
+    private final java.util.Set<Integer> chosenPlanes = new java.util.HashSet<>();
 
     private RooftopSolar(JsonNode answers, ReportFormat format) {
         this.a = answers;
@@ -109,8 +117,23 @@ public final class RooftopSolar {
      */
     public static Result of(JsonNode answers, ReportFormat format, String country, String currency, double latitude,
                             double electricityKwh, double pricePerKwh, double pvout, CountryTable table) {
-        return new RooftopSolar(answers, format).run(country, currency, latitude, electricityKwh, pricePerKwh, pvout, table);
+        return of(answers, format, country, currency, latitude, electricityKwh, pricePerKwh, pvout, table, null, null);
     }
+
+    /**
+     * @param diffuse           the diffuse share of the light each month (PVGIS Kd), for the shade; null when not known
+     * @param monthlyProduction PVGIS kWh per kWp each month, to weigh the months' shade; null when not known
+     */
+    public static Result of(JsonNode answers, ReportFormat format, String country, String currency, double latitude,
+                            double electricityKwh, double pricePerKwh, double pvout, CountryTable table, double[] diffuse,
+                            double[] monthlyProduction) {
+        RooftopSolar r = new RooftopSolar(answers, format);
+        r.diffuse = diffuse;
+        r.monthlyProduction = monthlyProduction;
+        return r.run(country, currency, latitude, electricityKwh, pricePerKwh, pvout, table);
+    }
+
+    private double[] diffuse, monthlyProduction;
 
     private Result run(String country, String currency, double latitude, double electricityKwh, double pricePerKwh,
                        double pvout, CountryTable table) {
@@ -136,8 +159,11 @@ public final class RooftopSolar {
         }
         Range roofKwp = SolarPv.kWpOnRoof(plane);
         Range yield = SolarPv.orientationFactor(chosen != null ? chosen : facing(), latitude).times(pvout);
+        // Shade from the buildings and trees around, on the planes used (Timi, 2026-11-30).
+        Shading.Result shade = shade(latitude, notes);
+        if (shade != null) yield = yield.times(1 - shade.yearLoss());
         if (roofKwp.typical() < MIN_KWP) {
-            return new Result(Status.ROOF_TOO_SMALL, plane, roofKwp, notes, yield, perWatt, List.of());
+            return new Result(Status.ROOF_TOO_SMALL, plane, roofKwp, notes, yield, perWatt, List.of(), shade);
         }
         List<Variant> variants = new ArrayList<>();
         Variant daytime = variant(Size.DAYTIME, DAYTIME_RATIO * electricityKwh / yield.typical(), roofKwp, yield,
@@ -150,7 +176,29 @@ public final class RooftopSolar {
         Variant larger = variants.get(variants.size() - 1);
         variants.add(withBattery(larger, yield, electricityKwh, pricePerKwh, perWatt,
                 InstalledPrice.batteryPerKwh(country, currency, table), country));
-        return new Result(Status.SHOWN, plane, roofKwp, notes, yield, perWatt, List.copyOf(variants));
+        return new Result(Status.SHOWN, plane, roofKwp, notes, yield, perWatt, List.copyOf(variants), shade);
+    }
+
+    /** The shade on the planes used, or null without a drawn roof; what it takes goes to {@code notes}. */
+    private Shading.Result shade(double latitude, List<String> notes) {
+        if (drawnRoof == null || chosenPlanes.isEmpty()) return null;
+        DrawnScene scene = DrawnScene.of(a);
+        if (scene == null) return null;
+        List<Shading.Spot> spots = RoofPlanes.spots(scene.ring(), drawnRoof, chosenPlanes, scene.heightM(), latitude, 40);
+        if (spots.isEmpty()) return null;
+        Shading.Result r = Shading.of(spots, scene.obstacles(), latitude, diffuse, monthlyProduction);
+        if (r.main() == null) {
+            notes.add("Shade: nothing around shades the panels (" + scene.obstacles().size() + " buildings and trees looked at)");
+        } else {
+            notes.add("Shade: about " + percent(r.yearLoss()) + " of the year's production lost; most of it from "
+                    + r.main().name() + ", " + DrawnScene.whereFrom(r.main()) + ", " + f.length(r.main().top()) + " high");
+        }
+        return r;
+    }
+
+    private static String percent(double share) {
+        double p = share * 100;
+        return (p < 1 && p > 0 ? "under 1" : String.valueOf(Math.round(p))) + "%";
     }
 
     private Variant variant(Size size, double wantedKwp, Range roofKwp, Range yield, double electricityKwh,
@@ -358,6 +406,10 @@ public final class RooftopSolar {
             }
         }
         chosen = best;
+        drawnRoof = roof;
+        for (int i = 0; i < roof.planes().size(); i++) {
+            if (RoofPlanes.facing(roof.planes().get(i)) == best) chosenPlanes.add(i);
+        }
         double plane = groups.get(best);
         int things = roof.planes().stream().mapToInt(RoofPlanes.Plane::things).sum();
         String shape = switch (roof.shape()) {

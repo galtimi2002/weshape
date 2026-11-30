@@ -51,7 +51,8 @@ public final class RoofPlanes {
      * @param footprintM2  the outline's area
      * @param ridgeDeg     the compass way the ridge runs (0–180); NaN for a flat roof
      */
-    public record Roof(String shape, double pitchDeg, double footprintM2, double ridgeDeg, List<Plane> planes) {
+    public record Roof(String shape, double pitchDeg, double footprintM2, double ridgeDeg, List<Plane> planes,
+                       double[] frame) {
         public double totalM2() {
             return planes.stream().mapToDouble(Plane::areaM2).sum();
         }
@@ -87,11 +88,11 @@ public final class RoofPlanes {
     public static Roof of(List<double[]> ring, String shape, double pitchDeg, List<Thing> things) {
         double plan = Math.abs(area(ring));
         String s = shape == null ? "gable" : shape;
-        if (ring.size() < 3 || !(plan > 0)) return new Roof(s, pitchDeg, 0, Double.NaN, List.of());
+        if (ring.size() < 3 || !(plan > 0)) return new Roof(s, pitchDeg, 0, Double.NaN, List.of(), null);
         if (s.equals("flat")) {
             double left = plan;
             for (Thing t : things) left -= room(t.kind());
-            return new Roof(s, 0, plan, Double.NaN, List.of(new Plane(Math.max(0, left), Double.NaN, things.size())));
+            return new Roof(s, 0, plan, Double.NaN, List.of(new Plane(Math.max(0, left), Double.NaN, things.size())), null);
         }
         // The ridge: along the longer side of the smallest rectangle round the outline.
         double[] rect = smallestRectangle(ring);
@@ -130,8 +131,68 @@ public final class RoofPlanes {
         }
         List<Plane> planes = new ArrayList<>();
         for (int i = 0; i < parts.size(); i++) planes.add(new Plane(Math.max(0, left[i]), parts.get(i)[1], count[i]));
-        return new Roof(s, pitchDeg, plan, ridge, planes);
+        return new Roof(s, pitchDeg, plan, ridge, planes, new double[] {ux, uy, lengthM, widthM});
     }
+
+    /** Which plane of [roof] the point (m east, north) is on: as for what stands on the roof. */
+    public static int planeAt(Roof roof, double x, double y) {
+        if (roof.frame() == null) return 0;
+        double ux = roof.frame()[0], uy = roof.frame()[1], lengthM = roof.frame()[2], widthM = roof.frame()[3];
+        double along = x * ux + y * uy, acrossM = -x * uy + y * ux;
+        int i = acrossM >= 0 ? 0 : 1;
+        if (roof.planes().size() == 4 && lengthM / 2 - Math.abs(along) < widthM / 2 - Math.abs(acrossM)) i = along >= 0 ? 2 : 3;
+        return i;
+    }
+
+    /**
+     * Points on the planes [which] of the roof, about every metre (at most about [most]): where they
+     * are (m east, north, up, the eaves at [eavesM]) and which way the panels there face. On a flat
+     * roof the panels are taken tilted {@link #FLAT_ROOF_TILT_DEG} towards the equator.
+     */
+    public static List<Shading.Spot> spots(List<double[]> ring, Roof roof, java.util.Set<Integer> which, double eavesM,
+                                           double latDeg, int most) {
+        double x0 = Double.POSITIVE_INFINITY, x1 = Double.NEGATIVE_INFINITY, y0 = x0, y1 = x1;
+        for (double[] p : ring) {
+            x0 = Math.min(x0, p[0]);
+            x1 = Math.max(x1, p[0]);
+            y0 = Math.min(y0, p[1]);
+            y1 = Math.max(y1, p[1]);
+        }
+        double step = Math.max(1, Math.sqrt((x1 - x0) * (y1 - y0) / Math.max(1, most)));
+        double tan = Math.tan(Math.toRadians(roof.pitchDeg()));
+        List<Shading.Spot> out = new ArrayList<>();
+        for (double x = x0 + step / 2; x < x1; x += step) {
+            for (double y = y0 + step / 2; y < y1; y += step) {
+                if (!Shading.inside(ring, x, y)) continue;
+                int i = planeAt(roof, x, y);
+                if (!which.contains(i) || i >= roof.planes().size()) continue;
+                Plane p = roof.planes().get(i);
+                double z = eavesM + 0.3;
+                double nx, ny, nz;
+                if (p.flat()) {
+                    double t = Math.toRadians(FLAT_ROOF_TILT_DEG), az = Math.toRadians(latDeg < 0 ? 0 : 180);
+                    nx = Math.sin(t) * Math.sin(az);
+                    ny = Math.sin(t) * Math.cos(az);
+                    nz = Math.cos(t);
+                } else {
+                    double[] f = roof.frame();
+                    double along = x * f[0] + y * f[1], acrossM = -x * f[1] + y * f[0];
+                    double toEdge = f[3] / 2 - Math.abs(acrossM);
+                    if (roof.planes().size() == 4) toEdge = Math.min(toEdge, f[2] / 2 - Math.abs(along));
+                    z = eavesM + Math.max(0, toEdge) * tan + 0.1;
+                    double t = Math.toRadians(roof.pitchDeg()), az = Math.toRadians(p.azimuthDeg());
+                    nx = Math.sin(t) * Math.sin(az);
+                    ny = Math.sin(t) * Math.cos(az);
+                    nz = Math.cos(t);
+                }
+                out.add(new Shading.Spot(x, y, z, nx, ny, nz));
+            }
+        }
+        return out;
+    }
+
+    /** Panels on a flat roof stand tilted this much towards the equator [Judgement: usual racks 10–30°]. */
+    public static final double FLAT_ROOF_TILT_DEG = 20;
 
     /** The room a thing on the roof takes, with the room kept round it, m² (the app's sizes). */
     public static double room(String kind) {

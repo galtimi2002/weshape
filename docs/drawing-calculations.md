@@ -109,6 +109,53 @@ magától kerül), és milyen hosszú.
 **Nem a rajzból:** ha nincs rajzolt erkély, a régi válasz (dél / észak / kelet–nyugat) és
 a méretgomb marad.
 
-## Még jön
-- Árnyék: a nap útja a helyen óránként, egész évben; mikor van árnyékban a tető vagy az
-  erkély; az éves fényveszteség; mennyivel kevesebb a termelés.
+## 4. Árnyék a környező épületektől és fáktól
+
+Kód: `calc/SunPath.java` (a nap helyzete), `calc/Shading.java` (az árnyék),
+`report/DrawnScene.java` (mi van körülötte), felhasználja: `RooftopSolar`, `BalconySolar`.
+PVGIS-ből: `PvgisClient.fetchDiffuseShare` (MRcalc, Kd).
+
+**Mi vethet árnyékot:**
+- a térkép épületei a felhasználó által megadott vagy becsült magassággal, a lebontottak
+  nélkül;
+- a térkép fái (ha nincs magasság: 8 m), a kivágottak nélkül;
+- amit a felhasználó újként bejelölt: épület, egyéb (2 m), egyes fa, fasor (5 m-enként
+  egy fa), facsoport; a fák magassága az app sávjaiból (4 / 7,5 / 15 / 22 m);
+- erkélynél a saját épület is (pl. egy L alakú ház másik szárnya).
+
+Az épület a körvonalán felhúzott függőleges hasáb. A fa koronája henger: sugara a magasság
+negyede (1,5–4 m), a magasság 35%-ától a tetejéig [Becslés]. A fákat egész évben teljes
+árnyékkal számoljuk (Timi döntése: a térképen nem látszik, lombhullató-e).
+250 m-nél távolabbit nem nézünk; a távoli horizontot a PVGIS már számolja.
+
+**Hol mérjük:** a kiválasztott tetősíkokon kb. méterenként (legfeljebb kb. 40 pont), a
+tető felszínén; lapos tetőn a paneleket 20°-kal a nap felé döntve vesszük [Becslés].
+Erkélynél egy pont: az erkély közepe előtt 0,8 m-re, a padlója fölött 1 m-rel
+(szintenként 4 m, mint az appban).
+
+**A nap útja:** az év minden napján, minden órában (napidő szerint, 12 = dél) a nap
+magassága és iránya [Cooper 1969, Duffie & Beckman]. Kolozsváron délben nyáron kb. 67°,
+télen kb. 20°.
+
+**Egy óra súlya:** a derült ég közvetlen fénye abban a magasságban [Meinel & Meinel:
+1353 × 0,7^(légtömeg^0,678)] × mennyire merőlegesen éri a panelt. Ha a nap a panel
+mögött van, az az óra nem számít.
+
+**Árnyékban van-e:** a pontból a nap felé húzott egyenes áthalad-e egy épület vagy egy
+lombkorona alatt. Ha igen, az az óra közvetlen fénye arról a pontról elvész.
+
+**A veszteség:**
+1. havonta: a közvetlen fény árnyékba eső része (a pontok és órák súlyozott átlaga);
+2. az árnyék csak a közvetlen fényt veszi el; a szórt fény marad. A szórt rész havonta a
+   PVGIS-ből jön (Kd, a helyre jellemző, több év átlaga); ha nem érhető el, 40% [Becslés];
+3. a hónap termelésvesztesége = (1 − szórt rész) × az árnyékba eső közvetlen fény;
+4. az év vesztesége = a hónapoké, a havi termelés (PVGIS) szerint súlyozva.
+
+A napelem éves termelését (kWh/kWp) ennyivel csökkentjük. A jelentés kiírja: hány százalék
+vész el, és mi okozza a legtöbbet (melyik épület vagy fa, milyen messze, merre, milyen
+magas). Megvan havonta is, és hogy naponta átlagosan hány órát van árnyékban a tető közepe
+(diagramhoz).
+
+**Példa:** 10 × 6 m-es ház Kolozsváron, déli tetőfél, 15 m-re délre egy 20 m magas, 20 m
+széles tömb: decemberben a közvetlen fény több mint fele árnyékba esik, júniusban semmi;
+az év termeléséből kb. 10–12% vész el (40% szórt fénnyel).

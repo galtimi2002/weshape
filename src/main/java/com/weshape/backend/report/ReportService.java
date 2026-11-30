@@ -77,6 +77,8 @@ public class ReportService {
         double lon = a.getLongitude();
         Resources.Found found = found(lat, lon);
         if (texts(answers, "spaces").contains("balcony")) found = found.withUpright(upright(lat, lon, answers));
+        // For the shade on a roof or balcony drawn in the app: how much of the light is diffuse, month by month.
+        if (DrawnScene.of(answers) != null) found = found.withDiffuse(look("diffuse light", () -> solar.diffuseShare(lat, lon)).value());
         return html(a, answers, climate.monthlyMeanC(lat, lon), found);
     }
 
@@ -134,8 +136,9 @@ public class ReportService {
         ReportFormat usd = new ReportFormat(a.getCountry(), a.getUnitSystem(), "USD");
 
         // Every option is worked out first; the ranking decides which get a page.
-        RooftopSolar.Result roof = found == null ? null : rooftopResult(a, answers, f, baseline, found.solar());
-        BalconySolar.Result balconyResult = found == null ? null : balconyResult(a, answers, baseline, found.upright());
+        RooftopSolar.Result roof = found == null ? null : rooftopResult(a, answers, f, baseline, found.solar(), found.diffuse());
+        BalconySolar.Result balconyResult = found == null ? null : balconyResult(a, answers, baseline, found.upright(),
+                found.diffuse());
         HeatPumpOption.Result heat = HeatPumpOption.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC, table);
         BoilerOption.Result boilers = BoilerOption.of(answers, a.getCountry(), a.getCurrency(), baseline, monthlyMeanC, table);
         SolarWaterHeater.Result water = found == null ? null : SolarWaterHeater.of(answers, a.getCountry(), a.getCurrency(),
@@ -171,6 +174,11 @@ public class ReportService {
     /** Balcony solar, from the electricity of the baseline and PVGIS for an upright panel. */
     static BalconySolar.Result balconyResult(Assessment a, JsonNode answers, Baseline.Result baseline,
                                              List<SolarPoint> upright) {
+        return balconyResult(a, answers, baseline, upright, null);
+    }
+
+    static BalconySolar.Result balconyResult(Assessment a, JsonNode answers, Baseline.Result baseline,
+                                             List<SolarPoint> upright, double[] diffuse) {
         Baseline.Line electricity = baseline.lines().stream().filter(l -> l.energy() == Baseline.Energy.ELECTRICITY)
                 .findFirst().orElse(null);
         double kwh = electricity == null ? 0 : electricity.amountYear();
@@ -189,18 +197,23 @@ public class ReportService {
             }
         }
         CountryTable table = CountryTable.bundled();
-        return BalconySolar.of(answers, a.getCountry(), a.getCurrency(), kwh, price, yield, monthly, table);
+        return BalconySolar.of(answers, a.getCountry(), a.getCurrency(), kwh, price, yield, monthly, table, diffuse);
     }
 
     /** Rooftop solar, from the electricity of the baseline and the sun at the place. */
     static RooftopSolar.Result rooftopResult(Assessment a, JsonNode answers, ReportFormat f, Baseline.Result baseline,
                                              SolarPoint solar) {
+        return rooftopResult(a, answers, f, baseline, solar, null);
+    }
+
+    static RooftopSolar.Result rooftopResult(Assessment a, JsonNode answers, ReportFormat f, Baseline.Result baseline,
+                                             SolarPoint solar, double[] diffuse) {
         Baseline.Line electricity = baseline.lines().stream().filter(l -> l.energy() == Baseline.Energy.ELECTRICITY)
                 .findFirst().orElse(null);
         double kwh = electricity == null ? 0 : electricity.amountYear();
         double price = electricity == null || electricity.pricePerKwh() == null ? 0 : electricity.pricePerKwh();
         double pvout = solar == null ? Double.NaN : solar.pvout();
         return RooftopSolar.of(answers, f, a.getCountry(), a.getCurrency(), a.getLatitude(), kwh, price, pvout,
-                CountryTable.bundled());
+                CountryTable.bundled(), diffuse, solar == null ? null : solar.pvoutMonthly());
     }
 }

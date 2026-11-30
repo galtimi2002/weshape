@@ -104,6 +104,30 @@ public class RealSolarResource implements SolarResource {
         }
     }
 
+    /** PVGIS's diffuse share each month, by place (to 0.01°: the light hardly changes over a kilometre). */
+    private final Map<String, double[]> diffuseCache = java.util.Collections.synchronizedMap(new LinkedHashMap<>(64, .75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, double[]> eldest) {
+            return size() > 500;
+        }
+    });
+
+    @Override
+    public double[] diffuseShare(double lat, double lon) {
+        if (pvgis == null) return null;
+        String key = String.format(Locale.ROOT, "%.2f,%.2f", lat, lon);
+        double[] hit = diffuseCache.get(key);
+        if (hit != null) return hit.clone();
+        try {
+            double[] d = pvgis.fetchDiffuseShare(lat, lon);
+            diffuseCache.put(key, d);
+            return d.clone();
+        } catch (IOException e) {
+            log.warn("PVGIS unavailable for the diffuse light at {}: {}", key, e.getMessage());
+            return null;
+        }
+    }
+
     @Override
     public double value(SolarLayer layer, double lat, double lon) {
         if (grid.isLoaded()) {

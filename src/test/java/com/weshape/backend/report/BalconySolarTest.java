@@ -150,4 +150,23 @@ class BalconySolarTest {
         assertThat(run(drawn(2.5, 0)).panels()).isEqualTo(1);
         assertThat(run(drawn(3, 0)).panels()).isEqualTo(2);
     }
+
+    @Test
+    @DisplayName("shade on the drawn balcony: a tall block right in front of it takes much of the direct light")
+    void drawnShade() {
+        ObjectNode a = drawn(2, 0); // the south side, on the 3rd level
+        double lat = 46.77, lon = 23.6, k = 111195 * Math.cos(Math.toRadians(lat));
+        ObjectNode b = ((com.fasterxml.jackson.databind.node.ArrayNode) a.get("around")).addObject().put("id", "b1")
+                .put("kind", "building").put("heightM", 30);
+        var ring = b.putArray("outline");
+        ring.addArray().add(lon - 15 / k).add(lat - 22 / 111195.0);
+        ring.addArray().add(lon + 15 / k).add(lat - 22 / 111195.0);
+        ring.addArray().add(lon + 15 / k).add(lat - 14 / 111195.0);
+        ring.addArray().add(lon - 15 / k).add(lat - 14 / 111195.0);
+        Result r = BalconySolar.of(a, "RO", "RON", KWH, PRICE, UPRIGHT, MONTHS, InstalledPriceTest.T, null);
+        assertThat(r.shade()).isNotNull();
+        assertThat(r.shade().yearLoss()).isGreaterThan(0.1);
+        assertThat(r.yieldPerKwp()).isCloseTo(UPRIGHT * (1 - r.shade().yearLoss()), within(1e-6));
+        assertThat(run(drawn(2, 0)).shade().yearLoss()).isZero();
+    }
 }

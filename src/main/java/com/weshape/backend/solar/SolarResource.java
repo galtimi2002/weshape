@@ -27,4 +27,12 @@ public interface SolarResource {
     default SolarPoint upright(double lat, double lon, int aspect) {
         return null;
     }
+
+    /**
+     * The share of each month's light on a level surface that comes diffuse from the sky, not straight
+     * from the sun (PVGIS Kd), January first; null when it cannot be worked out now.
+     */
+    default double[] diffuseShare(double lat, double lon) {
+        return null;
+    }
 }

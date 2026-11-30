@@ -73,6 +73,49 @@ public class PvgisClient {
     }
 
     /**
+     * The share of each month's light on a level surface that is diffuse (PVGIS MRcalc "Kd", diffuse to
+     * global), January first: the mean over PVGIS's years, each year weighed by its light (H(h)_m).
+     *
+     * @throws IOException PVGIS could not be reached or answered with something unexpected
+     */
+    public double[] fetchDiffuseShare(double lat, double lon) throws IOException {
+        String base = url.replace("/PVcalc", "/MRcalc");
+        String query = String.format(Locale.ROOT, "?lat=%.5f&lon=%.5f&horirrad=1&d2g=1&outputformat=json", lat, lon);
+        HttpRequest request = HttpRequest.newBuilder(URI.create(base + query))
+                .timeout(timeout)
+                .header("Accept", "application/json")
+                .header("User-Agent", "WeShapeEnergy/0.1 (weshapeenergy.com)")
+                .GET()
+                .build();
+        HttpResponse<String> response;
+        try {
+            response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while waiting for PVGIS", e);
+        }
+        if (response.statusCode() != 200) throw new IOException("PVGIS MRcalc answered " + response.statusCode());
+        return parseDiffuse(response.body());
+    }
+
+    /** Reads an MRcalc JSON answer with horirrad=1 and d2g=1. */
+    double[] parseDiffuse(String body) throws IOException {
+        double[] diffuse = new double[12], light = new double[12];
+        for (JsonNode m : json.readTree(body).path("outputs").path("monthly")) {
+            int month = m.path("month").asInt(0);
+            if (month < 1 || month > 12 || !m.path("Kd").isNumber()) continue;
+            double h = m.path("H(h)_m").isNumber() ? m.path("H(h)_m").asDouble() : 1;
+            diffuse[month - 1] += m.path("Kd").asDouble() * h;
+            light[month - 1] += h;
+        }
+        for (int i = 0; i < 12; i++) {
+            if (!(light[i] > 0)) throw new IOException("PVGIS MRcalc gave no diffuse share for month " + (i + 1));
+            diffuse[i] /= light[i];
+        }
+        return diffuse;
+    }
+
+    /**
      * Which data PVGIS currently serves, e.g. "PVGIS-SARAH3 2005-2023", read from an answer for
      * a reference place. When this changes, the map grid is due for a rebuild.
      */
