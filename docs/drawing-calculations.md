@@ -85,7 +85,30 @@ földszint, ha az 1. szinten (a földszinten) van.
 **Hol hat most:** ott, ahol a fűtést az épületből kell becsülni, mert a gázszámlákban nem
 látszik (például csak nyári számlák vannak).
 
+## 3. Az erkély iránya és hossza (erkélyes napelem)
+
+Kód: `report/BalconySolar.java` (a fal iránya: `calc/RoofPlanes.wallAzimuth`).
+
+**Bemenet:** melyik falra rajzolta a felhasználó az erkélyt (tömbházban a lakás falára
+magától kerül), és milyen hosszú.
+
+**Lépések:**
+1. Az épület körvonalát méterre váltjuk (mint a tetőnél), és az óramutatóval ellentétes
+   irányba rendezzük, ahogy az app is számozza a falakat.
+2. A fal kifelé néző iránya: a fal irányára merőleges, az épülettől elfelé.
+   Égtájban: 0° észak, 90° kelet, 180° dél, 270° nyugat.
+3. Két erkélynél (saroklakás) azt vesszük, amelyik közelebb néz a nap felé
+   (északi féltekén dél, délin észak).
+4. A PVGIS-t (az EU napsugárzási adatai) egy függőleges panelre kérdezzük, pontosan erre az
+   irányra (PVGIS-ben 0 = dél, 90 = nyugat, −90 = kelet). Eddig csak dél, észak vagy
+   „kelet és nyugat átlaga” lehetett.
+5. A panelek száma a rajzolt hosszból: 3 m-től kettő, alatta egy (a 2026-11-22-i döntés
+   szerint), a „kicsi / nagy” gomb helyett.
+6. A jelentésben az irány nyolc égtájjal jelenik meg (pl. délnyugat).
+
+**Nem a rajzból:** ha nincs rajzolt erkély, a régi válasz (dél / észak / kelet–nyugat) és
+a méretgomb marad.
+
 ## Még jön
-- Az erkély iránya (erkélyes napelem).
 - Árnyék: a nap útja a helyen óránként, egész évben; mikor van árnyékban a tető vagy az
   erkély; az éves fényveszteség; mennyivel kevesebb a termelés.

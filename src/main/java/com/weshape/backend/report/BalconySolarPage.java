@@ -81,11 +81,22 @@ public final class BalconySolarPage {
         String way = switch (r.facing()) {
             case "south" -> "South";
             case "north" -> "North";
+            case "east" -> "East";
+            case "west" -> "West";
+            case "southEast" -> "South-east";
+            case "southWest" -> "South-west";
+            case "northEast" -> "North-east";
+            case "northWest" -> "North-west";
             default -> "East or west";
         };
         String s = way + ", the panels upright: about " + f.whole(Math.round(r.yieldPerKwp() / 10) * 10) + NBSP
                 + "kWh a year for each kWp";
         return r.facingAsked() ? s : s + " (the direction was not asked; the middle case)";
+    }
+
+    /** "southWest" as "south-west". */
+    private static String words(String way) {
+        return way.replaceAll("([a-z])([A-Z])", "$1-$2").toLowerCase(java.util.Locale.ROOT);
     }
 
     private String rules() {
@@ -127,7 +138,7 @@ public final class BalconySolarPage {
     List<String> notes() {
         List<String> out = new ArrayList<>();
         out.add("Yield: PVGIS (European Commission JRC) for a panel hanging upright, facing "
-                + ("eastWest".equals(r.facing()) ? "east and west (the mean of the two)" : r.facing())
+                + ("eastWest".equals(r.facing()) ? "east and west (the mean of the two)" : words(r.facing()))
                 + ". Upright panels make less in a year than tilted ones on a roof"
                 + ("south".equals(r.facing()) ? ", but more evenly over the year: the low winter sun shines straight at them." : "."));
         String rate = "";

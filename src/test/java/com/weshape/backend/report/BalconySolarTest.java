@@ -115,4 +115,39 @@ class BalconySolarTest {
         Range unused = r.leftOverKwh();
         assertThat(t).contains("Left over for you about " + RooftopSolarTest.RO.whole(unused.typical()) + " kWh a year");
     }
+
+    /** The sample with a block drawn round it (20 m east–west, 10 m north–south) and balconies on [walls]. */
+    static ObjectNode drawn(double lengthM, int... walls) {
+        ObjectNode a = RooftopSolarTest.drawn(20, 10);
+        var list = a.putArray("balconies");
+        for (int w : walls) list.addObject().put("wall", w).put("along", 0.5).put("level", 3).put("widthM", lengthM);
+        a.putObject("place").put("lat", 46.77).put("lon", 23.6);
+        return a;
+    }
+
+    @Test
+    @DisplayName("the balcony drawn: the way its wall faces, one PVGIS direction (the outline counter-clockwise from south-west)")
+    void drawnFacing() {
+        // Side 0 runs west to east along the south: it faces south; side 1 east, side 2 north, side 3 west.
+        assertThat(BalconySolar.aspects(drawn(2, 0))).containsExactly(0);
+        assertThat(BalconySolar.aspects(drawn(2, 1))).containsExactly(-90);
+        assertThat(BalconySolar.aspects(drawn(2, 2))).containsExactly(180);
+        assertThat(BalconySolar.aspects(drawn(2, 3))).containsExactly(90);
+        assertThat(BalconySolar.facing(drawn(2, 1))).isEqualTo("east");
+        assertThat(run(drawn(2, 1)).facingAsked()).isTrue();
+    }
+
+    @Test
+    @DisplayName("a corner flat with two balconies: the one facing nearer south")
+    void drawnCorner() {
+        assertThat(BalconySolar.aspects(drawn(2, 2, 3))).containsExactly(90); // north and west: west
+        assertThat(BalconySolar.aspects(drawn(2, 1, 0))).containsExactly(0); // east and south: south
+    }
+
+    @Test
+    @DisplayName("its length drawn: two panels from 3 m")
+    void drawnLength() {
+        assertThat(run(drawn(2.5, 0)).panels()).isEqualTo(1);
+        assertThat(run(drawn(3, 0)).panels()).isEqualTo(2);
+    }
 }

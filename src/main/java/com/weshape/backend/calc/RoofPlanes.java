@@ -156,6 +156,27 @@ public final class RoofPlanes {
         return (w + 2 * KeptFree.MARGIN_M) * (d + 2 * KeptFree.MARGIN_M);
     }
 
+    /**
+     * The compass way side [wall] of an outline (metres east, north) faces outwards, as the app
+     * numbers the sides: the outline counter-clockwise, side i from corner i to corner i + 1.
+     * NaN when there is no such side.
+     */
+    public static double wallAzimuth(List<double[]> ring, int wall) {
+        List<double[]> r = new ArrayList<>(ring);
+        if (area(r) < 0) java.util.Collections.reverse(r);
+        if (wall < 0 || wall >= r.size()) return Double.NaN;
+        double[] a = r.get(wall), b = r.get((wall + 1) % r.size());
+        double dx = b[0] - a[0], dy = b[1] - a[1];
+        if (Math.hypot(dx, dy) < 1e-9) return Double.NaN;
+        return azimuth(dy, -dx);
+    }
+
+    /** Eight points of the compass, for the report: "south", "southWest" … */
+    public static String compassName(double azimuthDeg) {
+        String[] names = {"north", "northEast", "east", "southEast", "south", "southWest", "west", "northWest"};
+        return names[(int) Math.round(((azimuthDeg % 360) + 360) % 360 / 45) % 8];
+    }
+
     /** The way a plane faces, for the solar sums: within 22.5° of a point of the compass rose. */
     public static SolarPv.Facing facing(Plane p) {
         if (p.flat()) return SolarPv.Facing.FLAT;

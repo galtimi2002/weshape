@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.weshape.backend.calc.Co2;
 import com.weshape.backend.calc.Payback;
 import com.weshape.backend.calc.Range;
+import com.weshape.backend.calc.RoofPlanes;
 import com.weshape.backend.calc.SelfConsumption;
 import com.weshape.backend.prices.CountryTable;
 import com.weshape.backend.prices.InstalledPrice;
@@ -37,6 +38,9 @@ public final class BalconySolar {
     /** A two-panel (800 W) set: €244–284 cheapest complete sets [E5] to about €600 branded [Judgement]. */
     public static final Range TWO_PANELS_EUR = Range.of(240, 600);
 
+    /** A balcony this long or longer takes two panels (decision of 2026-11-22: "3 m or more"). */
+    public static final double LARGE_BALCONY_M = 3.0;
+
     public enum Status { SHOWN, NO_BALCONY, NO_ELECTRICITY, NO_SOLAR_DATA }
 
     /** What the rules allow, by what the expert found (expert input v2, section 6). */
@@ -56,8 +60,16 @@ public final class BalconySolar {
     private BalconySolar() {
     }
 
-    /** The PVGIS direction (aspect) of the person's answer; east–west is asked as both. */
+    /**
+     * The PVGIS direction (aspect: 0 south, 90 west, −90 east) of the person's balcony: the way the
+     * wall of the balcony drawn in the app faces; else their answer, east–west asked as both.
+     */
     public static int[] aspects(JsonNode answers) {
+        Drawn d = drawn(answers);
+        if (d != null) {
+            double v = ((d.azimuthDeg() - 180) % 360 + 360) % 360;
+            return new int[] {(int) Math.round(v > 180 ? v - 360 : v)};
+        }
         return switch (facing(answers)) {
             case "south" -> new int[] {0};
             case "north" -> new int[] {180};
@@ -66,8 +78,46 @@ public final class BalconySolar {
     }
 
     static String facing(JsonNode a) {
+        Drawn d = drawn(a);
+        if (d != null) return RoofPlanes.compassName(d.azimuthDeg());
         JsonNode n = a.get("balconyFacing");
         return n != null && n.isTextual() ? n.asText() : "eastWest";
+    }
+
+    /**
+     * The balcony drawn in the app's 3D step (Timi, 2026-11-30): the way its wall faces and how long
+     * it is, m. With two (a corner flat), the one facing nearest the sun's side (south in the
+     * north, north in the south).
+     */
+    public record Drawn(double azimuthDeg, double lengthM) {
+    }
+
+    static Drawn drawn(JsonNode a) {
+        JsonNode main = null;
+        for (JsonNode b : a.path("around")) {
+            if (b.path("main").asBoolean(false)) main = b;
+        }
+        if (main == null || !a.path("balconies").isArray() || a.path("balconies").isEmpty()) return null;
+        if (!main.path("id").asText("").equals(a.path("homeFor").asText(null))) return null;
+        java.util.List<double[]> lonLat = new java.util.ArrayList<>();
+        for (JsonNode p : main.path("outline")) {
+            if (p.isArray() && p.size() >= 2) lonLat.add(new double[] {p.get(0).asDouble(), p.get(1).asDouble()});
+        }
+        if (lonLat.size() < 3) return null;
+        java.util.List<double[]> ring = RoofPlanes.metres(lonLat);
+        double sunSide = a.path("place").path("lat").asDouble(45) < 0 ? 0 : 180;
+        Drawn best = null;
+        double bestOff = Double.POSITIVE_INFINITY;
+        for (JsonNode b : a.path("balconies")) {
+            double az = RoofPlanes.wallAzimuth(ring, b.path("wall").asInt(-1));
+            if (Double.isNaN(az)) continue;
+            double off = Math.abs(((az - sunSide) % 360 + 540) % 360 - 180);
+            if (off < bestOff) {
+                bestOff = off;
+                best = new Drawn(az, b.path("widthM").asDouble(0));
+            }
+        }
+        return best;
     }
 
     /**
@@ -81,12 +131,15 @@ public final class BalconySolar {
         boolean tenant = "rent".equals(ownership) || "shared".equals(ownership);
         Rule rule = rule(country);
         String facing = facing(a);
-        boolean asked = a.has("balconyFacing") && a.get("balconyFacing").isTextual();
+        boolean asked = drawn(a) != null || (a.has("balconyFacing") && a.get("balconyFacing").isTextual());
         if (!spaces.contains("balcony")) {
             return new Result(Status.NO_BALCONY, 0, 0, null, facing, asked, null, null, null, null, null, currency,
                     null, null, 0, 0, rule, tenant, null);
         }
-        int panels = "large".equals(a.path("sizes").path("balcony").path("size").asText()) ? 2 : 1;
+        // Two panels on a balcony of 3 m or more; the length drawn decides, else the size button.
+        Drawn drawn = drawn(a);
+        int panels = drawn != null && drawn.lengthM() > 0 ? (drawn.lengthM() >= LARGE_BALCONY_M ? 2 : 1)
+                : "large".equals(a.path("sizes").path("balcony").path("size").asText()) ? 2 : 1;
         double watts = panels * PANEL_W;
         if (!(electricityKwh > 0) || !(pricePerKwh > 0)) {
             return new Result(Status.NO_ELECTRICITY, panels, watts, null, facing, asked, null, null, null, null, null,
