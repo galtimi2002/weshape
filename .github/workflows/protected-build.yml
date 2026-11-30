@@ -7,6 +7,15 @@ name: Build protected areas
 # The index goes up last; the backend checks protected areas once it is there.
 # Run from the Actions tab with "Run workflow", about once a year (the EEA publishes once a year).
 #
+# The EEA data server does not answer GitHub's runners (2026-12-01), so its two files come from this
+# repository's GitHub release "protected-sources" (published, may be a pre-release). Once a year, download in a
+# browser and attach to that release (replacing the old ones):
+#   - Natura 2000 (vector), the newest "version end ..." , GeoPackage:
+#     https://www.eea.europa.eu/en/datahub/datahubitem-view/6fc8ad2d-195d-40f4-bdec-576e7d1268e4
+#   - Nationally designated areas for public access (vector data), the newest, GeoPackage
+#     (NatDA_..._public_EuropeEPSG3035): https://www.eea.europa.eu/en/datahub/datahubitem-view/f60cec02-6494-4d08-b12d-17a37012cb28
+# The file names must keep "natura" and "natda" in them (.gpkg, or the .zip as downloaded).
+#
 # With "upload" off it only builds and reports the sizes (job summary).
 #
 # Needs the repository secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
@@ -60,11 +69,13 @@ jobs:
           sudo make -C /tmp/tippecanoe install > /dev/null
           tippecanoe --version
 
-      - name: Can the runner reach the EEA?
+      - name: The EEA files from the "protected-sources" release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          for url in https://sdi.eea.europa.eu/webdav/datastore/public/ https://www.eea.europa.eu/; do
-            curl -4 -sS -o /dev/null -w "%{http_code} in %{time_total}s  $url\n" --connect-timeout 30 "$url" || echo "no answer: $url"
-          done
+          mkdir -p src
+          gh release download protected-sources --dir src --repo "$GITHUB_REPOSITORY"
+          ls -lh src
 
       - name: Find the Overture release
         run: |

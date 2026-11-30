@@ -3,6 +3,11 @@ area polygon, with what the backend needs (ProtectedData.java), for tippecanoe.
 
 Usage: python3 tool/protected_build.py <work folder> <Overture release, e.g. 2026-11-19.0> <out.geojsons>
 
+The two EEA files are taken from the work folder when they are there: a .gpkg (or a .zip with one) whose name has
+"natura" in it, and one with "natda" (or "cdda"). The EEA data server does not answer GitHub's runners (2026-12-01),
+so the workflow puts them there from the GitHub release "protected-sources", where they are uploaded by hand
+once a year (see the workflow). Without them the script tries the EEA server itself.
+
 Sources
   Natura 2000 (vector), version end 2024, EEA          CC BY 4.0, DG ENV          src 0, all strict
     https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_3035_100_k_natura2000_p_2024_v01_r00/
@@ -75,15 +80,30 @@ def download(url, folder):
                         "--disable-ipv6=true", "--summary-interval=60",
                         "-d", folder, "-o", os.path.basename(path), url], check=True)
         print(f"downloaded {url} ({os.path.getsize(path) / 1e6:.0f} MB) in {time.time() - t:.0f}s", flush=True)
+    return unzipped(path, folder)
+
+
+def unzipped(path, folder):
+    """The GeoPackage itself: the file, or the first .gpkg inside the zip."""
     if path.lower().endswith(".zip"):
         with zipfile.ZipFile(path) as z:
             names = [n for n in z.namelist() if n.lower().endswith(".gpkg")]
             if not names:
                 sys.exit(f"No .gpkg in {path}: {z.namelist()[:20]}")
             z.extract(names[0], folder)
-            os.remove(path)
             return os.path.join(folder, names[0])
     return path
+
+
+def local(folder, *words):
+    """A .gpkg or .zip in the folder whose name has one of the words, or None."""
+    if not os.path.isdir(folder):
+        return None
+    for f in sorted(os.listdir(folder)):
+        low = f.lower()
+        if low.endswith((".gpkg", ".zip")) and any(w in low for w in words):
+            return os.path.join(folder, f)
+    return None
 
 
 def polygon_layer(gpkg, prefer=None):
@@ -184,17 +204,30 @@ def overture(release, out):
 
 
 def main(work, release, out_path):
-    natura_url = find(NATURA, r"\.gpkg(\.zip)?$|gpkg.*\.zip$")
-    natda_url = find(NATDA, r"Europe.*\.gpkg(\.zip)?$|Europe.*gpkg.*\.zip$") or find(NATDA, r"\.gpkg(\.zip)?$|\.zip$")
-    if not natura_url or not natda_url:
-        sys.exit(f"EEA files not found: Natura 2000 {natura_url}, NatDA {natda_url}")
-    print(f"Natura 2000: {natura_url}\nNatDA: {natda_url}", flush=True)
+    natura = local(work, "natura")
+    natda = local(work, "natda", "cdda")
+    natura_from = natura and os.path.basename(natura)
+    natda_from = natda and os.path.basename(natda)
+    if not natura or not natda:
+        print("EEA files not all in the work folder, trying the EEA server", flush=True)
+    if not natura:
+        natura_from = find(NATURA, r"\.gpkg(\.zip)?$|gpkg.*\.zip$")
+        if not natura_from:
+            sys.exit("Natura 2000 GeoPackage not found")
+        natura = download(natura_from, work)
+    if not natda:
+        natda_from = (find(NATDA, r"Europe.*\.gpkg(\.zip)?$|Europe.*gpkg.*\.zip$")
+                      or find(NATDA, r"\.gpkg(\.zip)?$|\.zip$"))
+        if not natda_from:
+            sys.exit("NatDA GeoPackage not found")
+        natda = download(natda_from, work)
+    print(f"Natura 2000: {natura_from}\nNatDA: {natda_from}", flush=True)
     counts = {}
     with open(out_path, "w") as out:
-        counts["natura2000"] = eea(download(natura_url, work), 0, out)
-        counts["natda"] = eea(download(natda_url, work), 1, out)
+        counts["natura2000"] = eea(unzipped(natura, work), 0, out)
+        counts["natda"] = eea(unzipped(natda, work), 1, out)
         counts["openstreetmap"] = overture(release, out)
-    counts.update({"overture": release, "natura2000Url": natura_url, "natdaUrl": natda_url,
+    counts.update({"overture": release, "natura2000From": natura_from, "natdaFrom": natda_from,
                    "built": time.strftime("%Y-%m-%d")})
     with open(out_path + ".json", "w") as f:
         json.dump(counts, f, indent=1)
