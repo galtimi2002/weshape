@@ -108,3 +108,10 @@ Update (Timi, same day):
 Update (Timi, same day): a row of trees is drawn as a line (press at one end, drag to the
 other), its length is shown ("The row is about 21 m long"), and in 3D a tree stands every 5 m
 along it, as tall as the height band picked. The button to mark one more thing just says "Add".
+
+Update (Timi, same day):
+- "This is my building" is remembered by id (aroundMine, saved): the building stays theirs when
+  the map is read again, even if another one is nearest the place; any other building can be
+  chosen instead at any time.
+- A drawing counts as soon as it is drawn: Continue does not wait for "Done" (Done is for
+  adding more things); Continue while drawing keeps the drawing.

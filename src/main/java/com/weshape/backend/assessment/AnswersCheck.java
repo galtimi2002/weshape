@@ -78,6 +78,16 @@ public final class AnswersCheck {
     private static final Set<String> RIVER = Set.of("through", "others", "cannot", "notSure");
     private static final Set<String> WIND = Set.of("open", "some", "lots");
     private static final Set<String> ZONE = Set.of("roofFront", "roofBack", "roofLeft", "roofRight", "roofWhole", "frontYard", "backYard", "sideLeft", "sideRight");
+    private static final int MAX_PLOT_CORNERS = 60;
+    private static final Set<String> ROOF_PITCH = Set.of("low", "medium", "steep");
+    private static final Set<String> YARD_SHARE = Set.of("none", "shared", "own");
+    private static final Set<String> ROOF_THING = Set.of("chimney", "skylight", "dormer", "other");
+    /**
+     * A bound on what one roof can carry: the app allows 5 chimneys and as many other things
+     * as there is room for on the roof (a large house roof takes a few dozen); 6 balconies.
+     */
+    private static final int MAX_ROOF_THINGS = 100;
+    private static final int MAX_BALCONIES = 6;
     private static final Set<String> ROOF_SHAPE = Set.of("gable", "hip", "flat");
     private static final Set<String> KEEP_WHY = Set.of("chimney", "window", "notWanted", "hardToReach", "rules");
     // "trees": the one thing the app asked before several could be marked (2026-11-29).
@@ -164,6 +174,8 @@ public final class AnswersCheck {
         exclude(spaces, type);
         newThing();
         around();
+        plot();
+        home();
     }
 
     private void place() {
@@ -454,6 +466,112 @@ public final class AnswersCheck {
             // Levels the person counted (rows of windows), when given.
             numberOf(b.get("floors"), at + "floors", 1, 200, false);
             oneOf(b, at, "from", HEIGHT_FROM, true);
+        }
+    }
+
+    /**
+     * The person's plot round their building (Timi, 2026-11-29): its corners [lat, lon], our
+     * estimate or moved by them. Optional: none without a building, or with "no plot of my own".
+     */
+    private void plot() {
+        JsonNode none = a.get("noPlot");
+        if (none != null && !none.isNull() && !none.isBoolean()) error("noPlot", "true or false");
+        JsonNode list = a.get("plot");
+        if (list == null || list.isNull()) return;
+        if (!list.isArray() || list.size() < 3 || list.size() > MAX_PLOT_CORNERS) {
+            error("plot", "a list of 3 to " + MAX_PLOT_CORNERS + " corners");
+            return;
+        }
+        for (int i = 0; i < list.size(); i++) {
+            JsonNode c = list.get(i);
+            if (c == null || !c.isArray() || c.size() != 2) {
+                error("plot[" + i + "]", "[latitude, longitude]");
+                continue;
+            }
+            numberOf(c.get(0), "plot[" + i + "][0]", -90, 90, true);
+            numberOf(c.get(1), "plot[" + i + "][1]", -180, 180, true);
+        }
+    }
+
+    /**
+     * The person's building in 3D (Timi, 2026-11-29): the roof's pitch, what is on the roof
+     * (m from the middle of the building) and the balconies (side, place along it, level,
+     * width). All optional.
+     */
+    private void home() {
+        one("roofPitch", ROOF_PITCH, false);
+        // A flat in a block: where it is, and its yard or garden (shared or its own).
+        JsonNode flat = a.get("flatSpot");
+        if (flat != null && !flat.isNull()) {
+            if (!flat.isObject()) {
+                error("flatSpot", "an object");
+            } else {
+                numberOf(flat.get("wall"), "flatSpot.wall", 0, 1000, true);
+                numberOf(flat.get("along"), "flatSpot.along", 0, 1, true);
+                numberOf(flat.get("level"), "flatSpot.level", 1, 200, true);
+                numberOf(flat.get("widthM"), "flatSpot.widthM", 1, 100, false);
+                numberOf(flat.get("depthM"), "flatSpot.depthM", 1, 60, false);
+                JsonNode windows = flat.get("windows");
+                if (windows != null && !windows.isNull()) {
+                    if (!windows.isArray() || windows.size() > 50) {
+                        error("flatSpot.windows", "a list of at most 50");
+                    } else {
+                        for (int i = 0; i < windows.size(); i++) {
+                            // Where each of their windows is, m along that side.
+                            numberOf(windows.get(i), "flatSpot.windows[" + i + "]", 0, 1000, true);
+                        }
+                    }
+                }
+            }
+        }
+        one("yardShare", YARD_SHARE, false);
+        number("flatFloor", 0, 199, false);
+        JsonNode yard = a.get("yard");
+        if (yard != null && !yard.isNull()) {
+            if (!yard.isObject()) {
+                error("yard", "an object");
+            } else {
+                numberOf(yard.get("x"), "yard.x", -500, 500, true);
+                numberOf(yard.get("y"), "yard.y", -500, 500, true);
+                numberOf(yard.get("widthM"), "yard.widthM", 1, 1000, false);
+                numberOf(yard.get("lengthM"), "yard.lengthM", 1, 1000, false);
+            }
+        }
+        JsonNode things = a.get("roofThings");
+        if (things != null && !things.isNull()) {
+            if (!things.isArray() || things.size() > MAX_ROOF_THINGS) {
+                error("roofThings", "a list of at most " + MAX_ROOF_THINGS);
+            } else {
+                for (int i = 0; i < things.size(); i++) {
+                    JsonNode t = things.get(i);
+                    String at = "roofThings[" + i + "].";
+                    if (t == null || !t.isObject()) {
+                        error("roofThings[" + i + "]", "not an object");
+                        continue;
+                    }
+                    oneOf(t, at, "kind", ROOF_THING, true);
+                    numberOf(t.get("x"), at + "x", -500, 500, true);
+                    numberOf(t.get("y"), at + "y", -500, 500, true);
+                }
+            }
+        }
+        JsonNode balconies = a.get("balconies");
+        if (balconies == null || balconies.isNull()) return;
+        if (!balconies.isArray() || balconies.size() > MAX_BALCONIES) {
+            error("balconies", "a list of at most " + MAX_BALCONIES);
+            return;
+        }
+        for (int i = 0; i < balconies.size(); i++) {
+            JsonNode b = balconies.get(i);
+            String at = "balconies[" + i + "].";
+            if (b == null || !b.isObject()) {
+                error("balconies[" + i + "]", "not an object");
+                continue;
+            }
+            numberOf(b.get("wall"), at + "wall", 0, 1000, true);
+            numberOf(b.get("along"), at + "along", 0, 1, true);
+            numberOf(b.get("level"), at + "level", 1, 200, true);
+            numberOf(b.get("widthM"), at + "widthM", 0.5, 50, true);
         }
     }
 

@@ -417,5 +417,54 @@ class AnswersCheckTest {
         a.put("around", "lots");
         assertThat(check(a).errors()).containsKey("around");
     }
-}
 
+    @Test
+    void plot() {
+        var a = SampleAnswers.answers();
+        var plot = a.putArray("plot");
+        plot.addArray().add(46.7710).add(23.5890);
+        plot.addArray().add(46.7710).add(23.5895);
+        plot.addArray().add(46.7714).add(23.5895);
+        a.put("noPlot", false);
+        assertThat(check(a).errors()).isEmpty();
+        plot.addArray().add(146.0).add(23.5890);
+        assertThat(check(a).errors()).containsKey("plot[3][0]");
+        plot.remove(3);
+        plot.remove(2);
+        assertThat(check(a).errors()).containsKey("plot");
+        a.remove("plot");
+        a.put("noPlot", "yes");
+        assertThat(check(a).errors()).containsKey("noPlot");
+    }
+
+    @Test
+    void homeIn3d() {
+        var a = SampleAnswers.answers();
+        a.put("roofPitch", "steep");
+        var things = a.putArray("roofThings");
+        things.addObject().put("kind", "chimney").put("x", 1.2).put("y", -3.4);
+        var balconies = a.putArray("balconies");
+        balconies.addObject().put("wall", 2).put("along", 0.5).put("level", 2).put("widthM", 3.0);
+        assertThat(check(a).errors()).isEmpty();
+        a.put("roofPitch", "vertical");
+        things.addObject().put("kind", "pool").put("x", 1.0);
+        balconies.addObject().put("wall", 1).put("along", 1.5).put("level", 0).put("widthM", 3.0);
+        assertThat(check(a).errors()).containsKeys("roofPitch", "roofThings[1].kind", "roofThings[1].y",
+                "balconies[1].along", "balconies[1].level");
+    }
+
+    @Test
+    void flatInABlock() {
+        var a = SampleAnswers.answers();
+        a.put("noPlot", true);
+        var flat = a.putObject("flatSpot").put("wall", 1).put("along", 0.3).put("level", 4).put("widthM", 8).put("depthM", 10);
+        flat.putArray("windows").add(3.5).add(7.2);
+        a.put("flatFloor", 3);
+        a.put("yardShare", "own");
+        a.putObject("yard").put("x", 3.0).put("y", -12.0).put("widthM", 5).put("lengthM", 10);
+        assertThat(check(a).errors()).isEmpty();
+        a.put("yardShare", "maybe");
+        ((com.fasterxml.jackson.databind.node.ObjectNode) a.get("flatSpot")).put("level", 0);
+        assertThat(check(a).errors()).containsKeys("yardShare", "flatSpot.level");
+    }
+}
