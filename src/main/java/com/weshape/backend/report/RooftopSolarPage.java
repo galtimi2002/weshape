@@ -56,6 +56,7 @@ public final class RooftopSolarPage {
         }
         b.append(roof());
         b.append("<h2>Your options on the roof</h2>").append(table());
+        b.append(ShadeSection.html(r.shade(), f, "the roof"));
         if (monthlyPerKwp != null && monthlyPerKwp.length == 12) {
             b.append("<h2>Electricity made each month (kWh)</h2>").append(chart());
         }
@@ -187,7 +188,12 @@ public final class RooftopSolarPage {
 
     /** Bars for each month, one per size, drawn as a table (no SVG in the PDF). */
     private String chart() {
-        double yieldFactor = r.yieldPerKwp().typical() / sum(monthlyPerKwp);
+        // Each month as PVGIS has it, less that month's shade (more in winter), scaled to the year's yield.
+        double[] perKwp = monthlyPerKwp.clone();
+        if (r.shade() != null) {
+            for (int m = 0; m < 12; m++) perKwp[m] *= 1 - r.shade().monthLoss()[m];
+        }
+        double yieldFactor = r.yieldPerKwp().typical() / sum(perKwp);
         // The battery does not change what the panels make.
         List<Variant> panels = r.variants().stream().filter(x -> x.battery() == null).toList();
         List<Variant> v = panels.isEmpty() ? r.variants() : panels;
@@ -195,7 +201,7 @@ public final class RooftopSolarPage {
         double[][] kwh = new double[v.size()][12];
         for (int i = 0; i < v.size(); i++) {
             for (int m = 0; m < 12; m++) {
-                kwh[i][m] = monthlyPerKwp[m] * yieldFactor * v.get(i).kWp();
+                kwh[i][m] = perKwp[m] * yieldFactor * v.get(i).kWp();
                 max = Math.max(max, kwh[i][m]);
             }
         }

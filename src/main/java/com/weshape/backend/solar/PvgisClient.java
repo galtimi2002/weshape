@@ -73,6 +73,25 @@ public class PvgisClient {
     }
 
     /**
+     * PV output of a fixed panel ([tilt], [aspect] as PVGIS counts them) with a horizon of our own:
+     * [horizon] degrees at equal steps from north clockwise (PVGIS "userhorizon"). To check our shade
+     * against PVGIS's: the same place with the buildings and trees as horizon, and with none.
+     *
+     * @throws IOException PVGIS could not be reached or refused the request
+     */
+    public SolarPoint fetchWithHorizon(double lat, double lon, int tilt, int aspect, double[] horizon) throws IOException {
+        StringBuilder h = new StringBuilder();
+        for (double v : horizon) {
+            if (h.length() > 0) h.append(',');
+            h.append(String.format(Locale.ROOT, "%.1f", Math.max(0, v)));
+        }
+        String mounting = String.format(Locale.ROOT, "angle=%d&aspect=%d&usehorizon=1&userhorizon=%s", tilt, aspect, h);
+        Answer answer = call(lat, lon, null, mounting);
+        if (!answer.ok()) throw new IOException("PVGIS refused the horizon: " + answer.message());
+        return parse(answer.body(), lat, lon);
+    }
+
+    /**
      * The share of each month's light on a level surface that is diffuse (PVGIS MRcalc "Kd", diffuse to
      * global), January first: the mean over PVGIS's years, each year weighed by its light (H(h)_m).
      *

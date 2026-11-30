@@ -105,4 +105,42 @@ class ShadingTest {
         Shading.Result r = Shading.of(List.of(north), List.of(block(18, 25, 20)), CLUJ, null, null);
         assertThat(r.directShaded()[11]).isZero();
     }
+
+    @Test
+    @DisplayName("the horizon from the roof: the block to the south stands about 37–42° high, nothing to the north")
+    void horizon() {
+        Shading.Spot middle = new Shading.Spot(0, -1.5, 7, 0, -0.57, 0.82);
+        double[] h = Shading.horizon(middle, List.of(block(-25, -18, 20)), 36);
+        assertThat(h[18]).isCloseTo(Math.toDegrees(Math.atan2(13, 16.5)), within(0.5)); // due south
+        assertThat(h[0]).isZero(); // north
+        assertThat(h[9]).isZero(); // east: the block is 20 m wide, it does not reach there
+    }
+
+    @Test
+    @DisplayName("checked another way: sun under that horizon = in shade; the two agree month by month")
+    void horizonAgrees() {
+        Shading.Spot middle = new Shading.Spot(0, -1.5, 7, 0, -Math.sin(Math.toRadians(35)), Math.cos(Math.toRadians(35)));
+        List<Shading.Obstacle> around = List.of(block(-25, -18, 20), Shading.Obstacle.tree("t", 12, -10, 14));
+        double[] h = Shading.horizon(middle, around, 360);
+        Shading.Result r = Shading.of(List.of(middle), around, CLUJ, null, null);
+        double[] shaded = new double[12], total = new double[12];
+        for (int day = 1; day <= 365; day++) {
+            int m = SunPath.month(day);
+            for (int hour = 0; hour < 24; hour++) {
+                double[] sun = SunPath.position(CLUJ, day, hour + 0.5);
+                if (sun[0] <= 0) continue;
+                double el = Math.toRadians(sun[0]), az = Math.toRadians(sun[1]);
+                double cos = middle.nx() * Math.cos(el) * Math.sin(az) + middle.ny() * Math.cos(el) * Math.cos(az)
+                        + middle.nz() * Math.sin(el);
+                if (cos <= 0) continue;
+                double w = SunPath.clearBeam(sun[0]) * cos;
+                total[m] += w;
+                if (sun[0] < h[(int) Math.round(sun[1]) % 360]) shaded[m] += w;
+            }
+        }
+        for (int m = 0; m < 12; m++) {
+            double other = total[m] > 0 ? shaded[m] / total[m] : 0;
+            assertThat(r.directShaded()[m]).as("month " + (m + 1)).isCloseTo(other, within(0.03));
+        }
+    }
 }

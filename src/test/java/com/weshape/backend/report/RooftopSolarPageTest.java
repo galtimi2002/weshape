@@ -72,4 +72,17 @@ class RooftopSolarPageTest {
         a.put("ownership", "rent");
         assertThat(page(a, MONTHS)).contains("panels on the roof need the owner’s agreement").doesNotContain("Two sizes");
     }
+
+    @Test
+    @DisplayName("shade: what is lost, what causes it, and month by month; the winter months make less")
+    void shade() {
+        RooftopSolar.Result r = RooftopSolar.of(RooftopSolarTest.shaded(), RO, "RO", "RON", 46.77, RooftopSolarTest.KWH,
+                RooftopSolarTest.PRICE, RooftopSolarTest.PVOUT, InstalledPriceTest.T, null, MONTHS);
+        String t = SituationPageTest.text(new RooftopSolarPage(r, RO, USD, MONTHS, InstalledPriceTest.T).html());
+        assertThat(t).contains("Shade from what is around").contains("is lost to shade").contains("building 1")
+                .contains("to the south").contains("Each month: the share of the direct sunlight");
+        String none = page(RooftopSolarTest.drawn(10, 6), MONTHS);
+        assertThat(none).contains("Shade from what is around").contains("no shade from the buildings and trees");
+        assertThat(page(SampleAnswers.answers(), MONTHS)).doesNotContain("Shade from what is around");
+    }
 }

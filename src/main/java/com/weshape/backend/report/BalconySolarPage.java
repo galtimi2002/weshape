@@ -58,6 +58,7 @@ public final class BalconySolarPage {
         row(b, "CO₂ avoided a year", "about " + f.mass(r.co2SavedKg()));
         b.append("</tbody></table>");
         if (r.monthly() != null) b.append(chart());
+        b.append(ShadeSection.html(r.shade(), f, "the balcony"));
         b.append("<h2>How it was worked out</h2><div class=\"notes\">");
         for (String n : notes()) b.append("<p class=\"small\">").append(esc(n)).append("</p>");
         return b.append("</div>").toString();

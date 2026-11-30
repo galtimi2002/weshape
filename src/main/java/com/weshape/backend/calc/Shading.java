@@ -135,6 +135,30 @@ public final class Shading {
                 main < 0 ? 0 : byObstacle[main] / sum);
     }
 
+    /**
+     * The horizon seen from [s]: in [directions] equal steps from north clockwise, how high (degrees)
+     * the buildings and trees around reach above the spot, 0 where nothing does. In the form PVGIS takes
+     * as a horizon of its own ("userhorizon"), to check this shade against PVGIS's.
+     */
+    public static double[] horizon(Spot s, List<Obstacle> obstacles, int directions) {
+        double[] out = new double[directions];
+        for (int k = 0; k < directions; k++) {
+            double az = Math.toRadians(360.0 * k / directions);
+            double dx = Math.sin(az), dy = Math.cos(az);
+            double best = 0;
+            for (Obstacle o : obstacles) {
+                double u = o.ring() == null ? treeHit(s, dx, dy, 0, new Obstacle(o.name(), null, o.cx(), o.cy(), o.radius(),
+                        Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY))
+                        : blockHit(s, dx, dy, 0, new Obstacle(o.name(), o.ring(), o.cx(), o.cy(), 0, 0, Double.POSITIVE_INFINITY));
+                if (Double.isInfinite(u) || u > FAR_M) continue;
+                double angle = Math.toDegrees(Math.atan2(o.top() - s.z(), Math.max(u, 0.1)));
+                best = Math.max(best, angle);
+            }
+            out[k] = best;
+        }
+        return out;
+    }
+
     /** The nearest obstacle between the spot and the sun, or −1. */
     static int firstHit(Spot s, double sx, double sy, double sz, List<Obstacle> obstacles) {
         double flat = Math.hypot(sx, sy);

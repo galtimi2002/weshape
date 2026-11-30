@@ -236,9 +236,8 @@ class RooftopSolarTest {
         assertThat(run(a).roofPlaneM2()).isCloseTo(28, within(1e-9));
     }
 
-    @Test
-    @DisplayName("shade: a 20 m block 15 m south of the drawn house lowers the yield; the report says by what")
-    void shadeFromABlock() {
+    /** The drawn house with a 20 m block 15–25 m to its south. */
+    static ObjectNode shaded() {
         ObjectNode a = drawn(10, 6);
         double lat = 46.77, lon = 23.6, k = 111195 * Math.cos(Math.toRadians(lat));
         ObjectNode b = ((ArrayNode) a.get("around")).addObject().put("id", "b1").put("kind", "building").put("heightM", 20);
@@ -247,6 +246,15 @@ class RooftopSolarTest {
         ring.addArray().add(lon + 10 / k).add(lat - 25 / 111195.0);
         ring.addArray().add(lon + 10 / k).add(lat - 18 / 111195.0);
         ring.addArray().add(lon - 10 / k).add(lat - 18 / 111195.0);
+        return a;
+    }
+
+    @Test
+    @DisplayName("shade: a 20 m block 15 m south of the drawn house lowers the yield; the report says by what")
+    void shadeFromABlock() {
+        ObjectNode a = shaded();
+        double lat = 46.77;
+        ObjectNode b = (ObjectNode) a.get("around").get(1);
         Result r = RooftopSolar.of(a, RO, "RO", "RON", lat, KWH, PRICE, PVOUT, InstalledPriceTest.T, null, null);
         assertThat(r.shade()).isNotNull();
         assertThat(r.shade().yearLoss()).isBetween(0.05, 0.25);

@@ -156,6 +156,22 @@ vész el, és mi okozza a legtöbbet (melyik épület vagy fa, milyen messze, me
 magas). Megvan havonta is, és hogy naponta átlagosan hány órát van árnyékban a tető közepe
 (diagramhoz).
 
+**A jelentésben** (a tetős és az erkélyes oldalon, „Shade from what is around”): az éves
+veszteség, a legtöbb árnyékot vető dolog, és havonta egy oszlop: a közvetlen napfény hány
+százaléka esik árnyékba, és naponta hány órát van árnyékban a panelek közepe. A havi
+termelés diagramja is a hónap saját árnyékával csökken (télen többel), nem egyenletesen.
+
+**Ellenőrzés két független úton:**
+1. *Horizont-módszer* (teszt): a tető közepéről minden irányban kiszámoljuk, milyen magasan
+   takarnak az épületek és fák (1°-onként), és egy óra akkor árnyékos, ha a nap e horizont
+   alatt van. Ez havonta 1 százalékponton belül ugyanazt adja, mint a fő számítás.
+2. *PVGIS-szel* (élesben futtatható teszt, `ShadeAgainstPvgisLiveTest`): ugyanezt a
+   horizontot a PVGIS-nek adjuk („userhorizon”), és a termelését nyitott horizonttal
+   vetjük össze. A mi veszteségünknek 3 százalékponton belül kell lennie a PVGIS-éhez.
+
 **Példa:** 10 × 6 m-es ház Kolozsváron, déli tetőfél, 15 m-re délre egy 20 m magas, 20 m
 széles tömb: decemberben a közvetlen fény több mint fele árnyékba esik, júniusban semmi;
-az év termeléséből kb. 10–12% vész el (40% szórt fénnyel).
+az év termeléséből a tartalék 40%-os szórt fénnyel és a derült ég súlyaival kb. 11–12% vész
+el; a valós (téli felhősebb) szórt aránnyal és havi termeléssel kb. 7%. Nem számoljuk:
+a szórt fény egy részét is kitakaró tömböt (kb. +1–2 pont) és a részben árnyékos panel
+miatti nagyobb villamos veszteséget (optimalizáló nélkül).
