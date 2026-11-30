@@ -112,6 +112,7 @@ final class Protection {
                         + "Ask your town hall, through the planning certificate, whether your land has restrictions, "
                         + "before you pay for drilling.")).append("</p>");
             }
+            if (unavailable) return b.toString(); // nothing was checked, so no source to name
             b.append("<p class=\"small\">").append(esc("Checked against: " + ProtectedData.SOURCE_EEA
                     + (check != null && !check.complete() ? "; " + ProtectedData.SOURCE_OSM
                     + ". Outside the countries the European Environment Agency covers in full, the map may miss areas."

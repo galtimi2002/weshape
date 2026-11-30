@@ -81,7 +81,8 @@ class ProtectionTest {
         Protection.Effect none = Protection.apply(ranking(), new ProtectedData.Check(List.of(), List.of(), true), false);
         assertThat(none.page()).contains("We found no protected area");
         assertThat(Protection.apply(ranking(), null, false).page()).isNull();
-        assertThat(Protection.apply(ranking(), null, true).page()).contains("could not be checked");
+        assertThat(Protection.apply(ranking(), null, true).page()).contains("could not be checked")
+                .contains("Before drilling").doesNotContain("Checked against");
         Ranking.Result solarOnly = new Ranking.Result(Scoring.Priority.UPFRONT, Map.of(), List.of(), List.of(),
                 List.of(), List.of(), 1000, 2000, List.of());
         assertThat(Protection.apply(solarOnly, new ProtectedData.Check(List.of(NATURA), List.of(), true), false).page())

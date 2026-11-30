@@ -60,6 +60,12 @@ jobs:
           sudo make -C /tmp/tippecanoe install > /dev/null
           tippecanoe --version
 
+      - name: Can the runner reach the EEA?
+        run: |
+          for url in https://sdi.eea.europa.eu/webdav/datastore/public/ https://www.eea.europa.eu/; do
+            curl -4 -sS -o /dev/null -w "%{http_code} in %{time_total}s  $url\n" --connect-timeout 30 "$url" || echo "no answer: $url"
+          done
+
       - name: Find the Overture release
         run: |
           release="${{ inputs.release }}"

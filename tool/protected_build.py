@@ -26,7 +26,6 @@ import subprocess
 import sys
 import time
 import urllib.parse
-import urllib.request
 import zipfile
 
 NATURA = "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_3035_100_k_natura2000_p_2024_v01_r00/"
@@ -36,10 +35,14 @@ OSM_STRICT = {"national_park", "nature_reserve", "strict_nature_reserve", "wilde
               "species_management_area"}
 
 
+CURL = ["curl", "-4", "-sSfL", "--retry", "6", "--retry-delay", "30", "--retry-all-errors",
+        "--connect-timeout", "60", "--max-time", "600"]
+
+
 def listing(url):
-    """The links of a WebDAV folder page (Apache index), only those inside the folder."""
-    with urllib.request.urlopen(url, timeout=120) as r:
-        html = r.read().decode("utf-8", "replace")
+    """The links of a WebDAV folder page (Apache index), only those inside the folder.
+    Over IPv4 with retries: the EEA server did not answer the GitHub runner at the first try (2026-12-01)."""
+    html = subprocess.run(CURL + [url], capture_output=True, text=True, check=True).stdout
     out = set()
     for href in re.findall(r'href="([^"?#]+)"', html):
         full = urllib.parse.urljoin(url, href)
@@ -68,7 +71,8 @@ def download(url, folder):
     path = os.path.join(folder, url.rsplit("/", 1)[1])
     if not os.path.exists(path):
         t = time.time()
-        subprocess.run(["aria2c", "-x", "8", "-s", "8", "--max-tries=5", "--retry-wait=20", "--summary-interval=60",
+        subprocess.run(["aria2c", "-x", "8", "-s", "8", "--max-tries=10", "--retry-wait=30", "--connect-timeout=60",
+                        "--disable-ipv6=true", "--summary-interval=60",
                         "-d", folder, "-o", os.path.basename(path), url], check=True)
         print(f"downloaded {url} ({os.path.getsize(path) / 1e6:.0f} MB) in {time.time() - t:.0f}s", flush=True)
     if path.lower().endswith(".zip"):
