@@ -164,4 +164,23 @@ class BaselineTest {
         a.set("sources", JsonNodeFactory.instance.arrayNode().add("mains").add("generator"));
         assertThat(Baseline.of(a, "RO", CLUJ).flags()).contains(Baseline.GENERATOR_NOT_COUNTED);
     }
+
+    @Test
+    @DisplayName("a flat drawn in a block: its heating by where it is, not a whole house's")
+    void flatInABlock() {
+        ObjectNode a = SampleAnswers.answers();
+        a.set("months", JsonNodeFactory.instance.arrayNode().add(5).add(6).add(7));
+        a.set("gasAmount", JsonNodeFactory.instance.arrayNode().add(30).add(28).add(30));
+        a.set("gasPaid", JsonNodeFactory.instance.arrayNode().add(100).add(94).add(100));
+        a.put("noPlot", true);
+        a.putArray("around").addObject().put("id", "block").put("main", true).put("floors", 5);
+        ObjectNode flat = a.putObject("flatSpot").put("wall", 0).put("along", 0.5).put("level", 3)
+                .put("widthM", 10).put("depthM", 8).put("heightM", 2.7);
+        flat.putArray("windows").addObject().put("s", 3).put("z", 1.2).put("w", 3).put("h", 2);
+        double factor = com.weshape.backend.calc.FlatPosition.factor(10, 8, false, false, false, 6);
+        assertThat(factor).isBetween(0.35, 0.5);
+        var r = Baseline.of(a, "RO", CLUJ);
+        double heating = 120 * 160 * factor / 0.83 / 11.0;
+        assertThat(line(r, Energy.GAS).amountYear()).isCloseTo(88 * 4 + heating, within(0.01));
+    }
 }

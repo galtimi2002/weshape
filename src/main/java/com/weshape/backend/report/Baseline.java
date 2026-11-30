@@ -6,6 +6,7 @@ import com.weshape.backend.calc.Co2;
 import com.weshape.backend.calc.DegreeDays;
 import com.weshape.backend.calc.DistrictHeat;
 import com.weshape.backend.calc.Firewood;
+import com.weshape.backend.calc.FlatPosition;
 import com.weshape.backend.calc.GasBill;
 import com.weshape.backend.calc.GasBottle;
 import com.weshape.backend.calc.HeatDemand;
@@ -303,8 +304,37 @@ public final class Baseline {
             default -> HeatDemand.Windows.UNKNOWN;
         };
         if (!(area > 0)) return 0;
-        Range heat = HeatDemand.annualKwh(area, era, windows, zone(DegreeDays.sum(hdd)));
+        Range heat = HeatDemand.annualKwh(area, era, windows, zone(DegreeDays.sum(hdd))).times(flatFactor());
         return Boiler.fuelKwh(heat, Boiler.Kind.GAS_CONDENSING).typical();
+    }
+
+    /**
+     * A flat in a block, as drawn in the app (Timi, 2026-11-30): the share of a house's heating it
+     * needs by where it is ({@link FlatPosition}); 1 for a house, or a flat not drawn.
+     */
+    double flatFactor() {
+        if (!a.path("noPlot").asBoolean(false)) return 1;
+        JsonNode f = a.path("flatSpot");
+        double length = f.path("widthM").asDouble(0), depth = f.path("depthM").asDouble(0);
+        if (!(length > 0) || !(depth > 0)) return 1;
+        int level = f.path("level").asInt(0);
+        int floors = 0;
+        for (JsonNode b : a.path("around")) {
+            if (b.path("main").asBoolean(false)) floors = b.path("floors").asInt(0);
+        }
+        double windowsM2 = 0;
+        boolean corner = f.has("end");
+        int windowCount = 0;
+        for (JsonNode w : f.path("windows")) {
+            windowsM2 += w.path("w").asDouble(0) * w.path("h").asDouble(0);
+            windowCount++;
+            if (w.path("corner").asDouble(0) == 1) corner = true;
+        }
+        for (JsonNode b : a.path("balconies")) {
+            if (b.path("corner").asBoolean(false)) corner = true;
+        }
+        return FlatPosition.factor(length, depth, corner, floors > 0 && level >= floors, level == 1,
+                windowCount > 0 ? windowsM2 : Double.NaN);
     }
 
     /** The expert's climate zone from the heating degree days of a year. */
