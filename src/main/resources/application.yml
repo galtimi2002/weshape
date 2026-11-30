@@ -99,6 +99,11 @@ weshape:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:*,https://localhost:*}
   docs:
     public: ${DOCS_PUBLIC:true}
+  installers:
+    # The companies listed on the installers page. Empty: installers/companies.json shipped with
+    # the backend (logos in installers/logos/). A path: that file, read again when it changes,
+    # with its logos in a "logos" folder next to it. Format: installers/companies.example.json.
+    file: ${INSTALLERS_FILE:}
   solar:
     pvgis:
       # Values for a single place come live from PVGIS; the map layers come

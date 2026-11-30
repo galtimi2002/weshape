@@ -1,0 +1,24 @@
+{
+  "_read_me": "Copy a company into companies.json and fill it in. Only companies that agreed to be listed go in; consent is the day they agreed. Logos go into the logos folder: png, jpg or webp, lower-case file name. Systems: ROOFTOP_PV, PLUG_IN_PV, BATTERY, SOLAR_WATER_HEATER, AIR_HEAT_PUMP, GROUND_HEAT_PUMP, SMALL_WIND, MICRO_HYDRO, LOG_BOILER, PELLET_BOILER, BIOGAS. An area without regions is the whole country. Set active to false to hide a company without deleting it.",
+  "companies": [
+    {
+      "id": "solarnord",
+      "name": "SolarNord SRL",
+      "logo": "solarnord.png",
+      "areas": [
+        { "country": "RO", "regions": ["Cluj", "Alba"] },
+        { "country": "HU" }
+      ],
+      "systems": ["ROOFTOP_PV", "PLUG_IN_PV", "BATTERY"],
+      "website": "https://solarnord.ro",
+      "phone": "+40 264 123 456",
+      "about": {
+        "ro": "Sisteme fotovoltaice pentru case și blocuri din 2015.",
+        "hu": "Napelemes rendszerek családi házakra és tömbházakra 2015 óta.",
+        "en": "Solar systems for houses and blocks of flats since 2015."
+      },
+      "consent": "2026-12-01",
+      "active": true
+    }
+  ]
+}

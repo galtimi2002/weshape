@@ -68,6 +68,8 @@ public class SecurityConfig {
                                     "/api/v1/geo/tiles/**",
                                     "/api/v1/bio/layers",
                                     "/api/v1/bio/tiles/**",
+                                    // Installers' logos: plain pictures, shown as images in the app.
+                                    "/api/v1/installers/logos/**",
                                     // Spring forwards failures here; keeping it open lets the
                                     // real status (400, 403, 404) reach the client instead of a 401.
                                     "/error",
