@@ -466,6 +466,9 @@ public final class AnswersCheck {
             // Levels the person counted (rows of windows), when given.
             numberOf(b.get("floors"), at + "floors", 1, 200, false);
             oneOf(b, at, "from", HEIGHT_FROM, true);
+            // Pulled down or cut since the map was made: it shades nothing (Timi, 2026-11-30).
+            JsonNode gone = b.get("gone");
+            if (gone != null && !gone.isNull() && !gone.isBoolean()) error(at + "gone", "true or false");
         }
     }
 
@@ -509,16 +512,29 @@ public final class AnswersCheck {
                 numberOf(flat.get("wall"), "flatSpot.wall", 0, 1000, true);
                 numberOf(flat.get("along"), "flatSpot.along", 0, 1, true);
                 numberOf(flat.get("level"), "flatSpot.level", 1, 200, true);
-                numberOf(flat.get("widthM"), "flatSpot.widthM", 1, 100, false);
-                numberOf(flat.get("depthM"), "flatSpot.depthM", 1, 60, false);
+                numberOf(flat.get("widthM"), "flatSpot.widthM", 2, 100, false);
+                numberOf(flat.get("depthM"), "flatSpot.depthM", 2, 60, false);
+                numberOf(flat.get("heightM"), "flatSpot.heightM", 1.5, 10, false);
+                numberOf(flat.get("end"), "flatSpot.end", 0, 1, false);
                 JsonNode windows = flat.get("windows");
                 if (windows != null && !windows.isNull()) {
                     if (!windows.isArray() || windows.size() > 50) {
                         error("flatSpot.windows", "a list of at most 50");
                     } else {
+                        // Each of their windows: where its middle is (m along that side, m above
+                        // the flat's floor) and its width and height (m).
                         for (int i = 0; i < windows.size(); i++) {
-                            // Where each of their windows is, m along that side.
-                            numberOf(windows.get(i), "flatSpot.windows[" + i + "]", 0, 1000, true);
+                            JsonNode w = windows.get(i);
+                            String at = "flatSpot.windows[" + i + "].";
+                            if (w == null || !w.isObject()) {
+                                error("flatSpot.windows[" + i + "]", "not an object");
+                                continue;
+                            }
+                            numberOf(w.get("s"), at + "s", 0, 1000, true);
+                            numberOf(w.get("z"), at + "z", -1, 12, true);
+                            numberOf(w.get("w"), at + "w", 0.1, 20, true);
+                            numberOf(w.get("h"), at + "h", 0.1, 10, true);
+                            numberOf(w.get("corner"), at + "corner", 0, 1, false);
                         }
                     }
                 }

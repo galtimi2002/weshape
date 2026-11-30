@@ -5,6 +5,7 @@ import com.weshape.backend.calc.Co2;
 import com.weshape.backend.calc.KeptFree;
 import com.weshape.backend.calc.Payback;
 import com.weshape.backend.calc.Range;
+import com.weshape.backend.calc.RoofPlanes;
 import com.weshape.backend.calc.SelfConsumption;
 import com.weshape.backend.calc.SolarPv;
 import com.weshape.backend.prices.CountryTable;
@@ -93,6 +94,8 @@ public final class RooftopSolar {
 
     private final JsonNode a;
     private final ReportFormat f;
+    /** The way the planes used face, when the roof drawn in the app decided it. */
+    private SolarPv.Facing chosen;
 
     private RooftopSolar(JsonNode answers, ReportFormat format) {
         this.a = answers;
@@ -127,12 +130,12 @@ public final class RooftopSolar {
         if (!(pvout > 0)) {
             return new Result(Status.NO_SOLAR_DATA, 0, null, notes, null, perWatt, List.of());
         }
-        double plane = roofPlane(notes);
+        double plane = roofPlane(notes, latitude);
         if (plane <= 0) {
             return new Result(Status.ROOF_KEPT_FREE, 0, null, notes, null, perWatt, List.of());
         }
         Range roofKwp = SolarPv.kWpOnRoof(plane);
-        Range yield = SolarPv.orientationFactor(facing(), latitude).times(pvout);
+        Range yield = SolarPv.orientationFactor(chosen != null ? chosen : facing(), latitude).times(pvout);
         if (roofKwp.typical() < MIN_KWP) {
             return new Result(Status.ROOF_TOO_SMALL, plane, roofKwp, notes, yield, perWatt, List.of());
         }
@@ -265,8 +268,15 @@ public final class RooftopSolar {
         };
     }
 
-    /** The roof area facing the chosen way, m², less what is kept free; what was taken off goes to {@code notes}. */
-    double roofPlane(List<String> notes) {
+    /**
+     * The roof area facing the chosen way, m², less what is kept free; what was taken off goes to
+     * {@code notes}. With the roof drawn in the app's 3D step (its outline, shape, pitch and what
+     * stands on it), its planes decide the area and the way (Timi, 2026-11-30); otherwise the
+     * size buttons and the compass answer.
+     */
+    double roofPlane(List<String> notes, double latitude) {
+        RoofPlanes.Roof drawn = drawnRoof();
+        if (drawn != null && drawn.totalM2() > 0) return drawnPlane(drawn, notes, latitude);
         JsonNode size = a.path("sizes").path("roof");
         double roof;
         if (size.path("m2").isNumber() && size.path("m2").asDouble() > 0) {
@@ -288,7 +298,99 @@ public final class RooftopSolar {
         String which = flat ? "the whole flat roof" : twoPlanes ? "both halves (east and west)"
                 : hip ? "the third facing that way" : "the half facing that way";
         notes.add("Roof about " + f.area(roof) + ": " + which + ", about " + f.area(plane));
+        return keptFree(plane, twoPlanes, false, notes);
+    }
 
+    /** The planes of the roof drawn, or null when the app gave none (a block of flats, an older assessment). */
+    RoofPlanes.Roof drawnRoof() {
+        if (a.path("noPlot").asBoolean(false)) return null;
+        JsonNode main = null;
+        for (JsonNode b : a.path("around")) {
+            if (b.path("main").asBoolean(false)) main = b;
+        }
+        if (main == null || !main.path("outline").isArray() || main.path("outline").size() < 3) return null;
+        List<double[]> lonLat = new ArrayList<>();
+        for (JsonNode p : main.path("outline")) {
+            if (p.isArray() && p.size() >= 2) lonLat.add(new double[]{p.get(0).asDouble(), p.get(1).asDouble()});
+        }
+        if (lonLat.size() < 3) return null;
+        String shape = text("roofShape");
+        if (shape.isEmpty()) {
+            shape = switch (main.path("roofShape").asText("")) {
+                case "flat" -> "flat";
+                case "hipped", "pyramidal", "half_hipped", "mansard" -> "hip";
+                default -> "gable";
+            };
+        }
+        // What stands on the roof belongs to this building only when it was drawn on it.
+        List<RoofPlanes.Thing> things = new ArrayList<>();
+        if (main.path("id").asText("").equals(a.path("homeFor").asText(null))) {
+            for (JsonNode t : a.path("roofThings")) {
+                things.add(new RoofPlanes.Thing(t.path("kind").asText("other"), t.path("x").asDouble(), t.path("y").asDouble()));
+            }
+        }
+        return RoofPlanes.of(RoofPlanes.metres(lonLat), shape, RoofPlanes.pitchDeg(text("roofPitch")), things);
+    }
+
+    /**
+     * The planes of the drawn roof facing the best way: grouped by the way they face (an
+     * east–west gable gives two planes facing east or west), the group making the most in a
+     * year is used. A roof area the person typed scales the drawn planes.
+     */
+    private double drawnPlane(RoofPlanes.Roof roof, List<String> notes, double latitude) {
+        double scale = 1;
+        JsonNode typed = a.path("sizes").path("roof").path("m2");
+        if (typed.isNumber() && typed.asDouble() > 0) scale = typed.asDouble() / roof.totalM2();
+        java.util.Map<SolarPv.Facing, Double> groups = new java.util.LinkedHashMap<>();
+        java.util.Map<SolarPv.Facing, Integer> counts = new java.util.LinkedHashMap<>();
+        for (RoofPlanes.Plane p : roof.planes()) {
+            SolarPv.Facing way = RoofPlanes.facing(p);
+            groups.merge(way, p.areaM2() * scale, Double::sum);
+            counts.merge(way, 1, Integer::sum);
+        }
+        SolarPv.Facing best = null;
+        double bestEnergy = -1;
+        for (var e : groups.entrySet()) {
+            double energy = e.getValue() * SolarPv.orientationFactor(e.getKey(), latitude).typical();
+            if (energy > bestEnergy) {
+                bestEnergy = energy;
+                best = e.getKey();
+            }
+        }
+        chosen = best;
+        double plane = groups.get(best);
+        int things = roof.planes().stream().mapToInt(RoofPlanes.Plane::things).sum();
+        String shape = switch (roof.shape()) {
+            case "flat" -> "flat";
+            case "hip" -> "hipped";
+            default -> "gabled";
+        };
+        notes.add("Roof drawn in the app: " + shape + (roof.shape().equals("flat") ? "" : ", " + Math.round(roof.pitchDeg()) + "°")
+                + " over " + f.area(roof.footprintM2()) + " of plan, about " + f.area(roof.totalM2() * scale)
+                + (scale != 1 ? " (scaled to the roof area given)" : ""));
+        notes.add((counts.get(best) > 1 ? "The " + counts.get(best) + " planes facing " : "The plane facing ")
+                + wayName(best) + ": about " + f.area(plane)
+                + (things > 0 ? ", less what stands on the roof (" + things + ")" : ""));
+        return keptFree(plane, counts.get(best) > 1, things > 0, notes);
+    }
+
+    private static String wayName(SolarPv.Facing way) {
+        return switch (way) {
+            case SOUTH -> "south";
+            case SOUTH_EAST_OR_WEST -> "south-east or south-west";
+            case EAST_OR_WEST, EAST_WEST_FLAT_PAIR -> "east or west";
+            case NORTH_EAST_OR_WEST -> "north-east or north-west";
+            case NORTH -> "north";
+            case FLAT -> "the sky (flat)";
+        };
+    }
+
+    /**
+     * What the person keeps free on the roof (the step before): a part not wanted takes the good
+     * side (or one of the two); a chimney or a window with its margin, unless the roof drawn in the
+     * app already holds what stands on it.
+     */
+    private double keptFree(double plane, boolean twoPlanes, boolean thingsDrawn, List<String> notes) {
         if (!a.path("excludeSomewhere").asBoolean(false)) return plane;
         Set<String> zones = texts(a, "zones");
         JsonNode keeps = a.path("keeps");
@@ -307,6 +409,7 @@ public final class RooftopSolar {
                 notes.add(part + " kept free: taken to be one of the two good sides");
                 continue;
             }
+            if (thingsDrawn) continue;
             if (whys.contains("chimney")) {
                 plane -= KeptFree.CHIMNEY_M2.typical();
                 notes.add("A chimney (" + part.toLowerCase() + "): " + f.area(KeptFree.CHIMNEY_M2.typical())

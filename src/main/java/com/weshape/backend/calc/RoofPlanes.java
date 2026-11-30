@@ -1,0 +1,212 @@
+package com.weshape.backend.calc;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The planes of a home's roof, from its outline on the map and the roof the person drew in the
+ * app's 3D step (Timi, 2026-11-30): how large each plane is and which way it faces, so the
+ * rooftop solar no longer stands on the "small / medium / large" buttons and a compass answer.
+ *
+ * <p>The roof is taken over the whole outline, its ridge along the longer side of the smallest
+ * rectangle round the outline (as the app draws it), every plane at the same pitch:
+ * <ul>
+ *   <li>gable: two halves, each half the outline, facing away from the ridge on either side;</li>
+ *   <li>hip: two trapezoids along the ridge and two triangles at its ends; with one pitch the
+ *       ends take W²/4 of the plan each, the sides the rest [geometry of an equal-pitch hip
+ *       roof, scaled to the outline's area];</li>
+ *   <li>flat: one plane, facing nowhere.</li>
+ * </ul>
+ * A plane's area is its plan ÷ cos(pitch). What stands on the roof (a chimney, a roof window, a
+ * dormer, other) is left out of the plane it stands on, with its room round it ({@link KeptFree}).
+ */
+public final class RoofPlanes {
+
+    /** Metres per degree of latitude. */
+    static final double M_PER_DEG = 111_195;
+
+    /** The app's pitch buttons, degrees (an average roof until one is picked). */
+    public static double pitchDeg(String pitch) {
+        return switch (pitch == null ? "" : pitch) {
+            case "low" -> 15;
+            case "steep" -> 45;
+            default -> 35;
+        };
+    }
+
+    /**
+     * One plane.
+     *
+     * @param areaM2     its area along the slope, less what stands on it
+     * @param azimuthDeg the compass way it faces, downhill (0 north, 90 east …); NaN for a flat roof
+     * @param things     what stands on it
+     */
+    public record Plane(double areaM2, double azimuthDeg, int things) {
+        public boolean flat() {
+            return Double.isNaN(azimuthDeg);
+        }
+    }
+
+    /**
+     * @param footprintM2  the outline's area
+     * @param ridgeDeg     the compass way the ridge runs (0–180); NaN for a flat roof
+     */
+    public record Roof(String shape, double pitchDeg, double footprintM2, double ridgeDeg, List<Plane> planes) {
+        public double totalM2() {
+            return planes.stream().mapToDouble(Plane::areaM2).sum();
+        }
+    }
+
+    /** Something standing on the roof: its kind ("chimney", "skylight", "dormer", "other") and where (m east, north). */
+    public record Thing(String kind, double x, double y) {
+    }
+
+    private RoofPlanes() {
+    }
+
+    /** The outline [lon, lat] as metres east and north of its corners' middle (as the app places what is on the roof). */
+    public static List<double[]> metres(List<double[]> lonLat) {
+        List<double[]> ring = new ArrayList<>(lonLat);
+        if (ring.size() > 1 && ring.get(0)[0] == ring.get(ring.size() - 1)[0] && ring.get(0)[1] == ring.get(ring.size() - 1)[1]) {
+            ring.remove(ring.size() - 1);
+        }
+        double lon0 = 0, lat0 = 0;
+        for (double[] p : ring) {
+            lon0 += p[0];
+            lat0 += p[1];
+        }
+        lon0 /= ring.size();
+        lat0 /= ring.size();
+        double k = Math.cos(Math.toRadians(lat0));
+        List<double[]> out = new ArrayList<>();
+        for (double[] p : ring) out.add(new double[]{(p[0] - lon0) * M_PER_DEG * k, (p[1] - lat0) * M_PER_DEG});
+        return out;
+    }
+
+    /** The roof over an outline (metres east, north), with what stands on it. */
+    public static Roof of(List<double[]> ring, String shape, double pitchDeg, List<Thing> things) {
+        double plan = Math.abs(area(ring));
+        String s = shape == null ? "gable" : shape;
+        if (ring.size() < 3 || !(plan > 0)) return new Roof(s, pitchDeg, 0, Double.NaN, List.of());
+        if (s.equals("flat")) {
+            double left = plan;
+            for (Thing t : things) left -= room(t.kind());
+            return new Roof(s, 0, plan, Double.NaN, List.of(new Plane(Math.max(0, left), Double.NaN, things.size())));
+        }
+        // The ridge: along the longer side of the smallest rectangle round the outline.
+        double[] rect = smallestRectangle(ring);
+        double angle = rect[0], lengthM = rect[1], widthM = rect[2];
+        double ux = Math.cos(angle), uy = Math.sin(angle); // along the ridge
+        double vx = -uy, vy = ux; // across it
+        double slope = 1 / Math.cos(Math.toRadians(pitchDeg));
+        double across1 = azimuth(vx, vy), across2 = azimuth(-vx, -vy);
+        double along1 = azimuth(ux, uy), along2 = azimuth(-ux, -uy);
+        double ridge = azimuth(ux, uy) % 180;
+
+        List<double[]> parts = new ArrayList<>(); // plan m², azimuth
+        if (s.equals("hip") && lengthM > 0 && widthM > 0) {
+            double scale = plan / (lengthM * widthM);
+            double end = widthM * widthM / 4 * scale;
+            double side = (plan - 2 * end) / 2;
+            parts.add(new double[]{side, across1});
+            parts.add(new double[]{side, across2});
+            parts.add(new double[]{end, along1});
+            parts.add(new double[]{end, along2});
+        } else {
+            parts.add(new double[]{plan / 2, across1});
+            parts.add(new double[]{plan / 2, across2});
+        }
+        double[] left = new double[parts.size()];
+        int[] count = new int[parts.size()];
+        for (int i = 0; i < parts.size(); i++) left[i] = parts.get(i)[0] * slope;
+        for (Thing t : things) {
+            // Which plane it stands on: across the ridge by its side, at an end of a hip roof
+            // where the end is nearer than the side.
+            double along = t.x() * ux + t.y() * uy, acrossM = t.x() * vx + t.y() * vy;
+            int i = acrossM >= 0 ? 0 : 1;
+            if (parts.size() == 4 && lengthM / 2 - Math.abs(along) < widthM / 2 - Math.abs(acrossM)) i = along >= 0 ? 2 : 3;
+            left[i] -= room(t.kind());
+            count[i]++;
+        }
+        List<Plane> planes = new ArrayList<>();
+        for (int i = 0; i < parts.size(); i++) planes.add(new Plane(Math.max(0, left[i]), parts.get(i)[1], count[i]));
+        return new Roof(s, pitchDeg, plan, ridge, planes);
+    }
+
+    /** The room a thing on the roof takes, with the room kept round it, m² (the app's sizes). */
+    public static double room(String kind) {
+        double w, d;
+        switch (kind == null ? "" : kind) {
+            case "chimney" -> {
+                return KeptFree.CHIMNEY_M2.typical();
+            }
+            case "skylight" -> {
+                w = 1.0;
+                d = 0.8;
+            }
+            case "dormer" -> {
+                w = 1.5;
+                d = 1.5;
+            }
+            default -> {
+                w = 0.8;
+                d = 0.5;
+            }
+        }
+        return (w + 2 * KeptFree.MARGIN_M) * (d + 2 * KeptFree.MARGIN_M);
+    }
+
+    /** The way a plane faces, for the solar sums: within 22.5° of a point of the compass rose. */
+    public static SolarPv.Facing facing(Plane p) {
+        if (p.flat()) return SolarPv.Facing.FLAT;
+        double fromSouth = Math.abs(((p.azimuthDeg() - 180) % 360 + 540) % 360 - 180);
+        if (fromSouth <= 22.5) return SolarPv.Facing.SOUTH;
+        if (fromSouth <= 67.5) return SolarPv.Facing.SOUTH_EAST_OR_WEST;
+        if (fromSouth <= 112.5) return SolarPv.Facing.EAST_OR_WEST;
+        if (fromSouth <= 157.5) return SolarPv.Facing.NORTH_EAST_OR_WEST;
+        return SolarPv.Facing.NORTH;
+    }
+
+    /** Compass degrees of a direction (x east, y north): 0 north, 90 east. */
+    static double azimuth(double x, double y) {
+        return (Math.toDegrees(Math.atan2(x, y)) + 360) % 360;
+    }
+
+    /** Signed area of a ring, m². */
+    static double area(List<double[]> ring) {
+        double s = 0;
+        for (int i = 0; i < ring.size(); i++) {
+            double[] a = ring.get(i), b = ring.get((i + 1) % ring.size());
+            s += a[0] * b[1] - b[0] * a[1];
+        }
+        return s / 2;
+    }
+
+    /** The smallest rectangle round the points: {angle of its longer side (radians), its length, its width}. */
+    static double[] smallestRectangle(List<double[]> pts) {
+        double best = Double.POSITIVE_INFINITY;
+        double[] out = {0, 0, 0};
+        for (int i = 0; i < pts.size(); i++) {
+            double[] a = pts.get(i), b = pts.get((i + 1) % pts.size());
+            double ex = b[0] - a[0], ey = b[1] - a[1];
+            double len = Math.hypot(ex, ey);
+            if (len < 1e-9) continue;
+            double ux = ex / len, uy = ey / len;
+            double u0 = Double.POSITIVE_INFINITY, u1 = Double.NEGATIVE_INFINITY, v0 = u0, v1 = u1;
+            for (double[] p : pts) {
+                double u = p[0] * ux + p[1] * uy, v = -p[0] * uy + p[1] * ux;
+                u0 = Math.min(u0, u);
+                u1 = Math.max(u1, u);
+                v0 = Math.min(v0, v);
+                v1 = Math.max(v1, v);
+            }
+            double l = u1 - u0, w = v1 - v0;
+            if (l * w < best - 1e-9) {
+                best = l * w;
+                double ang = Math.atan2(uy, ux);
+                out = l >= w ? new double[]{ang, l, w} : new double[]{ang + Math.PI / 2, w, l};
+            }
+        }
+        return out;
+    }
+}

@@ -458,13 +458,16 @@ class AnswersCheckTest {
         var a = SampleAnswers.answers();
         a.put("noPlot", true);
         var flat = a.putObject("flatSpot").put("wall", 1).put("along", 0.3).put("level", 4).put("widthM", 8).put("depthM", 10);
-        flat.putArray("windows").add(3.5).add(7.2);
+        var windows = flat.putArray("windows");
+        windows.addObject().put("s", 3.5).put("z", 1.5).put("w", 1.2).put("h", 1.4);
+        windows.addObject().put("s", 7.2).put("z", 1.2).put("w", 0.5).put("h", 2.0);
         a.put("flatFloor", 3);
         a.put("yardShare", "own");
         a.putObject("yard").put("x", 3.0).put("y", -12.0).put("widthM", 5).put("lengthM", 10);
         assertThat(check(a).errors()).isEmpty();
         a.put("yardShare", "maybe");
         ((com.fasterxml.jackson.databind.node.ObjectNode) a.get("flatSpot")).put("level", 0);
-        assertThat(check(a).errors()).containsKeys("yardShare", "flatSpot.level");
+        windows.addObject().put("s", 9.0).put("w", 1.0);
+        assertThat(check(a).errors()).containsKeys("yardShare", "flatSpot.level", "flatSpot.windows[2].z", "flatSpot.windows[2].h");
     }
 }

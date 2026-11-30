@@ -184,4 +184,55 @@ class RooftopSolarTest {
         assertThat(quiet.battery().forCuts()).isFalse();
         assertThat(quiet.usedKwh().typical()).isGreaterThan(run(a).variants().get(1).usedKwh().typical());
     }
+
+    /** The sample with its house drawn in the app: [east m] × [north m] round Cluj, gable, average pitch. */
+    static ObjectNode drawn(double eastM, double northM) {
+        ObjectNode a = SampleAnswers.answers();
+        double lat = 46.77, lon = 23.6;
+        double dLat = northM / 2 / 111195, dLon = eastM / 2 / (111195 * Math.cos(Math.toRadians(lat)));
+        ObjectNode main = a.putArray("around").addObject().put("id", "me").put("main", true).put("heightM", 7);
+        ArrayNode ring = main.putArray("outline");
+        ring.addArray().add(lon - dLon).add(lat - dLat);
+        ring.addArray().add(lon + dLon).add(lat - dLat);
+        ring.addArray().add(lon + dLon).add(lat + dLat);
+        ring.addArray().add(lon - dLon).add(lat + dLat);
+        a.put("homeFor", "me");
+        return a;
+    }
+
+    @Test
+    @DisplayName("the roof drawn in the app: its south half (30 m² of plan at 35°), less the chimney kept free")
+    void drawnRoof() {
+        Result r = run(drawn(10, 6));
+        double half = 30 / Math.cos(Math.toRadians(35));
+        assertThat(r.roofPlaneM2()).isCloseTo(half - 2, within(0.05));
+        assertThat(r.yieldPerKwp()).isEqualTo(Range.exactly(1220)); // the half facing south
+        assertThat(r.roofNotes().get(0)).startsWith("Roof drawn in the app: gabled, 35°");
+    }
+
+    @Test
+    @DisplayName("a ridge running north–south: both halves, facing east and west")
+    void drawnEastWest() {
+        Result r = run(drawn(6, 10));
+        double half = 30 / Math.cos(Math.toRadians(35));
+        assertThat(r.roofPlaneM2()).isCloseTo(2 * half - 2, within(0.1));
+        assertThat(r.yieldPerKwp().typical()).isCloseTo(1220 * 0.80, within(1e-6));
+    }
+
+    @Test
+    @DisplayName("what was drawn on the roof replaces the chimney of the earlier step")
+    void drawnThings() {
+        ObjectNode a = drawn(10, 6);
+        a.putArray("roofThings").addObject().put("kind", "skylight").put("x", 0).put("y", -2);
+        double half = 30 / Math.cos(Math.toRadians(35));
+        assertThat(run(a).roofPlaneM2()).isCloseTo(half - 1.6 * 1.4, within(0.05));
+    }
+
+    @Test
+    @DisplayName("a block of flats: no roof drawn, the size buttons as before")
+    void block() {
+        ObjectNode a = drawn(10, 6);
+        a.put("noPlot", true);
+        assertThat(run(a).roofPlaneM2()).isCloseTo(28, within(1e-9));
+    }
 }
