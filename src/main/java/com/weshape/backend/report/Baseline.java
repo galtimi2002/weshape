@@ -312,6 +312,11 @@ public final class Baseline {
      * A flat in a block, as drawn in the app (Timi, 2026-11-30): the share of a house's heating it
      * needs by where it is ({@link FlatPosition}); 1 for a house, or a flat not drawn.
      */
+    /** [flatFactor] of the answers, for tests. */
+    static double factorForTest(JsonNode answers, String country, double[] hdd) {
+        return new Baseline(answers, country, hdd).flatFactor();
+    }
+
     double flatFactor() {
         if (!a.path("noPlot").asBoolean(false)) return 1;
         JsonNode f = a.path("flatSpot");

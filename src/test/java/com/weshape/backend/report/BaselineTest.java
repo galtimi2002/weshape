@@ -183,4 +183,44 @@ class BaselineTest {
         double heating = 120 * 160 * factor / 0.83 / 11.0;
         assertThat(line(r, Energy.GAS).amountYear()).isCloseTo(88 * 4 + heating, within(0.01));
     }
+
+    /** A drawn flat, 10 × 8 m with 6 m² of windows, on [level] of a block of [floors] levels. */
+    static ObjectNode flat(int level, int floors) {
+        ObjectNode a = SampleAnswers.answers();
+        a.put("noPlot", true);
+        a.putArray("around").addObject().put("id", "block").put("main", true).put("floors", floors);
+        ObjectNode flat = a.putObject("flatSpot").put("wall", 0).put("along", 0.5).put("level", level)
+                .put("widthM", 10).put("depthM", 8).put("heightM", 2.7);
+        flat.putArray("windows").addObject().put("s", 3).put("z", 1.2).put("w", 3).put("h", 2);
+        return a;
+    }
+
+    static double factor(ObjectNode a) {
+        return Baseline.factorForTest(a, "RO", CLUJ);
+    }
+
+    @Test
+    @DisplayName("where the flat is, read from the drawing: top floor, ground floor, corner")
+    void flatPositionRead() {
+        double middle = com.weshape.backend.calc.FlatPosition.factor(10, 8, false, false, false, 6);
+        assertThat(factor(flat(3, 5))).isCloseTo(middle, within(1e-12));
+        assertThat(factor(flat(5, 5))).isCloseTo(com.weshape.backend.calc.FlatPosition.factor(10, 8, false, true, false, 6), within(1e-12));
+        assertThat(factor(flat(1, 5))).isCloseTo(com.weshape.backend.calc.FlatPosition.factor(10, 8, false, false, true, 6), within(1e-12));
+        double corner = com.weshape.backend.calc.FlatPosition.factor(10, 8, true, false, false, 6);
+        ObjectNode inCorner = flat(3, 5);
+        ((ObjectNode) inCorner.get("flatSpot")).put("end", 1);
+        assertThat(factor(inCorner)).isCloseTo(corner, within(1e-12));
+        ObjectNode cornerWindow = flat(3, 5);
+        ((ObjectNode) cornerWindow.get("flatSpot").get("windows").get(0)).put("corner", 1.0);
+        assertThat(factor(cornerWindow)).isCloseTo(com.weshape.backend.calc.FlatPosition.factor(10, 8, true, false, false, 6), within(1e-12));
+    }
+
+    @Test
+    @DisplayName("a house, or a flat without its sizes: heated as a house")
+    void notAFlat() {
+        assertThat(factor(SampleAnswers.answers())).isEqualTo(1);
+        ObjectNode noSizes = flat(3, 5);
+        ((ObjectNode) noSizes.get("flatSpot")).remove("widthM");
+        assertThat(factor(noSizes)).isEqualTo(1);
+    }
 }
