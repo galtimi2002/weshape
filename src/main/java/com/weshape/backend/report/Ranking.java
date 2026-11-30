@@ -118,6 +118,17 @@ public final class Ranking {
                          List<Scored> addOns, List<Left> notRecommended, List<Left> needsPrice, double billsYear,
                          double co2Year, List<Candidate> candidates) {
 
+        /** The same ranking without these options anywhere (a protected area rules them out). */
+        public Result without(Set<String> names) {
+            if (names.isEmpty()) return this;
+            return new Result(priority, weights,
+                    ranked.stream().filter(s -> !names.contains(s.candidate().name())).toList(),
+                    addOns.stream().filter(s -> !names.contains(s.candidate().name())).toList(),
+                    notRecommended.stream().filter(l -> !names.contains(l.name())).toList(),
+                    needsPrice.stream().filter(l -> !names.contains(l.name())).toList(), billsYear, co2Year,
+                    candidates.stream().filter(c -> !names.contains(c.name())).toList());
+        }
+
         /** Every scored option, the main ones first. */
         public List<Scored> scored() {
             List<Scored> all = new ArrayList<>(ranked);

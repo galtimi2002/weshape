@@ -14,6 +14,7 @@ import com.weshape.backend.geo.GeoData;
 import com.weshape.backend.geo.GeoPoint;
 import com.weshape.backend.hydro.HydroData;
 import com.weshape.backend.hydro.HydroPoint;
+import com.weshape.backend.protect.ProtectedData;
 import com.weshape.backend.prices.CountryTable;
 import com.weshape.backend.solar.SolarPoint;
 import com.weshape.backend.solar.SolarResource;
@@ -45,9 +46,11 @@ public class ReportService {
     private final HydroData hydro;
     private final BioData bio;
     private final GeoData geo;
+    private final ProtectedData protectedAreas;
 
     public ReportService(AssessmentRepository repository, ObjectMapper mapper, ClimateData climate,
-                         SolarResource solar, WindData wind, HydroData hydro, BioData bio, GeoData geo) {
+                         SolarResource solar, WindData wind, HydroData hydro, BioData bio, GeoData geo,
+                         ProtectedData protectedAreas) {
         this.repository = repository;
         this.mapper = mapper;
         this.climate = climate;
@@ -56,6 +59,7 @@ public class ReportService {
         this.hydro = hydro;
         this.bio = bio;
         this.geo = geo;
+        this.protectedAreas = protectedAreas;
     }
 
     /** The report of one of the person's own assessments as PDF; someone else's is "not found". */
@@ -79,7 +83,8 @@ public class ReportService {
         if (texts(answers, "spaces").contains("balcony")) found = found.withUpright(upright(lat, lon, answers));
         // For the shade on a roof or balcony drawn in the app: how much of the light is diffuse, month by month.
         if (DrawnScene.of(answers) != null) found = found.withDiffuse(look("diffuse light", () -> solar.diffuseShare(lat, lon)).value());
-        return html(a, answers, climate.monthlyMeanC(lat, lon), found);
+        Look<ProtectedData.Check> protection = look("protected areas", () -> protectedAreas.check(lat, lon, a.getCountry()));
+        return html(a, answers, climate.monthlyMeanC(lat, lon), found, protection.value(), protection.unavailable());
     }
 
     /** What the maps have at the place; nothing there, or the data unreadable, is said on the page. */
@@ -128,6 +133,15 @@ public class ReportService {
      * @param found        what the maps have at the place; null leaves the resource table out
      */
     static String html(Assessment a, JsonNode answers, double[] monthlyMeanC, Resources.Found found) {
+        return html(a, answers, monthlyMeanC, found, null, false);
+    }
+
+    /**
+     * @param protectedAreas the protected areas at and near the place; null when not checked
+     * @param protectedUnavailable the check was tried but the data could not be read
+     */
+    static String html(Assessment a, JsonNode answers, double[] monthlyMeanC, Resources.Found found,
+                       ProtectedData.Check protectedAreas, boolean protectedUnavailable) {
         ReportFormat f = new ReportFormat(a.getCountry(), a.getUnitSystem(), a.getCurrency());
         Baseline.Result baseline = Baseline.of(answers, a.getCountry(), monthlyMeanC);
         List<Resources.Row> resources = found == null ? null : Resources.of(answers, f, a.getLatitude(), found);
@@ -147,13 +161,16 @@ public class ReportService {
                 table);
         Scoring scoring = Scoring.bundled();
         Ranking.Options options = new Ranking.Options(roof, balconyResult, water, heat, boilers, other);
-        Ranking.Result ranking = Ranking.of(answers, a.getCurrency(), baseline, options, scoring, table);
+        // A water or wind turbine, a borehole or biogas in a protected area is left out of the ranking (Timi, 2026-12-01).
+        Protection.Effect protection = Protection.apply(Ranking.of(answers, a.getCurrency(), baseline, options, scoring,
+                table), protectedAreas, protectedUnavailable);
+        Ranking.Result ranking = protection.ranking();
 
         // As in the sample report: page 1 the summary, then "Your situation", then how the options were ranked.
         List<String> pages = new ArrayList<>();
         pages.add(new SummaryPage(ranking, options, answers, baseline, f, found, monthlyMeanC).html());
         pages.add(page2);
-        pages.add(new RankingPage(ranking, scoring, f, table).html());
+        pages.add(new RankingPage(ranking, scoring, f, table).html() + protection.rankingNote());
         // Then a page for each ranked option only, numbered as in the ranked options table, best first (Timi,
         // 2026-11-22); options that do not suit the home are named with the reason on page 1, without a page.
         String country = new java.util.Locale.Builder().setRegion(a.getCountry()).build().getDisplayCountry(java.util.Locale.ENGLISH);
@@ -161,6 +178,9 @@ public class ReportService {
                 : found.solar().pvoutMonthly(), balconyResult, country, water, heat, boilers, other));
         // After the option pages, as in the sample report: how robust the results are.
         pages.add(new SensitivityPage(Sensitivity.of(ranking, scoring), ranking, f).html());
+        // What was left out, or is close to, a protected area, and the drilling note.
+        String protectedPage = protection.page();
+        if (protectedPage != null) pages.add(protectedPage);
         // The last two pages; the red notice only on the very last one (Timi, 2026-11-22).
         ClosingPages closing = new ClosingPages(f, a.getCountry(), a.getCurrency(), table, new ClosingPages.Dates(
                 a.getStartedOn(), a.getMadeOn(), a.getValidUntil(), com.weshape.backend.assessment.ReportDates.todayUtc()));

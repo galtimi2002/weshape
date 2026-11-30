@@ -88,6 +88,8 @@ public final class ClosingPages {
         out.add(new String[]{"Solar resource", "PVGIS 5.3, European Commission Joint Research Centre"});
         out.add(new String[]{"Wind resource", "Global Wind Atlas 4.0, Technical University of Denmark (DTU) and World Bank Group"});
         out.add(new String[]{"Rivers", "RiverATLAS (HydroSHEDS)"});
+        out.add(new String[]{"Protected areas", "Natura 2000 (end 2024) and Nationally designated areas (2026), European "
+                + "Environment Agency; outside Europe, © OpenStreetMap contributors"});
         out.add(new String[]{"Biomass around you", "MapSPAM 2020 (IFPRI); ESA CCI Biomass"});
         out.add(new String[]{"Ground temperature", "SoilTemp (Lembrechts et al. 2022); Global Heat Flow Database 2024 (IHFC)"});
         out.add(new String[]{"Climate", "ERA5 monthly temperatures, Copernicus Climate Change Service (ECMWF)"});

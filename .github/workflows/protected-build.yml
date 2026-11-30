@@ -1,0 +1,120 @@
+name: Build protected areas
+
+# Builds the protected areas the report checks (Timi, 2026-12-01): Natura 2000 end 2024 and the Nationally
+# designated areas of July 2026 (both EEA, CC BY 4.0), and outside Europe the OpenStreetMap protected areas
+# through Overture Maps (ODbL), as vector tiles at zoom 10, and uploads them to R2:
+# protected/tiles/areas.tiles (all tiles) and protected/tiles/areas.index (where each is).
+# The index goes up last; the backend checks protected areas once it is there.
+# Run from the Actions tab with "Run workflow", about once a year (the EEA publishes once a year).
+#
+# With "upload" off it only builds and reports the sizes (job summary).
+#
+# Needs the repository secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
+# R2_SECRET_ACCESS_KEY and R2_BUCKET (the same as the wind workflows).
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to R2 (off: only build and report the sizes)"
+        type: boolean
+        default: true
+      release:
+        description: "Overture release (empty: the newest)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: protected-areas
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Make room on the disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Install GDAL, aria2, DuckDB and tippecanoe
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gdal-bin aria2 build-essential libsqlite3-dev zlib1g-dev > /dev/null
+          pip install --quiet duckdb
+          ogr2ogr --version
+          git clone --depth 1 https://github.com/felt/tippecanoe.git /tmp/tippecanoe
+          make -C /tmp/tippecanoe -j"$(nproc)" > /dev/null
+          sudo make -C /tmp/tippecanoe install > /dev/null
+          tippecanoe --version
+
+      - name: Find the Overture release
+        run: |
+          release="${{ inputs.release }}"
+          if [ -z "$release" ]; then
+            release=$(AWS_ACCESS_KEY_ID= AWS_SECRET_ACCESS_KEY= AWS_DEFAULT_REGION=us-west-2 \
+              aws s3 ls s3://overturemaps-us-west-2/release/ --no-sign-request | awk '{print $2}' | tr -d / | sort -V | tail -1)
+          fi
+          [ -n "$release" ] || { echo "No Overture release found"; exit 1; }
+          echo "RELEASE=$release" >> "$GITHUB_ENV"
+          echo "Overture release: $release"
+
+      - name: Protected areas as GeoJSON
+        env:
+          PYTHONUNBUFFERED: "1"
+        # Overture's bucket is public: without this, DuckDB would sign the requests with the R2 key.
+        run: |
+          env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_DEFAULT_REGION \
+            python3 tool/protected_build.py src "$RELEASE" areas.geojsons
+          rm -rf src
+          ls -lh areas.geojsons
+          df -h /
+
+      - name: Vector tiles
+        run: |
+          # Zoom 10 only: the backend reads the tile at the place and its neighbours; no map draws them.
+          tippecanoe -o areas.mbtiles -l areas -Z10 -z10 -P --force \
+            --no-feature-limit --no-tile-size-limit --buffer=16 --detect-shared-borders \
+            --attribution='EEA (CC BY 4.0); © OpenStreetMap contributors (ODbL)' areas.geojsons
+          rm areas.geojsons
+          ls -lh areas.mbtiles
+
+      - name: Pack the tiles
+        run: |
+          python3 tool/hydro_pack_tiles.py areas.mbtiles out areas
+          ls -lh out
+          {
+            echo "### Protected area tiles"
+            echo '```'
+            ls -lh out
+            cat areas.geojsons.json; echo
+            cat out/areas.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload to R2
+        if: ${{ inputs.upload }}
+        run: |
+          aws configure set default.s3.multipart_chunksize 64MB
+          # The tile file first, the index last (the backend switches once the index is there).
+          for ext in tiles index json; do
+            for attempt in 1 2 3 4 5; do
+              aws s3 cp "out/areas.$ext" "s3://$BUCKET/protected/tiles/areas.$ext" \
+                --endpoint-url "$ENDPOINT" --only-show-errors && break
+              [ "$attempt" = 5 ] && exit 1
+              echo "upload of $ext failed, trying again ($attempt)"; sleep 20
+            done
+          done
+          echo "Uploaded to R2: protected/tiles/" >> "$GITHUB_STEP_SUMMARY"

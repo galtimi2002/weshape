@@ -1,0 +1,309 @@
+package com.weshape.backend.protect;
+
+import com.weshape.backend.wind.RangeSource;
+import com.weshape.backend.wind.RangeSources;
+import com.weshape.backend.wind.TileIndex;
+import com.weshape.backend.wind.WindData.ByteCache;
+import java.io.ByteArrayInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.GZIPInputStream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * Protected areas around a place (Timi, 2026-12-01): is it inside one, or within {@value #NEAR_M} m of one?
+ * The areas are vector tiles at zoom {@value #ZOOM} built by the "Build protected areas" workflow
+ * (tool/protected_build.py) and kept in the same R2 bucket as the wind data under protected/tiles/:
+ * <ul>
+ *   <li>Natura 2000, end 2024 (EEA, CC BY 4.0): source 0;</li>
+ *   <li>Nationally designated areas (NatDA, formerly CDDA), July 2026 (EEA, CC BY 4.0): source 1;</li>
+ *   <li>OpenStreetMap protected areas, through Overture Maps (ODbL): source 2.</li>
+ * </ul>
+ * In the countries the EEA data covers in full, only the EEA data counts; elsewhere OpenStreetMap is used too, and
+ * the check is marked as possibly incomplete. Each area is strict (s = 2: Natura 2000, national parks, nature
+ * reserves...) or a landscape protection (s = 1: IUCN category V or VI, which often allows building).
+ */
+@Component
+public class ProtectedData {
+
+    private static final Logger log = LoggerFactory.getLogger(ProtectedData.class);
+
+    public static final String LAYER = "areas";
+    public static final int ZOOM = 10;
+    /** "Near": closer than this to an area. */
+    public static final double NEAR_M = 1000;
+    public static final String SOURCE_EEA = "Natura 2000 (end 2024) and Nationally designated areas (July 2026), "
+            + "European Environment Agency (CC BY 4.0)";
+    public static final String SOURCE_OSM = "© OpenStreetMap contributors (ODbL), through Overture Maps";
+
+    /** The EU and the other countries whose protected areas the EEA data holds in full. */
+    static final Set<String> EEA_FULL = Set.of("AT", "BE", "BG", "HR", "CY", "CZ", "DK", "FI", "FR", "DE", "GR",
+            "HU", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
+            "IS", "LI", "NO", "CH", "AL", "BA", "ME", "MK", "RS", "XK");
+    /** The EEA may not show some of these countries' national areas (EE, IE: Natura 2000 is complete). */
+    static final Set<String> EEA_PARTIAL = Set.of("EE", "IE", "TR");
+
+    private static final long RETRY_AFTER_MS = 5 * 60 * 1000;
+    private static final double EARTH_CIRCUMFERENCE_M = 40_075_016.686;
+
+    public enum Source { NATURA_2000, NATIONAL, OPENSTREETMAP }
+
+    /**
+     * One protected area at or near the place.
+     *
+     * @param strict    true for Natura 2000, national parks, nature reserves and the like; false for a landscape
+     *                  protection (IUCN V/VI), where building is often allowed
+     * @param distanceM 0 when the place is inside
+     */
+    public record Area(String name, String code, Source source, boolean strict, boolean inside, int distanceM) {
+    }
+
+    /**
+     * @param inside   the areas the place is in
+     * @param near     the areas within {@value #NEAR_M} m that the place is not in, nearest first
+     * @param complete false where the data may miss areas (outside the countries the EEA covers in full)
+     */
+    public record Check(List<Area> inside, List<Area> near, boolean complete) {
+
+        /** The place is in a strict protected area. */
+        public Area strictInside() {
+            return inside.stream().filter(Area::strict).findFirst().orElse(null);
+        }
+    }
+
+    private final RangeSource source;
+    private final String prefix;
+    private final ByteCache cache = new ByteCache(16L * 1024 * 1024);
+    private volatile TileIndex index;
+    private volatile long checkedAt;
+
+    @Autowired
+    public ProtectedData(
+            @Value("${weshape.wind.r2.account-id:}") String accountId,
+            @Value("${weshape.wind.r2.bucket:}") String bucket,
+            @Value("${weshape.wind.r2.access-key-id:}") String accessKey,
+            @Value("${weshape.wind.r2.secret-access-key:}") String secretKey,
+            @Value("${weshape.wind.local-dir:}") String localDir,
+            @Value("${weshape.protected.prefix:protected/tiles/}") String prefix) {
+        this(RangeSources.configured(accountId, bucket, accessKey, secretKey, localDir), prefix);
+    }
+
+    public ProtectedData(RangeSource source, String prefix) {
+        this.source = source;
+        this.prefix = prefix;
+        if (source != null) {
+            Thread.ofVirtual().name("protected-warm-up").start(this::index);
+        }
+    }
+
+    /** True when the protected-area tiles can be read. */
+    public boolean available() {
+        return index() != null;
+    }
+
+    /** The protected areas at and within {@value #NEAR_M} m of the place, for a home in this country (ISO code). */
+    public Check check(double lat, double lon, String country) {
+        TileIndex idx = require();
+        String c = country == null ? "" : country.toUpperCase();
+        boolean eeaOnly = EEA_FULL.contains(c);
+        boolean complete = eeaOnly;
+        if (Math.abs(lat) > 85) {
+            return new Check(List.of(), List.of(), complete);
+        }
+        int n = 1 << ZOOM;
+        double gx = (lon + 180) / 360 * n;
+        double latRad = Math.toRadians(lat);
+        double gy = (1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n;
+        double tileMeters = EARTH_CIRCUMFERENCE_M * Math.cos(latRad) / n;
+        double r = NEAR_M / tileMeters;
+
+        Map<String, double[]> best = new LinkedHashMap<>(); // key -> {inside 0/1, distance in tiles}
+        Map<String, AreaTile.Feature> what = new LinkedHashMap<>();
+        for (int ty = (int) Math.floor(gy - r); ty <= (int) Math.floor(gy + r); ty++) {
+            if (ty < 0 || ty >= n) {
+                continue;
+            }
+            for (int tx = (int) Math.floor(gx - r); tx <= (int) Math.floor(gx + r); tx++) {
+                int wx = Math.floorMod(tx, n);
+                AreaTile.Layer layer = decode(idx, wx, ty);
+                if (layer == null) {
+                    continue;
+                }
+                double px = (gx - tx) * layer.extent();
+                double py = (gy - ty) * layer.extent();
+                boolean placeHere = (int) Math.floor(gx) == tx && (int) Math.floor(gy) == ty;
+                for (AreaTile.Feature f : layer.features()) {
+                    int src = (int) f.number("src");
+                    if (eeaOnly && src == 2) {
+                        continue;
+                    }
+                    boolean in = placeHere && inside(f, px, py);
+                    double d = in ? 0 : distance(f, px, py, layer.extent()) / layer.extent();
+                    if (!in && d > r) {
+                        continue;
+                    }
+                    String key = src + "|" + f.text("c") + "|" + f.text("n");
+                    double[] prev = best.get(key);
+                    if (prev == null) {
+                        best.put(key, new double[] {in ? 1 : 0, d});
+                        what.put(key, f);
+                    } else {
+                        prev[0] = Math.max(prev[0], in ? 1 : 0);
+                        prev[1] = Math.min(prev[1], d);
+                    }
+                }
+            }
+        }
+        List<Area> inside = new ArrayList<>();
+        List<Area> near = new ArrayList<>();
+        for (var e : best.entrySet()) {
+            AreaTile.Feature f = what.get(e.getKey());
+            boolean in = e.getValue()[0] > 0;
+            int src = (int) f.number("src");
+            Source s = src == 0 ? Source.NATURA_2000 : src == 1 ? Source.NATIONAL : Source.OPENSTREETMAP;
+            String name = f.text("n");
+            Area a = new Area(name == null || name.isBlank() ? null : name, f.text("c"), s, f.number("s") >= 2, in,
+                    in ? 0 : (int) Math.round(e.getValue()[1] * tileMeters));
+            (in ? inside : near).add(a);
+        }
+        Comparator<Area> order = Comparator.comparing((Area a) -> !a.strict()).thenComparingInt(Area::distanceM)
+                .thenComparing(a -> a.source().ordinal());
+        inside.sort(order);
+        near.sort(Comparator.comparingInt(Area::distanceM).thenComparing(order));
+        return new Check(List.copyOf(inside), List.copyOf(near), complete);
+    }
+
+    /** Even-odd rule over all the rings: inside the outer ring and not in a hole. */
+    static boolean inside(AreaTile.Feature f, double px, double py) {
+        boolean in = false;
+        for (int[] ring : f.rings()) {
+            for (int i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+                double xi = ring[i], yi = ring[i + 1], xj = ring[j], yj = ring[j + 1];
+                if ((yi > py) != (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) {
+                    in = !in;
+                }
+            }
+        }
+        return in;
+    }
+
+    /**
+     * Shortest distance from the place to the area's edge, in tile units. The edges where the tile cut the area
+     * (outside the tile, along its buffer) are not real borders and are skipped; the next tile has the real ones.
+     */
+    static double distance(AreaTile.Feature f, double px, double py, int extent) {
+        double best = Double.MAX_VALUE;
+        for (int[] ring : f.rings()) {
+            for (int i = 0; i + 3 < ring.length; i += 2) {
+                int ax = ring[i], ay = ring[i + 1], bx = ring[i + 2], by = ring[i + 3];
+                if (cut(ax, bx, extent) && ax == bx || cut(ay, by, extent) && ay == by) {
+                    continue;
+                }
+                best = Math.min(best, segment(px, py, ax, ay, bx, by));
+            }
+        }
+        return best;
+    }
+
+    private static boolean cut(int a, int b, int extent) {
+        return (a < 0 && b < 0) || (a > extent && b > extent);
+    }
+
+    private static double segment(double px, double py, double ax, double ay, double bx, double by) {
+        double dx = bx - ax;
+        double dy = by - ay;
+        double len2 = dx * dx + dy * dy;
+        double t = len2 == 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len2));
+        double cx = ax + t * dx - px;
+        double cy = ay + t * dy - py;
+        return Math.sqrt(cx * cx + cy * cy);
+    }
+
+    private AreaTile.Layer decode(TileIndex idx, int x, int y) {
+        String key = ZOOM + "/" + x + "/" + y;
+        byte[] data = cache.get(key);
+        if (data == null) {
+            long[] at = idx.find(ZOOM, x, y);
+            if (at == null) {
+                data = new byte[0];
+            } else {
+                try {
+                    data = source.read(prefix + LAYER + ".tiles", at[0], (int) at[1]);
+                } catch (IOException e) {
+                    log.warn("Protected areas: tile {} unreadable: {}", key, e.getMessage());
+                    throw new ProtectedUnavailableException();
+                }
+            }
+            cache.put(key, data);
+        }
+        if (data.length == 0) {
+            return null;
+        }
+        try {
+            return AreaTile.layer(gunzip(data), LAYER);
+        } catch (IOException e) {
+            log.warn("Protected areas: tile {} unreadable: {}", key, e.getMessage());
+            throw new ProtectedUnavailableException();
+        }
+    }
+
+    static byte[] gunzip(byte[] data) throws IOException {
+        if (data.length < 2 || (data[0] & 0xff) != 0x1f || (data[1] & 0xff) != 0x8b) {
+            return data;
+        }
+        try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(data))) {
+            return in.readAllBytes();
+        }
+    }
+
+    private TileIndex require() {
+        TileIndex idx = index();
+        if (idx == null) {
+            throw new ProtectedUnavailableException();
+        }
+        return idx;
+    }
+
+    private TileIndex index() {
+        TileIndex idx = index;
+        if (idx != null || source == null) {
+            return idx;
+        }
+        synchronized (this) {
+            if (index != null) {
+                return index;
+            }
+            if (checkedAt != 0 && System.currentTimeMillis() - checkedAt < RETRY_AFTER_MS) {
+                return null;
+            }
+            checkedAt = System.currentTimeMillis();
+            try {
+                index = TileIndex.parse(source.readAll(prefix + LAYER + ".index"));
+                log.info("Protected areas: {} tiles from {}", index.size(), source.describe());
+            } catch (FileNotFoundException e) {
+                log.info("Protected areas: no tiles yet ({}{}.index)", prefix, LAYER);
+            } catch (IOException e) {
+                log.warn("Protected areas: tile index unreadable: {}", e.getMessage());
+            }
+            return index;
+        }
+    }
+
+    /** The protected-area tiles cannot be read right now (not built yet, not configured, or unreachable). */
+    public static class ProtectedUnavailableException extends RuntimeException {
+        public ProtectedUnavailableException() {
+            super("Protected area data is not available");
+        }
+    }
+}
