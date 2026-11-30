@@ -19,13 +19,18 @@ import java.util.regex.Pattern;
  * <pre>
  * { "companies": [ {
  *     "id": "solarnord", "name": "SolarNord SRL", "logo": "solarnord.png",
- *     "areas": [ { "country": "RO", "regions": ["Cluj", "Alba"] } ],
+ *     "areas": [ { "country": "RO", "regions": [ { "code": "RO-CJ", "name": "Cluj" },
+ *                                                { "code": "RO-AB", "name": "Alba" } ] } ],
  *     "systems": ["ROOFTOP_PV", "BATTERY"],
  *     "website": "https://solarnord.ro", "phone": "+40 264 123 456",
  *     "about": { "ro": "…", "hu": "…", "en": "…" },
  *     "consent": "2026-12-03", "active": true
  * } ] }
  * </pre>
+ *
+ * A region is its ISO 3166-2 code (installers/region-codes.txt lists them) with its name beside it, so the file
+ * stays readable; the code is what counts. A name that does not look like the code's region is a warning, and
+ * the company is still listed.
  */
 final class InstallerFile {
 
@@ -35,43 +40,47 @@ final class InstallerFile {
     static final Pattern COUNTRY = Pattern.compile("[A-Z]{2}");
     static final Pattern PHONE = Pattern.compile("\\+?[0-9][0-9 ()./-]{4,28}");
     static final Pattern LANG = Pattern.compile("[a-z]{2}");
+    static final Pattern REGION = Pattern.compile("[A-Z]{2}-[A-Z0-9]{1,3}");
     static final int MAX_NAME = 80;
     static final int MAX_ABOUT = 400;
 
-    /** The companies that can be shown, and what was wrong with the others. */
-    record Parsed(List<Installer> installers, List<String> problems) {
+    /** The companies that can be shown, what was wrong with the others, and what looks odd in the ones kept. */
+    record Parsed(List<Installer> installers, List<String> problems, List<String> warnings) {
     }
 
     private InstallerFile() {
     }
 
-    static Parsed parse(JsonNode root) {
+    static Parsed parse(JsonNode root, RegionList regionList) {
         List<Installer> out = new ArrayList<>();
         List<String> problems = new ArrayList<>();
+        List<String> warnings = new ArrayList<>();
         JsonNode list = root == null ? null : root.get("companies");
         if (list == null || !list.isArray()) {
             problems.add("the file needs a \"companies\" list");
-            return new Parsed(out, problems);
+            return new Parsed(out, problems, warnings);
         }
         Set<String> ids = new HashSet<>();
         for (int i = 0; i < list.size(); i++) {
             JsonNode c = list.get(i);
             String where = "company " + (i + 1);
             try {
-                Installer one = company(c);
+                List<String> odd = new ArrayList<>();
+                Installer one = company(c, regionList, odd);
                 if (one == null) continue; // not active
                 if (!ids.add(one.id())) throw new IllegalArgumentException("id \"" + one.id() + "\" is used twice");
                 out.add(one);
+                odd.forEach(w -> warnings.add(where + " (" + one.id() + "): " + w));
             } catch (IllegalArgumentException e) {
                 String id = c.path("id").asText("");
                 problems.add(where + (id.isEmpty() ? "" : " (" + id + ")") + ": " + e.getMessage());
             }
         }
-        return new Parsed(List.copyOf(out), List.copyOf(problems));
+        return new Parsed(List.copyOf(out), List.copyOf(problems), List.copyOf(warnings));
     }
 
     /** One company, or null when it is switched off ("active": false). */
-    private static Installer company(JsonNode c) {
+    private static Installer company(JsonNode c, RegionList regionList, List<String> warnings) {
         if (!c.isObject()) throw new IllegalArgumentException("not an object");
         if (!c.path("active").asBoolean(true)) return null;
 
@@ -96,9 +105,22 @@ final class InstallerFile {
             if (r != null && !r.isNull()) {
                 if (!r.isArray()) throw new IllegalArgumentException("regions must be a list");
                 for (JsonNode x : r) {
-                    String region = x.asText("").trim();
-                    if (region.isEmpty()) throw new IllegalArgumentException("an empty region in " + country);
-                    if (!regions.contains(region)) regions.add(region);
+                    if (!x.isObject()) {
+                        throw new IllegalArgumentException("a region in " + country
+                                + " must be a code with its name: {\"code\": \"RO-CJ\", \"name\": \"Cluj\"}");
+                    }
+                    String code = x.path("code").asText("").trim().toUpperCase();
+                    String regionName = x.path("name").asText("").trim();
+                    if (!REGION.matcher(code).matches() || !regionList.has(country, code)) {
+                        throw new IllegalArgumentException("\"" + code + "\" is not a region code of " + country
+                                + " (see installers/region-codes.txt)");
+                    }
+                    if (regionName.isEmpty()) throw new IllegalArgumentException(code + " needs its name beside the code");
+                    if (!regionList.fits(code, regionName)) {
+                        warnings.add("\"" + regionName + "\" does not look like " + code + " (" + regionList.name(code, "en")
+                                + "); the code counts");
+                    }
+                    if (!regions.contains(code)) regions.add(code);
                 }
             }
             areas.add(new Installer.Area(country, List.copyOf(regions)));

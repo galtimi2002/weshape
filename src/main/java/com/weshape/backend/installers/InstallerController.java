@@ -28,16 +28,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class InstallerController {
 
     private final InstallerDirectory directory;
+    private final RegionList regionList;
     private final ObjectMapper json;
 
-    public InstallerController(InstallerDirectory directory, ObjectMapper json) {
+    public InstallerController(InstallerDirectory directory, RegionList regionList, ObjectMapper json) {
         this.directory = directory;
+        this.regionList = regionList;
         this.json = json;
     }
 
     /**
-     * The companies in a country, optionally in one region and for some systems, alphabetical by name; and the
-     * regions the country's companies name, for the region list.
+     * The companies in a country, optionally in one region (its code, "RO-CJ") and for some systems, alphabetical
+     * by name; and all of the country's regions with what they are called (county, state...), for the region list.
      */
     @GetMapping
     public ObjectNode list(@RequestParam String country, @RequestParam(required = false) String region,
@@ -45,8 +47,8 @@ public class InstallerController {
                            @RequestParam(required = false) String lang) {
         String c = country.trim().toUpperCase();
         if (!InstallerFile.COUNTRY.matcher(c).matches()) throw new ValidationException("country", "A two-letter country code");
-        String r = region == null || region.isBlank() ? null : region.trim();
-        if (r != null && r.length() > 80) throw new ValidationException("region", "At most 80 characters");
+        String r = region == null || region.isBlank() ? null : region.trim().toUpperCase();
+        if (r != null && !InstallerFile.REGION.matcher(r).matches()) throw new ValidationException("region", "A region code, like RO-CJ");
         String l = lang != null && InstallerFile.LANG.matcher(lang).matches() ? lang : null;
         Set<InstallerSystem> systems = EnumSet.noneOf(InstallerSystem.class);
         if (system != null) {
@@ -61,8 +63,10 @@ public class InstallerController {
 
         ObjectNode out = json.createObjectNode();
         out.put("country", c);
+        String type = regionList.type(c);
+        if (type != null) out.put("regionType", type);
         ArrayNode regions = out.putArray("regions");
-        directory.regions(c, l).forEach(regions::add);
+        directory.regions(c, l).forEach(x -> regions.addObject().put("code", x.code()).put("name", x.name()));
         ArrayNode list = out.putArray("companies");
         for (Installer i : directory.find(c, r, systems, l)) {
             ObjectNode o = list.addObject();
@@ -70,7 +74,7 @@ public class InstallerController {
             o.put("name", i.name());
             if (i.logo() != null) o.put("logo", "/api/v1/installers/logos/" + i.logo());
             ArrayNode rs = o.putArray("regions");
-            i.in(c).regions().forEach(rs::add);
+            regionList.sorted(i.in(c).regions(), l).forEach(x -> rs.addObject().put("code", x.code()).put("name", x.name()));
             ArrayNode ss = o.putArray("systems");
             i.systems().forEach(s -> ss.add(s.name()));
             if (i.website() != null) o.put("website", i.website());

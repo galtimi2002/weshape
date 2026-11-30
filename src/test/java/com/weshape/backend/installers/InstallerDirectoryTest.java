@@ -16,6 +16,8 @@ import org.junit.jupiter.api.io.TempDir;
 @DisplayName("Installers directory")
 class InstallerDirectoryTest {
 
+    private static final RegionList REGIONS = new RegionList(new ObjectMapper());
+
     @TempDir Path dir;
     private Path file;
     private InstallerDirectory directory;
@@ -23,7 +25,7 @@ class InstallerDirectoryTest {
     @BeforeEach
     void setUp() throws Exception {
         file = InstallerTestFiles.write(dir);
-        directory = new InstallerDirectory(new ObjectMapper(), file.toString());
+        directory = new InstallerDirectory(new ObjectMapper(), REGIONS, file.toString());
     }
 
     private static Set<InstallerSystem> none() {
@@ -43,10 +45,12 @@ class InstallerDirectoryTest {
     @Test
     @DisplayName("a region keeps its companies and those working in the whole country, still alphabetical")
     void region() {
-        assertThat(directory.find("RO", "Alba", none(), null)).extracting(Installer::id).containsExactly("aer-cald", "solarnord");
-        assertThat(directory.find("RO", "cluj", none(), null)).extracting(Installer::id)
+        assertThat(directory.find("RO", "RO-AB", none(), null)).extracting(Installer::id).containsExactly("aer-cald", "solarnord");
+        assertThat(directory.find("RO", "RO-CJ", none(), null)).extracting(Installer::id)
                 .containsExactly("aer-cald", "calor-verde", "solarnord");
-        assertThat(directory.find("RO", "Mureș", none(), null)).extracting(Installer::id).containsExactly("aer-cald", "calor-verde");
+        assertThat(directory.find("RO", "RO-MS", none(), null)).extracting(Installer::id).containsExactly("aer-cald", "calor-verde");
+        assertThat(directory.find("RO", "RO-TM", none(), null)).as("a county with no company of its own: only the whole-country ones")
+                .extracting(Installer::id).containsExactly("aer-cald");
     }
 
     @Test
@@ -56,7 +60,7 @@ class InstallerDirectoryTest {
                 .containsExactly("aer-cald", "calor-verde");
         assertThat(directory.find("RO", null, EnumSet.of(InstallerSystem.BATTERY, InstallerSystem.PELLET_BOILER), null))
                 .extracting(Installer::id).containsExactly("calor-verde", "solarnord");
-        assertThat(directory.find("RO", "Alba", EnumSet.of(InstallerSystem.MICRO_HYDRO), null)).isEmpty();
+        assertThat(directory.find("RO", "RO-AB", EnumSet.of(InstallerSystem.MICRO_HYDRO), null)).isEmpty();
     }
 
     @Test
@@ -75,10 +79,19 @@ class InstallerDirectoryTest {
     }
 
     @Test
-    @DisplayName("the region list: every region the country's companies name, alphabetical")
+    @DisplayName("the region list: all of the country's regions, with or without companies, alphabetical in the language")
     void regions() {
-        assertThat(directory.regions("RO", "ro")).containsExactly("Alba", "Cluj", "Mureș");
-        assertThat(directory.regions("HU", "hu")).containsExactly("Budapest", "Hajdú-Bihar");
+        var ro = directory.regions("RO", "ro");
+        assertThat(ro).hasSize(42).extracting(RegionList.Region::code).contains("RO-CJ", "RO-TM", "RO-B");
+        assertThat(ro.get(0)).isEqualTo(new RegionList.Region("RO-AB", "Alba"));
+        assertThat(ro).extracting(RegionList.Region::name).isSortedAccordingTo(InstallerDirectory.collator("ro"));
+        var hu = directory.regions("HU", "hu");
+        assertThat(hu).as("19 counties and Budapest; cities with county rights are in their county")
+                .hasSize(20).extracting(RegionList.Region::name)
+                .contains("Budapest", "Hajdú-Bihar megye", "Pest megye")
+                .doesNotContain("Debrecen", "Pécs")
+                .isSortedAccordingTo(InstallerDirectory.collator("hu"));
+        assertThat(directory.regions("XX", "hu")).isEmpty();
     }
 
     @Test
@@ -109,7 +122,7 @@ class InstallerDirectoryTest {
     @Test
     @DisplayName("the file shipped with the backend reads without problems")
     void builtIn() {
-        InstallerDirectory shipped = new InstallerDirectory(new ObjectMapper(), "");
+        InstallerDirectory shipped = new InstallerDirectory(new ObjectMapper(), REGIONS, "");
         assertThat(shipped.all()).isNotNull();
     }
 }

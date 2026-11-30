@@ -11,17 +11,18 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Companies file")
 class InstallerFileTest {
 
+    private static final RegionList REGIONS = new RegionList(new ObjectMapper());
     private final ObjectMapper json = new ObjectMapper();
 
     private InstallerFile.Parsed parse(String text) throws Exception {
-        return InstallerFile.parse(json.readTree(text));
+        return InstallerFile.parse(json.readTree(text), REGIONS);
     }
 
     /** One company with every field right, with one field replaced by the given JSON (null: left out). */
     private String company(String field, String value) throws Exception {
         ObjectNode c = (ObjectNode) json.readTree("""
                 {"id":"acme","name":"Acme","logo":"acme.png",
-                 "areas":[{"country":"RO","regions":["Cluj"]}],
+                 "areas":[{"country":"RO","regions":[{"code":"RO-CJ","name":"Cluj"}]}],
                  "systems":["ROOFTOP_PV"],"website":"https://acme.ro","phone":"+40 264 000 000",
                  "about":{"ro":"Panouri."},"consent":"2026-12-01"}""");
         if (field != null) {
@@ -36,11 +37,12 @@ class InstallerFileTest {
     void reads() throws Exception {
         InstallerFile.Parsed p = parse(InstallerTestFiles.COMPANIES);
         assertThat(p.problems()).isEmpty();
+        assertThat(p.warnings()).isEmpty();
         assertThat(p.installers()).extracting(Installer::id).containsExactly("solarnord", "calor-verde", "aer-cald", "napfeny");
         Installer s = p.installers().get(0);
         assertThat(s.name()).isEqualTo("SolarNord SRL");
         assertThat(s.logo()).isEqualTo("solarnord.png");
-        assertThat(s.in("RO").regions()).containsExactly("Cluj", "Alba");
+        assertThat(s.in("RO").regions()).containsExactly("RO-CJ", "RO-AB");
         assertThat(s.in("HU")).isNull();
         assertThat(s.systems()).containsExactlyInAnyOrder(InstallerSystem.ROOFTOP_PV, InstallerSystem.PLUG_IN_PV, InstallerSystem.BATTERY);
         assertThat(s.consent()).isEqualTo(LocalDate.of(2026, 12, 1));
@@ -72,6 +74,10 @@ class InstallerFileTest {
                 {"id", "\"Acme Ltd\""}, {"id", null}, {"name", null},
                 {"logo", "\"../secret.png\""}, {"logo", "\"acme.svg\""},
                 {"areas", "[]"}, {"areas", "[{\"country\":\"Romania\"}]"},
+                {"areas", "[{\"country\":\"RO\",\"regions\":[\"Cluj\"]}]"},
+                {"areas", "[{\"country\":\"RO\",\"regions\":[{\"code\":\"RO-XX\",\"name\":\"Cluj\"}]}]"},
+                {"areas", "[{\"country\":\"RO\",\"regions\":[{\"code\":\"HU-PE\",\"name\":\"Pest\"}]}]"},
+                {"areas", "[{\"country\":\"RO\",\"regions\":[{\"code\":\"RO-CJ\"}]}]"},
                 {"systems", "[]"}, {"systems", "[\"CLEAN_COOKING\"]"}, {"systems", "[\"NUCLEAR\"]"},
                 {"website", "\"javascript:alert(1)\""}, {"phone", "\"call us\""},
                 {"about", "{\"Romanian\":\"Panouri.\"}"}, {"consent", "\"soon\""}, {"consent", null},
@@ -81,6 +87,20 @@ class InstallerFileTest {
             assertThat(p.installers()).as(w[0] + " = " + w[1]).isEmpty();
             assertThat(p.problems()).as(w[0] + " = " + w[1]).hasSize(1);
         }
+    }
+
+    @Test
+    @DisplayName("a region is its code with its name in any language; a name not fitting the code is only a warning")
+    void regions() throws Exception {
+        for (String name : new String[] {"Cluj", "Kolozs megye", "Județul Cluj", "cluj"}) {
+            InstallerFile.Parsed p = parse(company("areas", "[{\"country\":\"RO\",\"regions\":[{\"code\":\"ro-cj\",\"name\":\"" + name + "\"}]}]"));
+            assertThat(p.installers()).as(name).singleElement().extracting(i -> i.in("RO").regions()).isEqualTo(java.util.List.of("RO-CJ"));
+            assertThat(p.warnings()).as(name).isEmpty();
+        }
+        InstallerFile.Parsed p = parse(company("areas", "[{\"country\":\"RO\",\"regions\":[{\"code\":\"RO-CJ\",\"name\":\"Alba\"}]}]"));
+        assertThat(p.installers()).hasSize(1);
+        assertThat(p.problems()).isEmpty();
+        assertThat(p.warnings()).singleElement().asString().contains("RO-CJ").contains("Cluj").contains("Alba");
     }
 
     @Test

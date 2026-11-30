@@ -11,13 +11,13 @@ import java.util.Set;
  *
  * @param id      short unique name, lower case: "solarnord"
  * @param logo    a picture's file name in the logos folder next to the file, or null
- * @param areas   where the company works: a country and its regions (counties); no regions: the whole country
+ * @param areas   where the company works: a country and its regions by code ("RO-CJ"); no regions: the whole country
  * @param about   a short text about the company, by language code ("ro", "hu", "en"…)
  */
 public record Installer(String id, String name, String logo, List<Area> areas, Set<InstallerSystem> systems,
                         String website, String phone, Map<String, String> about, LocalDate consent) {
 
-    /** A country (two-letter ISO code, upper case) and the regions in it; an empty list is the whole country. */
+    /** A country (two-letter ISO code, upper case) and its regions (ISO 3166-2 codes); an empty list is the whole country. */
     public record Area(String country, List<String> regions) {
 
         public boolean wholeCountry() {

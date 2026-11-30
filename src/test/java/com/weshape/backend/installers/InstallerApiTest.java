@@ -56,13 +56,17 @@ class InstallerApiTest {
         mockMvc.perform(get("/api/v1/installers").param("country", "ro").param("lang", "hu").header("Authorization", ADA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.country").value("RO"))
-                .andExpect(jsonPath("$.regions.length()").value(3))
-                .andExpect(jsonPath("$.regions[0]").value("Alba"))
+                .andExpect(jsonPath("$.regionType").value("county"))
+                .andExpect(jsonPath("$.regions.length()").value(42))
+                .andExpect(jsonPath("$.regions[?(@.code == 'RO-CJ')].name").value(org.hamcrest.Matchers.contains("Kolozs megye")))
                 .andExpect(jsonPath("$.companies.length()").value(3))
                 .andExpect(jsonPath("$.companies[0].name").value("Aer Cald"))
                 .andExpect(jsonPath("$.companies[0].regions.length()").value(0))
                 .andExpect(jsonPath("$.companies[0].about").value("Hőszivattyúk."))
                 .andExpect(jsonPath("$.companies[2].name").value("SolarNord SRL"))
+                .andExpect(jsonPath("$.companies[2].regions[0].code").value("RO-AB"))
+                .andExpect(jsonPath("$.companies[2].regions[0].name").value("Fehér megye"))
+                .andExpect(jsonPath("$.companies[2].regions[1].name").value("Kolozs megye"))
                 .andExpect(jsonPath("$.companies[2].logo").value("/api/v1/installers/logos/solarnord.png"))
                 .andExpect(jsonPath("$.companies[2].phone").value("+40 264 123 456"))
                 .andExpect(jsonPath("$.companies[2].website").value("https://solarnord.ro"))
@@ -73,7 +77,7 @@ class InstallerApiTest {
     @Test
     @DisplayName("a region and systems narrow the list")
     void filters() throws Exception {
-        mockMvc.perform(get("/api/v1/installers").param("country", "RO").param("region", "Alba")
+        mockMvc.perform(get("/api/v1/installers").param("country", "RO").param("region", "RO-AB")
                         .param("system", "AIR_HEAT_PUMP", "BATTERY").header("Authorization", ADA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.companies.length()").value(2))
@@ -82,8 +86,24 @@ class InstallerApiTest {
     }
 
     @Test
-    @DisplayName("a wrong country or system is a 400")
+    @DisplayName("each country says what its regions are called; one with none has an empty list")
+    void regionTypes() throws Exception {
+        mockMvc.perform(get("/api/v1/installers").param("country", "US").header("Authorization", ADA))
+                .andExpect(jsonPath("$.regionType").value("state"))
+                .andExpect(jsonPath("$.regions.length()").value(51));
+        mockMvc.perform(get("/api/v1/installers").param("country", "DE").header("Authorization", ADA))
+                .andExpect(jsonPath("$.regionType").value("land"));
+        mockMvc.perform(get("/api/v1/installers").param("country", "VA").header("Authorization", ADA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.regionType").doesNotExist())
+                .andExpect(jsonPath("$.regions.length()").value(0));
+    }
+
+    @Test
+    @DisplayName("a wrong country, region or system is a 400")
     void wrong() throws Exception {
+        mockMvc.perform(get("/api/v1/installers").param("country", "RO").param("region", "Cluj").header("Authorization", ADA))
+                .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/v1/installers").param("country", "Romania").header("Authorization", ADA))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(get("/api/v1/installers").param("country", "RO").param("system", "CLEAN_COOKING")

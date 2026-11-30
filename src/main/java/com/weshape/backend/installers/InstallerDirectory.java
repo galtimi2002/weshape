@@ -11,7 +11,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.TreeSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,12 +30,15 @@ public class InstallerDirectory {
     static final String BUILT_IN = "installers/companies.json";
 
     private final ObjectMapper json;
+    private final RegionList regionList;
     private final Path file;
     private volatile List<Installer> all = List.of();
     private volatile long readAt = Long.MIN_VALUE;
 
-    public InstallerDirectory(ObjectMapper json, @Value("${weshape.installers.file:}") String file) {
+    public InstallerDirectory(ObjectMapper json, RegionList regionList,
+                              @Value("${weshape.installers.file:}") String file) {
         this.json = json;
+        this.regionList = regionList;
         this.file = file == null || file.isBlank() ? null : Path.of(file.trim());
         load();
     }
@@ -54,7 +56,7 @@ public class InstallerDirectory {
     }
 
     /**
-     * The companies working in this country, in this region (null: any) and putting in at least one of
+     * The companies working in this country, in this region (its code, "RO-CJ"; null: any) and putting in at least one of
      * these systems (empty: any), by name in alphabetical order for this language.
      */
     public List<Installer> find(String country, String region, Set<InstallerSystem> systems, String lang) {
@@ -71,14 +73,9 @@ public class InstallerDirectory {
         return out;
     }
 
-    /** The regions named by the companies in this country, alphabetical: what the region list offers. */
-    public List<String> regions(String country, String lang) {
-        Set<String> out = new TreeSet<>(collator(lang));
-        for (Installer c : all()) {
-            Installer.Area a = c.in(country);
-            if (a != null) out.addAll(a.regions());
-        }
-        return List.copyOf(out);
+    /** All of the country's regions, with or without companies, alphabetical: what the region list offers. */
+    public List<RegionList.Region> regions(String country, String lang) {
+        return regionList.regions(country, lang);
     }
 
     /** A logo's bytes, or null when there is no such picture. */
@@ -111,7 +108,7 @@ public class InstallerDirectory {
             if (file != null) {
                 long modified = Files.getLastModifiedTime(file).toMillis();
                 try (InputStream in = Files.newInputStream(file)) {
-                    parsed = InstallerFile.parse(json.readTree(in));
+                    parsed = InstallerFile.parse(json.readTree(in), regionList);
                 }
                 readAt = modified;
             } else {
@@ -121,10 +118,11 @@ public class InstallerDirectory {
                     return;
                 }
                 try (InputStream in = r.getInputStream()) {
-                    parsed = InstallerFile.parse(json.readTree(in));
+                    parsed = InstallerFile.parse(json.readTree(in), regionList);
                 }
             }
             parsed.problems().forEach(p -> log.warn("Installers file: {}", p));
+            parsed.warnings().forEach(w -> log.warn("Installers file, listed anyway: {}", w));
             all = parsed.installers();
             log.info("Installers: {} companies listed", all.size());
         } catch (IOException e) {
