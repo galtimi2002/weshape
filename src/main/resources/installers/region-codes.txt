@@ -67,18 +67,18 @@ AG (region)
   AG-11    Redonda
 
 AL (county)
-  AL-01    Berat County
-  AL-02    Durrës County
-  AL-03    Elbasan County
-  AL-04    Fier County
-  AL-05    Gjirokastër County
-  AL-06    Korçë County
-  AL-07    Kukës County
-  AL-08    Lezhë County
-  AL-09    Dibër County
-  AL-10    Shkodër County
-  AL-11    Tirana County
-  AL-12    Vlorë County
+  AL-01    Berat
+  AL-02    Durrës
+  AL-03    Elbasan
+  AL-04    Fier
+  AL-05    Gjirokastër
+  AL-06    Korçë
+  AL-07    Kukës
+  AL-08    Lezhë
+  AL-09    Dibër
+  AL-10    Shkodër
+  AL-11    Tirana
+  AL-12    Vlorë
 
 AM (province)
   AM-AG    Aragatsotn
@@ -115,7 +115,7 @@ AO (province)
 
 AR (province)
   AR-A     Salta
-  AR-B     Buenos Aires Province
+  AR-B     Buenos Aires
   AR-C     Buenos Aires
   AR-D     San Luis
   AR-E     Entre Ríos
@@ -189,7 +189,7 @@ AZ (district)
   AZ-KUR   Kurdamir
   AZ-LA    Lankaran
   AZ-LAC   Lachin
-  AZ-LAN   Lankaran District
+  AZ-LAN   Lankaran
   AZ-LER   Lerik
   AZ-MAS   Masally
   AZ-MI    Mingachevir
@@ -206,7 +206,7 @@ AZ (district)
   AZ-QUS   Qusar
   AZ-SA    Shaki
   AZ-SAB   Sabirabad
-  AZ-SAK   Shaki District
+  AZ-SAK   Shaki
   AZ-SAL   Salyan
   AZ-SAT   Saatly
   AZ-SBN   Shabran
@@ -227,14 +227,14 @@ AZ (district)
   AZ-XVD   Khojavend
   AZ-YAR   Yardymli
   AZ-YE    Yevlakh
-  AZ-YEV   Yevlakh District
+  AZ-YEV   Yevlakh
   AZ-ZAN   Zangilan
   AZ-ZAQ   Zaqatala
   AZ-ZAR   Zardab
 
 BA (region)
   BA-BIH   Federation of Bosnia and Herzegovina
-  BA-BRC   Brčko District
+  BA-BRC   Brčko
   BA-SRP   Republika Srpska
 
 BB (region)
@@ -252,13 +252,13 @@ BB (region)
 
 BD (region)
   BD-A     Barisal
-  BD-B     Chittagong Division
-  BD-C     Dhaka Division
-  BD-D     Khulna Division
-  BD-E     Rajshahi Division
-  BD-F     Rangpur Division
-  BD-G     Sylhet Division
-  BD-H     Mymensingh Division
+  BD-B     Chittagong
+  BD-C     Dhaka
+  BD-D     Khulna
+  BD-E     Rajshahi
+  BD-F     Rangpur
+  BD-G     Sylhet
+  BD-H     Mymensingh
 
 BE (region)
   BE-BRU   Brussels
@@ -303,7 +303,7 @@ BG (province)
   BG-20    Sliven
   BG-21    Smolyan
   BG-22    Sofia
-  BG-23    Sofia District
+  BG-23    Sofia
   BG-24    Stara Zagora
   BG-25    Targovishte
   BG-26    Haskovo
@@ -379,7 +379,7 @@ BR (state)
   BR-AP    Amapá
   BR-BA    Bahia
   BR-CE    Ceará
-  BR-DF    Federal District
+  BR-DF    Federal
   BR-ES    Espírito Santo
   BR-GO    Goiás
   BR-MA    Maranhão
@@ -481,7 +481,7 @@ BY (region)
   BY-HO    Homel
   BY-HR    Hrodna
   BY-MA    Magileu
-  BY-MI    Minsk Region
+  BY-MI    Minsk
   BY-VI    Vitebsk
 
 BZ (region)
@@ -623,7 +623,7 @@ CL (region)
   CL-LI    Libertador General Bernardo O’Higgins
   CL-LL    Los Lagos
   CL-LR    Los Ríos
-  CL-MA    Magallanes Region
+  CL-MA    Magallanes
   CL-ML    Maule
   CL-NB    Ñuble
   CL-RM    Santiago Metropolitan
@@ -690,7 +690,7 @@ CO (region)
   CO-CHO   Chocó
   CO-COR   Córdoba
   CO-CUN   Cundinamarca
-  CO-DC    Capital District
+  CO-DC    Capital
   CO-GUA   Guainía
   CO-GUV   Guaviare
   CO-HUI   Huila
@@ -795,7 +795,7 @@ DK (region)
   DK-81    Northern Denmark
   DK-82    Central Denmark
   DK-83    Southern Denmark
-  DK-84    Capital Region
+  DK-84    Capital
   DK-85    Zealand
 
 DM (region)
@@ -975,7 +975,7 @@ ES (region)
   ES-EX    Extremadura
   ES-GA    Galicia
   ES-IB    Balearic Islands
-  ES-MC    Murcia Region
+  ES-MC    Murcia
   ES-MD    Madrid Autonomous Community
   ES-ML    Melilla
   ES-NC    Navarra Chartered Community
@@ -1036,7 +1036,7 @@ FR (region)
   FR-20R   Corse
   FR-971   Guadeloupe
   FR-972   Martinique
-  FR-973   Guyane (française)
+  FR-973   Guyane
   FR-974   La Réunion
   FR-976   Mayotte
   FR-ARA   Auvergne-Rhône-Alpes
@@ -1119,21 +1119,21 @@ GL (region)
 
 GM (region)
   GM-B     Banjul
-  GM-L     Lower River Division
-  GM-M     Central River Division
-  GM-N     North Bank Division
-  GM-U     Upper River Division
-  GM-W     West Coast Division
+  GM-L     Lower River
+  GM-M     Central River
+  GM-N     North Bank
+  GM-U     Upper River
+  GM-W     West Coast
 
 GN (region)
-  GN-B     Boké Region
+  GN-B     Boké
   GN-C     Conakry
-  GN-D     Kindia Region
-  GN-F     Faranah Region
-  GN-K     Kankan Region
-  GN-L     Labé Region
-  GN-M     Mamou Region
-  GN-N     Nzérékoré Region
+  GN-D     Kindia
+  GN-F     Faranah
+  GN-K     Kankan
+  GN-L     Labé
+  GN-M     Mamou
+  GN-N     Nzérékoré
 
 GQ (region)
   GQ-C     Río Muni
@@ -1218,7 +1218,7 @@ HN (region)
   HN-YO    Yoro
 
 HR (county)
-  HR-01    Zagreb County
+  HR-01    Zagreb
   HR-02    Krapina-Zagorje
   HR-03    Sisak-Moslavina
   HR-04    Karlovac
@@ -1271,7 +1271,7 @@ HU (county)
   HU-SZ    Szabolcs-Szatmár-Bereg
   HU-TO    Tolna
   HU-VA    Vas
-  HU-VE    Veszprém County
+  HU-VE    Veszprém
   HU-ZA    Zala
 
 ID (province)
@@ -1290,12 +1290,12 @@ IE (province)
   IE-U     Ulster
 
 IL (region)
-  IL-D     Southern District
-  IL-HA    Haifa District
+  IL-D     Southern
+  IL-HA    Haifa
   IL-JM    Jerusalem
-  IL-M     Central District
-  IL-TA    Tel Aviv District
-  IL-Z     Northern District
+  IL-M     Central
+  IL-TA    Tel Aviv
+  IL-Z     Northern
 
 IN (state)
   IN-AN    Andaman and Nicobar Islands
@@ -1527,7 +1527,7 @@ KE (county)
   KE-27    Migori
   KE-28    Mombasa
   KE-29    Murang’a
-  KE-30    Nairobi County
+  KE-30    Nairobi
   KE-31    Nakuru
   KE-32    Nandi
   KE-33    Narok
@@ -1553,7 +1553,7 @@ KG (region)
   KG-GO    Osh
   KG-J     Jalal-Abad
   KG-N     Naryn
-  KG-O     Osh Region
+  KG-O     Osh
   KG-T     Talas
   KG-Y     Issyk-Kul
 
@@ -1641,23 +1641,23 @@ KW (region)
   KW-MU    Mubarak Al-Kabeer
 
 KZ (region)
-  KZ-10    Abay oblysy
-  KZ-11    Aqmola oblysy
-  KZ-15    Aqtöbe oblysy
-  KZ-19    Almaty oblysy
-  KZ-23    Atyraū oblysy
-  KZ-27    Batys Qazaqstan oblysy
-  KZ-31    Zhambyl oblysy
-  KZ-33    Zhetisū oblysy
-  KZ-35    Qaraghandy oblysy
-  KZ-39    Qostanay oblysy
-  KZ-43    Qyzylorda oblysy
-  KZ-47    Mangghystaū oblysy
-  KZ-55    Pavlodar oblysy
-  KZ-59    Soltüstik Qazaqstan oblysy
-  KZ-61    Türkistan oblysy
-  KZ-62    Ulytaū oblysy
-  KZ-63    Shyghys Qazaqstan oblysy
+  KZ-10    Abay
+  KZ-11    Aqmola
+  KZ-15    Aqtöbe
+  KZ-19    Almaty
+  KZ-23    Atyraū
+  KZ-27    Batys Qazaqstan
+  KZ-31    Zhambyl
+  KZ-33    Zhetisū
+  KZ-35    Qaraghandy
+  KZ-39    Qostanay
+  KZ-43    Qyzylorda
+  KZ-47    Mangghystaū
+  KZ-55    Pavlodar
+  KZ-59    Soltüstik Qazaqstan
+  KZ-61    Türkistan
+  KZ-62    Ulytaū
+  KZ-63    Shyghys Qazaqstan
   KZ-71    Astana
   KZ-75    Almaty
   KZ-79    Shymkent
@@ -1675,7 +1675,7 @@ LA (province)
   LA-PH    Phongsaly
   LA-SL    Salavan
   LA-SV    Savannakhet
-  LA-VI    Vientiane Province
+  LA-VI    Vientiane
   LA-VT    Vientiane
   LA-XA    Sainyabuli
   LA-XE    Sekong
@@ -1758,16 +1758,16 @@ LS (region)
   LS-K     Thaba-Tseka
 
 LT (county)
-  LT-AL    Alytus County
-  LT-KL    Klaipėda County
-  LT-KU    Kaunas County
-  LT-MR    Marijampolė County
-  LT-PN    Panevėžys County
-  LT-SA    Šiauliai County
-  LT-TA    Tauragė County
-  LT-TE    Telšiai County
-  LT-UT    Utena County
-  LT-VL    Vilnius County
+  LT-AL    Alytus
+  LT-KL    Klaipėda
+  LT-KU    Kaunas
+  LT-MR    Marijampolė
+  LT-PN    Panevėžys
+  LT-SA    Šiauliai
+  LT-TA    Tauragė
+  LT-TE    Telšiai
+  LT-UT    Utena
+  LT-VL    Vilnius
 
 LU (canton)
   LU-CA    Capellen
@@ -1792,8 +1792,8 @@ LV (municipality)
   LV-022   Cēsis
   LV-026   Dobele
   LV-033   Gulbene
-  LV-041   Jelgava Municipality
-  LV-042   Jēkabpils Municipality
+  LV-041   Jelgava
+  LV-042   Jēkabpils
   LV-047   Krāslava
   LV-050   Kuldīga
   LV-052   Ķekava
@@ -1805,7 +1805,7 @@ LV (municipality)
   LV-067   Ogre
   LV-068   Olaine
   LV-073   Preiļi
-  LV-077   Rēzekne Municipality
+  LV-077   Rēzekne
   LV-080   Ropaži
   LV-087   Salaspils
   LV-088   Saldus
@@ -1816,7 +1816,7 @@ LV (municipality)
   LV-099   Tukums
   LV-101   Valka
   LV-102   Varakļāni
-  LV-106   Ventspils Municipality
+  LV-106   Ventspils
   LV-111   Augšdaugavas novads
   LV-112   Dienvidkurzemes Novads
   LV-113   Valmieras Novads
@@ -2194,7 +2194,7 @@ MU (region)
   MU-GP    Grand Port
   MU-MO    Moka
   MU-PA    Pamplemousses
-  MU-PL    Port Louis District
+  MU-PL    Port Louis
   MU-PW    Plaines Wilhems
   MU-RO    Rodrigues
   MU-RR    Rivière du Rempart
@@ -2285,7 +2285,7 @@ MZ (province)
   MZ-B     Manica
   MZ-G     Gaza
   MZ-I     Inhambane
-  MZ-L     Maputo Province
+  MZ-L     Maputo
   MZ-MPM   Maputo
   MZ-N     Nampula
   MZ-P     Cabo Delgado
@@ -2492,7 +2492,7 @@ PE (region)
   PE-JUN   Junín
   PE-LAL   La Libertad
   PE-LAM   Lambayeque
-  PE-LIM   Lima Region
+  PE-LIM   Lima
   PE-LMA   Lima
   PE-LOR   Loreto
   PE-MDD   Madre de Dios
@@ -2771,7 +2771,7 @@ RU (region)
   RU-MAG   Magadan
   RU-ME    Mari El
   RU-MO    Mordovia
-  RU-MOS   Moscow Province
+  RU-MOS   Moscow
   RU-MOW   Moscow
   RU-MUR   Murmansk
   RU-NEN   Nenets
@@ -3568,9 +3568,9 @@ TV (region)
 
 TW (region)
   TW-CHA   Changhua
-  TW-CYI   Chiayi County
+  TW-CYI   Chiayi
   TW-CYQ   Chiayi
-  TW-HSQ   Hsinchu County
+  TW-HSQ   Hsinchu
   TW-HSZ   Hsinchu
   TW-HUA   Hualien
   TW-ILA   Yilan
@@ -3650,7 +3650,7 @@ UA (region)
   UA-68    Khmelnychchyna
   UA-71    Cherkashchyna
   UA-74    Chernihivshchyna
-  UA-77    Chernivtsi Oblast
+  UA-77    Chernivtsi
 
 UG (region)
   UG-C     Central
@@ -3745,7 +3745,7 @@ UZ (region)
   UZ-SI    Sirdaryo
   UZ-SU    Surxondaryo
   UZ-TK    Tashkent
-  UZ-TO    Tashkent Province
+  UZ-TO    Tashkent
   UZ-XO    Xorazm
 
 VC (region)

@@ -88,7 +88,8 @@ class InstallerDirectoryTest {
         var hu = directory.regions("HU", "hu");
         assertThat(hu).as("19 counties and Budapest; cities with county rights are in their county")
                 .hasSize(20).extracting(RegionList.Region::name)
-                .contains("Budapest", "Hajdú-Bihar megye", "Pest megye")
+                .contains("Budapest", "Hajdú-Bihar", "Pest")
+                .noneMatch(n -> n.endsWith(" megye"))
                 .doesNotContain("Debrecen", "Pécs")
                 .isSortedAccordingTo(InstallerDirectory.collator("hu"));
         assertThat(directory.regions("XX", "hu")).isEmpty();

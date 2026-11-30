@@ -12,6 +12,10 @@ Source
     git clone --depth 1 --branch release-49 --filter=blob:none --sparse https://github.com/unicode-org/cldr.git
     cd cldr && git sparse-checkout set common/subdivisions common/supplemental
 
+Names say only the name: "Kolozs megye" -> "Kolozs", "Provincia de Buenos Aires" -> "Buenos Aires",
+  "Kreis Cluj" -> "Cluj", since the region field already says what the regions are (Timi, 2026-12-01). A name
+  that is an adjective or in the genitive keeps its word ("Московская область", "Mazóviai vajdaság").
+
 What is left out of a country's list
   - parts that are countries of their own in the app's country list (Puerto Rico for the US, Aruba for
     the Netherlands, New Caledonia for France, Hong Kong for China...);
@@ -66,6 +70,150 @@ TYPES = {
 COUNTRY_TYPE = {c: t for t, cs in TYPES.items() for c in cs.split()}
 
 
+# What region names start or end with when they say what kind of region they are ("Kolozs megye",
+# "Provincia de Buenos Aires", "Zürich kanton"). The region field already says it, so the names drop it.
+
+COMMON_SUFFIX = "län oblast county province region district governorate municipality department parish prefecture".split()
+
+PREFIX = {
+    "ar": "مقاطعة محافظة بلدية ولاية إقليم إدارة منطقة",
+    "be": "правінцыя штат рэгіён прэфектура вобласць",
+    "bg": "област",
+    "bs": "okrug oblast kotar županija općina",
+    "ca": "província regió municipi districte governació departament comtat estat",
+    "cs": "občina opština okres prefektura kraj provincie",
+    "cy": "talaith bwrdeistref oblast llywodraethiaeth",
+    "da": "województwo kanton provincia",
+    "de": "provinz departamento oblast region opština gouvernement kreis komitat präfektur woiwodschaft kanton bezirk",
+    "es": "provincia municipalidad región distrito gobernación departamento condado estado",
+    "fr": "région province gouvernorat district état département comté canton préfecture municipalité",
+    "gl": "provincia rexión departamento condado estado distrito",
+    "ha": "yankin",
+    "hr": "općina oblast okrug županija periferija",
+    "id": "provinsi kotamadya departemen region distrik kegubernuran kabupaten wilayah prefektur kanton|negara bagian",
+    "it": "provincia regione distretto dipartimento governatorato prefettura contea cantone comune stato",
+    "mk": "општина",
+    "ms": "wilayah daerah kawasan perbandaran negeri|wilayah pentadbiran",
+    "nb": "guvernementet",
+    "nl": "oblast changwat district kanton woiwodschap provincie regio",
+    "pl": "prowincja gmina region obwód dystrykt rejon województwo hrabstwo kanton prefektura stan",
+    "pt": "município região oblast província distrito condado estado prefeitura",
+    "ro": "provincia regiunea districtul comuna guvernoratul departamentul județul cantonul prefectura statul comitatul",
+    "sl": "občina provinca guvernat departamento kanton prefektura",
+    "sq": "komuna qarku provinca raionul kantoni rajoni",
+    "sr": "општина покрајина провинција кантон војводство",
+    "sv": "departamento guvernementet región parish",
+    "sw": "mkoa wilaya jimbo",
+    "uk": "провінція регіон префектура парафія район муніципалітет",
+    "ur": "صوبہ محافظہ بلدیہ",
+    "vi": "tỉnh quận hạt bang vùng huyện|khu tự trị|đô thị|khu vực",
+    "yo": "ìpínlẹ̀ agbègbè",
+    "fa": "استان شهرستان شهرداری ناحیه منطقه ایالت",
+}
+
+SUFFIX = {
+    "am": "ክልል",
+    "ar": "أوبلاست",
+    "be": "вобласць край раён акруга рэгіён",
+    "bg": "област окръг район провинция край регион",
+    "bn": "প্রদেশ অঞ্চল পৌরসভা জেলা বিভাগ কাউন্টি",
+    "bs": "oblast okrug kraj županija vojvodstvo",
+    "cs": "oblast provincie kraj župa okruh",
+    "de": "kraj",
+    "en": "oblysy division",
+    "et": "provints piirkond maakond osariik ringkond vald",
+    "eu": "probintzia eskualdea konderria departamendua oblasta udalerria",
+    "fi": "kunta alue maakunta piirikunta lääni provinssi osavaltio",
+    "hi": "प्रांत प्रान्त जिला नगरपालिका क्षेत्र विभाग",
+    "hr": "rajon županija okrug kraj",
+    "hu": "megye vármegye tartomány község kormányzóság terület járás régió kanton körzet kerület prefektúra állam vajdaság",
+    "ko": "주 구 현 성 지방 자치제 도",
+    "mk": "област крај округ жупанија војводство",
+    "nb": "kommune fylke prestegjeld provins",
+    "ne": "जिल्ला प्रदेश प्रान्त क्षेत्र विभाग",
+    "nl": "novads",
+    "pa": "ਸੂਬਾ ਪ੍ਰਾਂਤ",
+    "pl": "županija",
+    "ru": "область район край провинция округ регион",
+    "sk": "oblasť župa kraj vojvodstvo",
+    "sl": "okraj županija",
+    "sr": "област рејон округ крај жупанија",
+    "sv": "kommun prefektur",
+    "tr": "bölgesi ili belediyesi eyaleti",
+    "uk": "область район край провінція жупанія",
+    "ur": "صوبہ علاقہ ضلع کاؤنٹی محکمہ میونسپلٹی",
+}
+
+# Written without spaces: the kind is the last characters. Longest first; never 州 alone after two
+# characters or fewer (贵州 is a name, not "贵 state"), never 道 (北海道).
+CJK_SUFFIX = {
+    "zh": ["特别行政区", "特別行政區", "自治区", "自治區", "省", "县", "縣", "州", "区", "區", "市"],
+    "ja": ["県", "府", "都", "州", "省"],
+}
+
+# A name that is an adjective or in the genitive needs its kind: "Московская область", not "Московская";
+# "Mazóviai vajdaság", "Uudenmaan maakunta". Such names keep the word.
+ADJECTIVE = {
+    "ru": r"(ая|ий|ый|ой|ое|ские|ская|ский)$", "uk": r"(ька|ський|ська|ий|а)$", "be": r"(ая|кая|скі|ская|ы|і)$",
+    "bg": r"(ска|ски|ско|на|ен)$", "sr": r"(ска|ски|ско|чка|шка)$", "mk": r"(ска|ски|ско|чка)$",
+    "cs": r"(ský|ská|ské|cký|cká|cké|ný|ná|né)$", "sk": r"(ský|ská|ské|cký|cká|cké|ný|ná|né)$",
+    "pl": r"(skie|ckie|zkie|kie|ska|ski|cka|cki|zka|zki)$", "sl": r"(ska|ski|sko|čka|ška)$", "hr": r"(ska|ski|sko|čka|ška)$",
+    "bs": r"(ska|ski|sko|čka|ška)$", "hu": r"i$", "fi": r"n$", "et": r"$^",
+}
+
+
+# Words between the kind and the name: "Provincia de Buenos Aires", "Région du Centre".
+LINK = {"de", "del", "de la", "du", "des", "d'", "d’", "di", "della", "dello", "do", "da", "dos", "das", "of", "e", "a"}
+
+
+def _words(lang, table):
+    raw = table.get(lang, "")
+    if not raw:
+        return []
+    first, *multi = raw.split("|")
+    return sorted(set(first.split()) | set(multi), key=len, reverse=True)
+
+
+# These kinds go even after an adjective-looking name: "Mehedinți megye" -> "Mehedinți".
+ALWAYS = {"hu": {"megye", "vármegye", "kanton", "község", "állam", "tartomány", "régió"}}
+
+
+def _adjective(rest, lang, kind=""):
+    if kind.lower() in ALWAYS.get(lang, ()):
+        return False
+    rule = ADJECTIVE.get(lang)
+    return bool(rule) and bool(re.search(rule, rest.split()[-1].lower()))
+
+
+def clean(name, lang):
+    """The name without the kind of region: "Kolozs megye" -> "Kolozs", "Provincia de X" -> "X"."""
+    n = re.sub(r"\s*[(（][^)）]*[)）]\s*$", "", name).strip() or name
+    low = n.lower()
+    for w in _words(lang, PREFIX):
+        if low.startswith(w + " "):
+            rest = n[len(w) + 1:]
+            for link in sorted(LINK, key=len, reverse=True):
+                if rest.lower().startswith(link + " ") or (link.endswith(("'", "’")) and rest.lower().startswith(link)):
+                    rest = rest[len(link):].lstrip()
+                    break
+            if len(rest) >= 2 and not _adjective(rest, lang):
+                n = rest
+            break
+    low = n.lower()
+    suffixes = _words(lang, SUFFIX) + (COMMON_SUFFIX if lang not in CJK_SUFFIX else [])
+    for w in sorted(set(suffixes), key=len, reverse=True):
+        if low.endswith(" " + w) and len(n) - len(w) - 1 >= 2:
+            rest = n[: -len(w) - 1].rstrip(" ,-")
+            if not _adjective(rest, lang, w):
+                n = rest
+            break
+    for w in CJK_SUFFIX.get(lang, []):
+        if n.endswith(w) and len(n) - len(w) >= 2:
+            n = n[: -len(w)]
+            break
+    return n
+
+
 def iso(cldr_code):
     """rocj -> RO-CJ, fr20r -> FR-20R."""
     return cldr_code[:2].upper() + "-" + cldr_code[2:].upper()
@@ -92,7 +240,7 @@ def main(cldr, out):
         if codes:
             countries[country] = codes
 
-    en = names(os.path.join(cldr, "common/subdivisions/en.xml"))
+    en = {c: clean(n, "en") for c, n in names(os.path.join(cldr, "common/subdivisions/en.xml")).items()}
     wanted = {c for codes in countries.values() for c in codes}
     missing = sorted(c for c in wanted if c not in en)
     if missing:
@@ -111,7 +259,7 @@ def main(cldr, out):
     report = []
     for lang in LANGS:
         path = os.path.join(cldr, "common/subdivisions", CLDR_FILE.get(lang, lang) + ".xml")
-        found = names(path) if os.path.exists(path) else {}
+        found = {c: clean(n, lang) for c, n in (names(path) if os.path.exists(path) else {}).items()}
         own = {iso(c): found[c] for c in sorted(wanted) if c in found and (lang == "en" or found[c] != en[c])}
         if lang == "en":
             own = {iso(c): en[c] for c in sorted(wanted)}
