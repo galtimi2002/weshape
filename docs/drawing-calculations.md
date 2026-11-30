@@ -148,7 +148,14 @@ lombkorona alatt. Ha igen, az az óra közvetlen fénye arról a pontról elvés
 1. havonta: a közvetlen fény árnyékba eső része (a pontok és órák súlyozott átlaga);
 2. az árnyék csak a közvetlen fényt veszi el; a szórt fény marad. A szórt rész havonta a
    PVGIS-ből jön (Kd, a helyre jellemző, több év átlaga); ha nem érhető el, 40% [Becslés];
-3. a hónap termelésvesztesége = (1 − szórt rész) × az árnyékba eső közvetlen fény;
+3. a közvetlen fény aránya **a panelen** (nem a vízszintes talajon): a panel a téli alacsony
+   nap felé fordul, ezért télen a vízszinteshez képest többszörös közvetlen fényt kap
+   (Rb = a panelre eső ÷ a talajra eső közvetlen fény, ugyanazokból a derült órákból), és az
+   égboltnak csak egy részét látja ((1 + cos dőlés) ÷ 2). A közvetlen arány a panelen =
+   (1 − Kd) × Rb ÷ ((1 − Kd) × Rb + Kd × (1 + cos dőlés) ÷ 2). Ezt a PVGIS-szel való
+   összevetés mutatta meg (2026-11-30): a vízszintes aránnyal 10,6%, a PVGIS 15,3% volt;
+   javítva kb. 15%;
+   a hónap termelésvesztesége = ez az arány × az árnyékba eső közvetlen fény;
 4. az év vesztesége = a hónapoké, a havi termelés (PVGIS) szerint súlyozva.
 
 A napelem éves termelését (kWh/kWp) ennyivel csökkentjük. A jelentés kiírja: hány százalék
@@ -171,7 +178,8 @@ termelés diagramja is a hónap saját árnyékával csökken (télen többel), 
 
 **Példa:** 10 × 6 m-es ház Kolozsváron, déli tetőfél, 15 m-re délre egy 20 m magas, 20 m
 széles tömb: decemberben a közvetlen fény több mint fele árnyékba esik, júniusban semmi;
-az év termeléséből a tartalék 40%-os szórt fénnyel és a derült ég súlyaival kb. 11–12% vész
-el; a valós (téli felhősebb) szórt aránnyal és havi termeléssel kb. 7%. Nem számoljuk:
+az év termeléséből a tartalék 40%-os szórt fénnyel kb. 15% vész el; közép-európai szórt
+aránnyal és havi termeléssel kb. 13%. Egy tömb és egy fa a tető előtt (az élő tesztben):
+mi kb. 15%, a PVGIS 15,3%. Nem számoljuk:
 a szórt fény egy részét is kitakaró tömböt (kb. +1–2 pont) és a részben árnyékos panel
 miatti nagyobb villamos veszteséget (optimalizáló nélkül).

@@ -19,7 +19,9 @@ import java.util.List;
  *   <li>Shade takes only direct light: the diffuse light of the sky stays (a little is lost too,
  *       not counted). The share of the month's light that is diffuse comes from PVGIS (Kd, diffuse
  *       to global on a level surface); without it {@link #DIFFUSE_FALLBACK}.</li>
- *   <li>The production lost in a month = its direct share × the share of its direct light shaded;
+ *   <li>The production lost in a month = the direct share of the light on the panels (from the level
+ *       ground's by Rb, the direct light on the panel against on the ground, and the sky the panel
+ *       faces) × the share of its direct light shaded;
  *       the year's = the months' weighed by the production of each month.</li>
  * </ul>
  * The ground around the land shown in the app is taken as flat (PVGIS counts the far horizon).
@@ -88,7 +90,7 @@ public final class Shading {
         for (Obstacle o : obstacles) {
             if (middle == null || Math.hypot(o.cx() - middle.x(), o.cy() - middle.y()) <= FAR_M) near.add(o);
         }
-        double[] total = new double[12], shaded = new double[12], hours = new double[12];
+        double[] total = new double[12], shaded = new double[12], hours = new double[12], level = new double[12];
         double[] byObstacle = new double[near.size()];
         for (int day = 1; day <= 365; day++) {
             int m = SunPath.month(day);
@@ -100,6 +102,7 @@ public final class Shading {
                 double sx = Math.cos(el) * Math.sin(az), sy = Math.cos(el) * Math.cos(az), sz = Math.sin(el);
                 boolean middleShaded = false;
                 for (Spot s : spots) {
+                    level[m] += beam * sz;
                     double cos = s.nx() * sx + s.ny() * sy + s.nz() * sz;
                     if (cos <= 0) continue;
                     double w = beam * cos;
@@ -115,11 +118,21 @@ public final class Shading {
             }
         }
         double[] monthLoss = new double[12], directShaded = new double[12], hoursPerDay = new double[12];
+        // How much of the sky the panels face: (1 + cos tilt) ÷ 2 (isotropic sky), over the spots.
+        double skyView = 0;
+        for (Spot s : spots) skyView += (1 + s.nz()) / 2;
+        skyView = spots.isEmpty() ? 1 : skyView / spots.size();
         double lost = 0, all = 0;
         for (int m = 0; m < 12; m++) {
             directShaded[m] = total[m] > 0 ? shaded[m] / total[m] : 0;
             double kd = diffuse != null && diffuse.length == 12 && diffuse[m] >= 0 && diffuse[m] <= 1 ? diffuse[m] : DIFFUSE_FALLBACK;
-            monthLoss[m] = (1 - kd) * directShaded[m];
+            // The direct share of the light on the panels, not on level ground: a panel turned to the low
+            // winter sun gets more of it direct (Rb, the direct light on the panel against on the ground,
+            // from the same clear-sky hours) and less of the sky (found against PVGIS, 2026-11-30).
+            double rb = level[m] > 0 ? total[m] / level[m] : 1;
+            double direct = (1 - kd) * rb, sky = kd * skyView;
+            double directShare = direct + sky > 0 ? direct / (direct + sky) : 0;
+            monthLoss[m] = directShare * directShaded[m];
             double weight = monthlyProduction != null && monthlyProduction.length == 12 ? monthlyProduction[m] : total[m];
             lost += weight * monthLoss[m];
             all += weight;
