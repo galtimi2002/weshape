@@ -7,9 +7,10 @@ name: Build protected areas
 # The index goes up last; the backend checks protected areas once it is there.
 # Run from the Actions tab with "Run workflow", about once a year (the EEA publishes once a year).
 #
-# The EEA data server does not answer GitHub's runners (2026-12-01), so its two files come from this
-# repository's GitHub release "protected-sources" (published, may be a pre-release). Once a year, download in a
-# browser and attach to that release (replacing the old ones):
+# The build script downloads the two EEA files from the EEA data server itself. When that server cannot be reached
+# (on 2026-12-01 the EEA's systems were down), the files can come from this repository's GitHub release
+# "protected-sources" instead (published, may be a pre-release): download them in a browser and attach them there;
+# the workflow uses them when the release exists:
 #   - Natura 2000 (vector), the newest "version end ..." , GeoPackage:
 #     https://www.eea.europa.eu/en/datahub/datahubitem-view/6fc8ad2d-195d-40f4-bdec-576e7d1268e4
 #   - Nationally designated areas for public access (vector data), the newest, GeoPackage
@@ -74,7 +75,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p src
-          gh release download protected-sources --dir src --repo "$GITHUB_REPOSITORY"
+          gh release download protected-sources --dir src --repo "$GITHUB_REPOSITORY" \
+            || echo "No protected-sources release: the build script downloads from the EEA server itself."
           ls -lh src
 
       - name: Find the Overture release

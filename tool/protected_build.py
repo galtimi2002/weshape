@@ -4,9 +4,9 @@ area polygon, with what the backend needs (ProtectedData.java), for tippecanoe.
 Usage: python3 tool/protected_build.py <work folder> <Overture release, e.g. 2026-11-19.0> <out.geojsons>
 
 The two EEA files are taken from the work folder when they are there: a .gpkg (or a .zip with one) whose name has
-"natura" in it, and one with "natda" (or "cdda"). The EEA data server does not answer GitHub's runners (2026-12-01),
-so the workflow puts them there from the GitHub release "protected-sources", where they are uploaded by hand
-once a year (see the workflow). Without them the script tries the EEA server itself.
+"natura" in it, and one with "natda" (or "cdda"): the workflow puts them there from the GitHub release "protected-sources" when it exists
+(for when the EEA data server cannot be reached; see the workflow). Without them the script downloads them from the
+EEA server itself.
 
 Sources
   Natura 2000 (vector), version end 2024, EEA          CC BY 4.0, DG ENV          src 0, all strict
