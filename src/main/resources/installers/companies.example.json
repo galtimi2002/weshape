@@ -6,14 +6,29 @@
       "name": "SolarNord SRL",
       "logo": "solarnord.png",
       "areas": [
-        { "country": "RO", "regions": [
-          { "code": "RO-CJ", "name": "Cluj" },
-          { "code": "RO-AB", "name": "Alba" }
-        ] },
-        { "country": "HU" }
+        {
+          "country": "RO",
+          "regions": [
+            {
+              "code": "RO-CJ",
+              "name": "Cluj"
+            },
+            {
+              "code": "RO-AB",
+              "name": "Alba"
+            }
+          ]
+        },
+        {
+          "country": "HU"
+        }
       ],
-      "systems": ["ROOFTOP_PV", "PLUG_IN_PV", "BATTERY"],
-      "website": "https://solarnord.ro",
+      "systems": [
+        "ROOFTOP_PV",
+        "PLUG_IN_PV",
+        "BATTERY"
+      ],
+      "website": "https://solarnord.example",
       "phone": "+40 264 123 456",
       "about": {
         "ro": "Sisteme fotovoltaice pentru case și blocuri din 2015.",
@@ -21,6 +36,44 @@
         "en": "Solar systems for houses and blocks of flats since 2015."
       },
       "consent": "2026-12-01",
+      "active": true
+    },
+    {
+      "id": "calor-verde",
+      "name": "Calor Verde SRL",
+      "areas": [
+        {
+          "country": "RO",
+          "regions": [
+            {
+              "code": "RO-MS",
+              "name": "Mureș"
+            },
+            {
+              "code": "RO-HR",
+              "name": "Harghita"
+            },
+            {
+              "code": "RO-CV",
+              "name": "Covasna"
+            }
+          ]
+        }
+      ],
+      "systems": [
+        "AIR_HEAT_PUMP",
+        "GROUND_HEAT_PUMP",
+        "PELLET_BOILER",
+        "SOLAR_WATER_HEATER"
+      ],
+      "website": "https://calorverde.example",
+      "phone": "+40 265 000 111",
+      "about": {
+        "ro": "Pompe de căldură și centrale pe peleți pentru case, montaj și service.",
+        "hu": "Hőszivattyúk és pelletkazánok családi házakba, szereléssel és szervizzel.",
+        "en": "Heat pumps and pellet boilers for homes, installed and serviced."
+      },
+      "consent": "2026-12-02",
       "active": true
     }
   ]
