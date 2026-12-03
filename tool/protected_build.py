@@ -2,6 +2,14 @@
 area polygon, with what the backend needs (ProtectedData.java), for tippecanoe.
 
 Usage: python3 tool/protected_build.py <work folder> <Overture release, e.g. 2026-11-19.0> <out.geojsons>
+       python3 tool/protected_build.py --check <current sources.json> <attempt.json>
+       python3 tool/protected_build.py --compare <current sources.json> <new sources.json>
+
+Automatic refresh (Gál Timea, 2026-12-03): the newest version of every source is found by the script itself (the
+newest Natura 2000 and NatDA folders on the EEA server, the newest PAD-US on ScienceBase, the newest CPCAD and CAPAD,
+the newest Overture release). --check compares those "fingerprints" with the ones the current data was built from
+and says whether a build is due (the workflow runs it every day). --compare refuses an upload that is worse than the
+current data: a source missing that was there, or a count fallen by more than a quarter.
 
 The two EEA files are taken from the work folder when they are there: a .gpkg (or a .zip with one) whose name has
 "natura" in it, and one with "natda" (or "cdda"): the workflow puts them there from the GitHub release "protected-sources" when it exists
@@ -25,8 +33,8 @@ Sources
   (PAD-US) 4.1, U.S. Geological Survey                 (doi 10.5066/P96WBCHS)     warns; GAP 4 and the proclamation
     https://www.sciencebase.gov/catalog/item/652d4fc5d34e44db0e2ee45e               boundaries are left out
   Canadian Protected and Conserved Areas Database     Open Government           src 4, protected areas strict
-  (CPCAD), the newest, Environment and Climate          Licence - Canada          unless IUCN V/VI; OECMs (other
-  Change Canada (open.canada.ca 6c343726-...)                                     conserved areas) only warn;
+  (CPCAD), its official map service, Environment and   Licence - Canada          unless IUCN V/VI; OECMs (other
+  Climate Change Canada (maps-cartes.ec.gc.ca)                                    conserved areas) only warn;
                                                                                   delisted and marine left out
   Collaborative Australian Protected Areas Database   CC BY 4.0,                 src 5, strict unless IUCN V/VI
   (CAPAD), the newest terrestrial, DCCEEW (data.gov.au) (c) Commonwealth of
@@ -52,8 +60,17 @@ import zipfile
 
 NATURA = "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_3035_100_k_natura2000_p_2024_v01_r00/"
 NATDA = "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_4326_100_k_natda-poly_p_2025-2026_v24_r00/"
-PADUS_ITEM = "652d4fc5d34e44db0e2ee45e"  # ScienceBase item of PAD-US 4.1
-CPCAD_PACKAGE = "https://open.canada.ca/data/api/action/package_show?id=6c343726-1e92-451a-876a-76e17d398a1c"
+PADUS_ITEM = "652d4fc5d34e44db0e2ee45e"  # ScienceBase item of PAD-US 4.1, when the search fails
+EEA_ROOT = "https://sdi.eea.europa.eu/webdav/datastore/public/"
+NATURA_RE = r"eea_v_3035_100_k_natura2000_p_(\d{4})_v(\d+)_r(\d+)$"
+NATDA_RE = r"eea_v_4326_100_k_natda-poly_p_(\d{4})-(\d{4})_v(\d+)_r(\d+)$"
+PADUS_SEARCH = ("https://www.sciencebase.gov/catalog/items?q=%22Protected+Areas+Database+of+the+United+States%22"
+                "&format=json&max=100&fields=title")
+OVERTURE_LIST = "https://overturemaps-us-west-2.s3.amazonaws.com/?list-type=2&prefix=release/&delimiter=/"
+# The official CPCAD map service of Environment and Climate Change Canada (same data and licence as the file
+# geodatabase, whose download page lists its files only through JavaScript, 2026-12-03).
+CPCAD_LAYER = "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0"
+CPCAD_WHERE = "BIOME='T' AND STATUS<>0"
 CAPAD_SEARCH = "https://data.gov.au/data/api/3/action/package_search?q=%22CAPAD%22%20Terrestrial&rows=100"
 CAPAD_ITEM = "ec356a872d8048459fe78fc80213dc70"  # CAPAD 2024 Terrestrial on fed.dcceew.gov.au, when the search fails
 CAPAD_DOWNLOAD = "https://fed.dcceew.gov.au/api/download/v1/items/{}/geojson?layers=0"
@@ -142,14 +159,14 @@ def polygon_layer(gpkg, prefer=None):
         name = block.split("\n", 1)[0].strip()
         geom = re.search(r"Geometry: (.+)", block)
         count = re.search(r"Feature Count: (\d+)", block)
-        if not geom or not re.search("Polygon|Surface", geom.group(1)) or not count:
+        if not geom or not re.search("Polygon|Surface|Unknown", geom.group(1)) or not count:
             continue
         if prefer and re.search(prefer, name, re.I):
             return name
         if int(count.group(1)) > most:
             best, most = name, int(count.group(1))
     if best is None:
-        sys.exit(f"No polygon layer in {gpkg}:\n{info[:3000]}")
+        raise LookupError(f"No polygon layer in {gpkg}:\n{info[:3000]}")
     print(f"{gpkg}: layer {best} ({most} features)", flush=True)
     return best
 
@@ -227,7 +244,8 @@ def padus(work, out):
     proclamation boundaries (outer lines of national forests and the like, with private land inside) left out.
     Returns the count, or None when PAD-US cannot be had."""
     try:
-        hit = sciencebase_file(PADUS_ITEM, r"PADUS.*Geodatabase.*\.zip$", r"state|region|doi|_raster")
+        item, version = FOUND.get("US") or newest_padus()
+        hit = sciencebase_file(item, r"PADUS.*Geodatabase.*\.zip$", r"state|region|doi|_raster")
         if not hit:
             raise LookupError("PAD-US national geodatabase not found on ScienceBase")
         name, urls = hit
@@ -239,7 +257,9 @@ def padus(work, out):
         gdbs = [os.path.join(r, d) for r, ds, _ in os.walk(folder) for d in ds if d.lower().endswith(".gdb")]
         if not gdbs:
             raise LookupError(f"No .gdb in {name}")
-        n = national_layer(gdbs[0], r"combined", 3, "PAD-US", padus_kind, out)
+        n = national_layer(gdbs[0], r"combined", 3, f"PAD-US {version}", padus_kind, out)
+        LABELS["US"] = (f"Protected Areas Database of the United States (PAD-US) {version}, "
+                        "U.S. Geological Survey (public domain)")
         shutil.rmtree(folder)  # room on the runner's disk
         os.remove(path)
         return n
@@ -333,42 +353,57 @@ def cpcad_kind(p):
     return pick(p, "NAME_E", "NAME_F", "NAME_IND"), 1 if oecm or iucn_weak(pick(p, "IUCN_CAT")) else 2
 
 
+def cpcad_version():
+    """The CPCAD map service's last edit (or its count and largest id): changes when a new CPCAD is published."""
+    info = curl_json(CPCAD_LAYER + "?f=json")
+    edited = (info.get("editingInfo") or {}).get("lastEditDate")
+    if edited:
+        return time.strftime("%Y-%m-%d", time.gmtime(edited / 1000))
+    ids = cpcad_ids()
+    return f"{len(ids)} areas, largest id {max(ids)}"
+
+
+def cpcad_ids():
+    q = urllib.parse.urlencode({"where": CPCAD_WHERE, "returnIdsOnly": "true", "f": "json"})
+    ids = curl_json(f"{CPCAD_LAYER}/query?{q}").get("objectIds") or []
+    if not ids:
+        raise LookupError("the CPCAD map service gave no areas")
+    return sorted(ids)
+
+
 def cpcad(work, out):
-    """Writes the CPCAD areas (Canada), the newest file geodatabase; the count, or None when it cannot be had."""
+    """Writes the CPCAD areas (Canada, on land, not delisted) from the official map service, 200 at a time;
+    the count, or None when they cannot be had."""
     try:
-        resources = curl_json(CPCAD_PACKAGE)["result"]["resources"]
-        urls = [r["url"] for r in resources if re.search(r"gdb", r.get("format", "") + r.get("url", ""), re.I)]
-        if not urls:
-            raise LookupError("no file geodatabase in the CPCAD package")
-        zips = [u for u in urls if u.lower().split("?")[0].endswith(".zip")]
-        if not zips:  # a folder page: the newest .zip in it
-            html = subprocess.run(CURL + [urls[0]], capture_output=True, text=True, check=True).stdout
-            found = sorted({urllib.parse.urljoin(urls[0], h) for h in re.findall(r'href="([^"]+\.zip[^"]*)"', html, re.I)})
-            print(f"CPCAD files: {found}", flush=True)
-            zips = found[-1:]
-        if not zips:
-            raise LookupError(f"no .zip at {urls[0]}")
-        url = zips[-1]
-        name = urllib.parse.unquote(url.split("?")[0].rsplit("/", 1)[1]) or "cpcad.zip"
-        print(f"CPCAD: {url}", flush=True)
-        path = fetch_zip([url], os.path.join(work, "cpcad"), name)
-        folder = os.path.join(work, "cpcad", "gdb")
-        with zipfile.ZipFile(path) as z:
-            z.extractall(folder)
-        gdbs = [os.path.join(r, d) for r, ds, _ in os.walk(folder) for d in ds if d.lower().endswith(".gdb")]
-        if not gdbs:
-            raise LookupError(f"No .gdb in {name}")
-        n = national_layer(gdbs[0], r"protected|conserved", 4, "CPCAD", cpcad_kind, out)
-        shutil.rmtree(folder)
-        os.remove(path)
+        version = FOUND.get("CA") or cpcad_version()
+        ids = cpcad_ids()
+        folder = os.path.join(work, "cpcad")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, "cpcad.geojsons")
+        t = time.time()
+        with open(path, "w") as f:
+            for i in range(0, len(ids), 200):
+                q = urllib.parse.urlencode({
+                    "objectIds": ",".join(map(str, ids[i:i + 200])),
+                    "outFields": "NAME_E,NAME_F,NAME_IND,PA_OECM_DF,IUCN_CAT,STATUS,BIOME",
+                    "outSR": "4326", "geometryPrecision": "6", "f": "geojson"})
+                page = curl_json(f"{CPCAD_LAYER}/query?{q}")
+                for feat in page.get("features", []):
+                    f.write(json.dumps(feat, ensure_ascii=False, separators=(",", ":")) + "\n")
+        print(f"CPCAD: {len(ids)} areas from the map service in {time.time() - t:.0f}s", flush=True)
+        n = national_layer(path, None, 4, "CPCAD", cpcad_kind, out)
+        LABELS["CA"] = (f"Canadian Protected and Conserved Areas Database (CPCAD, {version}), Environment and "
+                        "Climate Change Canada. Contains information licensed under the Open Government Licence – "
+                        "Canada")
         return n
     except NATIONAL_ERRORS as e:
         print(f"WITHOUT CPCAD: {e}. Canada falls back to OpenStreetMap.", flush=True)
         return None
 
 
-def capad_item():
-    """The newest current CAPAD terrestrial item on fed.dcceew.gov.au (from data.gov.au), or the 2024 one."""
+def capad_item(strict=False):
+    """The newest current CAPAD terrestrial item on fed.dcceew.gov.au (from data.gov.au), or the 2024 one (strict:
+    an error instead)."""
     try:
         best = None
         for pkg in curl_json(CAPAD_SEARCH)["result"]["results"]:
@@ -381,9 +416,14 @@ def capad_item():
                     best = (int(m.group(1)), item.group(1))
         if best:
             print(f"CAPAD: {best[0]} terrestrial ({best[1]})", flush=True)
+            CAPAD_YEAR[best[1]] = best[0]
             return best[1]
     except NATIONAL_ERRORS + (json.JSONDecodeError,) as e:
+        if strict:
+            raise
         print(f"CAPAD search on data.gov.au failed ({e}); using the 2024 release", flush=True)
+    if strict:
+        raise LookupError("no current CAPAD terrestrial found by the search")
     return CAPAD_ITEM
 
 
@@ -395,8 +435,11 @@ def capad_kind(p):
 def capad(work, out):
     """Writes the CAPAD terrestrial areas (Australia); the count, or None when it cannot be had."""
     try:
-        path = fetch(CAPAD_DOWNLOAD.format(capad_item()), os.path.join(work, "capad"), "capad.geojson")
+        item = FOUND.get("AU") or capad_item()
+        path = fetch(CAPAD_DOWNLOAD.format(item), os.path.join(work, "capad"), "capad.geojson")
         n = national_layer(path, None, 5, "CAPAD", capad_kind, out)
+        LABELS["AU"] = (f"Collaborative Australian Protected Areas Database (CAPAD) {CAPAD_YEAR.get(item, '')}".strip()
+                        + ", © Commonwealth of Australia (DCCEEW), CC BY 4.0")
         os.remove(path)
         return n
     except NATIONAL_ERRORS as e:
@@ -443,14 +486,15 @@ def eea_files(work):
     if not natura or not natda:
         print("EEA files not all in the work folder, trying the EEA server", flush=True)
     try:
+        natura_dir, natda_dir = FOUND.get("EEA") or newest_eea()
         if not natura:
-            natura_from = find(NATURA, r"\.gpkg(\.zip)?$|gpkg.*\.zip$")
+            natura_from = find(natura_dir, r"\.gpkg(\.zip)?$|gpkg.*\.zip$")
             if not natura_from:
                 raise LookupError("Natura 2000 GeoPackage not found on the EEA server")
             natura = download(natura_from, work)
         if not natda:
-            natda_from = (find(NATDA, r"Europe.*\.gpkg(\.zip)?$|Europe.*gpkg.*\.zip$")
-                          or find(NATDA, r"\.gpkg(\.zip)?$|\.zip$"))
+            natda_from = (find(natda_dir, r"Europe.*\.gpkg(\.zip)?$|Europe.*gpkg.*\.zip$")
+                          or find(natda_dir, r"\.gpkg(\.zip)?$|\.zip$"))
             if not natda_from:
                 raise LookupError("NatDA GeoPackage not found on the EEA server")
             natda = download(natda_from, work)
@@ -459,10 +503,152 @@ def eea_files(work):
               flush=True)
         return None
     print(f"Natura 2000: {natura_from}\nNatDA: {natda_from}", flush=True)
+    LABELS["EEA"] = eea_label(natura_dir, natda_dir)
     return natura, natura_from, natda, natda_from
 
 
+# --- newest versions, fingerprints, the daily check and the comparison (Gál Timea, 2026-12-03) ---
+
+FOUND = {}       # what fingerprints() found, so the build uses the same versions
+LABELS = {}      # the source line of each part that was built, for the report
+CAPAD_YEAR = {}
+
+
+def newest_eea():
+    """The newest Natura 2000 and NatDA folders on the EEA server; the known ones when it lists none."""
+    links = [l.rstrip("/") for l in listing(EEA_ROOT)]
+
+    def best(rx, fallback):
+        hits = [(tuple(int(g) for g in m.groups()), l) for l in links for m in [re.search(rx, l)] if m]
+        return max(hits)[1] + "/" if hits else fallback
+    return best(NATURA_RE, NATURA), best(NATDA_RE, NATDA)
+
+
+def eea_label(natura_dir, natda_dir):
+    n = re.search(NATURA_RE, natura_dir.rstrip("/"))
+    d = re.search(NATDA_RE, natda_dir.rstrip("/"))
+    natura = f"Natura 2000 (end {n.group(1)})" if n else "Natura 2000"
+    natda = (f"Nationally designated areas ({d.group(1)}-{d.group(2)}, version {int(d.group(3))})" if d
+             else "Nationally designated areas")
+    return f"{natura} and {natda}, European Environment Agency (CC BY 4.0)"
+
+
+def newest_padus(strict=False):
+    """(ScienceBase item, version) of the newest PAD-US; the 4.1 item when the search finds none (strict: an error,
+    so the daily check does not take an older fallback for a new version)."""
+    try:
+        best = None
+        for it in curl_json(PADUS_SEARCH).get("items", []):
+            m = re.fullmatch(r"Protected Areas Database of the United States \(PAD-US\) (\d+)(?:\.(\d+))?",
+                             it.get("title", "").strip())
+            if m:
+                v = (int(m.group(1)), int(m.group(2) or 0))
+                if best is None or v > best[0]:
+                    best = (v, it["id"])
+        if best:
+            return best[1], f"{best[0][0]}.{best[0][1]}"
+    except NATIONAL_ERRORS as e:
+        if strict:
+            raise
+        print(f"PAD-US search failed ({e}); using 4.1", flush=True)
+    if strict:
+        raise LookupError("no PAD-US found by the search")
+    return PADUS_ITEM, "4.1"
+
+
+def newest_overture():
+    xml = subprocess.run(CURL + [OVERTURE_LIST], capture_output=True, text=True, check=True).stdout
+    releases = re.findall(r"<Prefix>release/([^/<]+)/</Prefix>", xml)
+    if not releases:
+        raise LookupError("no Overture releases listed")
+    return max(releases, key=lambda r: [int(x) for x in re.findall(r"\d+", r)])
+
+
+def fingerprints():
+    """The newest version of every source, as short strings (None where it could not be checked)."""
+    out = {}
+    checks = {
+        "overture": newest_overture,
+        "eea": lambda: FOUND.setdefault("EEA", newest_eea()),
+        "padus": lambda: FOUND.setdefault("US", newest_padus(strict=True)),
+        "cpcad": lambda: FOUND.setdefault("CA", cpcad_version()),
+        "capad": lambda: FOUND.setdefault("AU", capad_item(strict=True)),
+    }
+    for key, check in checks.items():
+        try:
+            v = check()
+            out[key] = " · ".join(x.rstrip("/").rsplit("/", 1)[-1] for x in v) if isinstance(v, tuple) else str(v)
+        except Exception as e:  # noqa: BLE001 - a site being down is not a new version
+            print(f"::warning::{key}: could not check ({e})", flush=True)
+            out[key] = None
+    return out
+
+
+def check(current_path, attempt_path):
+    """Prints whether a build is due and writes new=true/false to $GITHUB_OUTPUT. Due when a source has a version
+    the current data was not built from, unless the same versions were already tried in the last 7 days."""
+    global CURL  # a quick look: a site that does not answer within a minute counts as "could not check"
+    CURL = ["curl", "-4", "-sSfL", "--retry", "1", "--connect-timeout", "20", "--max-time", "60"]
+    current = json.load(open(current_path)) if os.path.exists(current_path) else {}
+    built = current.get("fingerprints")
+    now = fingerprints()
+    if built is None:
+        changed = ["(the current data has no fingerprints yet)"]
+    else:
+        changed = [k for k, v in now.items() if v is not None and v != built.get(k)]
+    attempt = json.load(open(attempt_path)) if os.path.exists(attempt_path) else {}
+    recent = attempt.get("fingerprints") == now and time.time() - attempt.get("at", 0) < 7 * 86400
+    due = bool(changed) and not recent
+    lines = ["### Protected areas: newest versions", "", "| Source | Built from | Newest |", "|---|---|---|"]
+    lines += [f"| {k} | {(built or {}).get(k) or '-'} | {v or 'could not check'}"
+              f"{' ← new' if k in changed else ''} |" for k, v in now.items()]
+    lines += ["", f"Build: **{'yes' if due else 'no'}**"
+              + (" (these versions were already tried in the last 7 days)" if changed and recent else "")]
+    report = "\n".join(lines)
+    print(report)
+    for var, text in (("GITHUB_STEP_SUMMARY", report + "\n"), ("GITHUB_OUTPUT", f"new={'true' if due else 'false'}\n")):
+        if os.environ.get(var):
+            with open(os.environ[var], "a") as f:
+                f.write(text)
+    if due:
+        with open(attempt_path, "w") as f:
+            json.dump({"fingerprints": now, "at": int(time.time())}, f, indent=1)
+    return 0
+
+
+COUNTED = ("natura2000", "natda", "padus", "cpcad", "capad")
+
+
+def compare(current_path, new_path):
+    """Exit 1 (no upload) when the new build is worse than the current data."""
+    if not os.path.exists(current_path):
+        print("No current data: the new build goes up.")
+        return 0
+    old, new = json.load(open(current_path)), json.load(open(new_path))
+    problems = []
+    if old.get("eea") and not new.get("eea"):
+        problems.append("the EEA data was in the current build but is missing now")
+    for c in old.get("national", []):
+        if c not in new.get("national", []):
+            problems.append(f"the official data of {c} was in the current build but is missing now")
+    totals = {k: old.get(k) for k in COUNTED} | {"openstreetmap": sum((old.get("openstreetmap") or {}).values())}
+    news = {k: new.get(k) for k in COUNTED} | {"openstreetmap": sum((new.get("openstreetmap") or {}).values())}
+    for k, before in totals.items():
+        after = news.get(k)
+        if before and after and after < 0.75 * before:
+            problems.append(f"{k}: {after} areas, {before} before (fell by more than a quarter)")
+    for p in problems:
+        print(f"::error::{p}")
+    if problems:
+        print("Not uploaded: the current data stays. If the change is real, run the workflow by hand with 'force'.")
+        return 1
+    print("The new build is not worse than the current data: it goes up.")
+    return 0
+
+
 def main(work, release, out_path):
+    prints = fingerprints()
+    prints["overture"] = release
     files = eea_files(work)
     counts = {"eea": files is not None, "national": []}
     with open(out_path, "w") as out:
@@ -472,18 +658,29 @@ def main(work, release, out_path):
             counts["natda"] = eea(unzipped(natda, work), 1, out)
             counts.update({"natura2000From": natura_from, "natdaFrom": natda_from})
         for country, key, build in (("US", "padus", padus), ("CA", "cpcad", cpcad), ("AU", "capad", capad)):
-            n = build(work, out)
+            try:
+                n = build(work, out)
+            except Exception as e:  # noqa: BLE001 - one country's data must not stop the whole build
+                print(f"::warning::WITHOUT {key.upper()}: {e!r}. That country falls back to OpenStreetMap.", flush=True)
+                n = None
             if n:
                 counts["national"].append(country)
                 counts[key] = n
         counts["openstreetmap"] = overture(release, out)
-    counts.update({"overture": release, "built": time.strftime("%Y-%m-%d")})
+    built = {"eea": counts["eea"], "padus": "US" in counts["national"], "cpcad": "CA" in counts["national"],
+             "capad": "AU" in counts["national"], "overture": True}
+    counts.update({"overture": release, "built": time.strftime("%Y-%m-%d"), "labels": LABELS,
+                   "fingerprints": {k: (v if built[k] else None) for k, v in prints.items()}})
     with open(out_path + ".json", "w") as f:
-        json.dump(counts, f, indent=1)
+        json.dump(counts, f, indent=1, ensure_ascii=False)
     print(json.dumps(counts, indent=1))
 
 
 if __name__ == "__main__":
     if len(sys.argv) != 4:
         sys.exit(__doc__)
+    if sys.argv[1] == "--check":
+        sys.exit(check(sys.argv[2], sys.argv[3]))
+    if sys.argv[1] == "--compare":
+        sys.exit(compare(sys.argv[2], sys.argv[3]))
     main(*sys.argv[1:])

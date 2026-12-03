@@ -127,7 +127,7 @@ final class Protection {
                 sources = "Checked against: " + ProtectedData.SOURCE_OSM + ". This map may miss protected areas: "
                         + "the official European data could not be included this time.";
             } else {
-                sources = "Checked against: " + ProtectedData.SOURCE_EEA
+                sources = "Checked against: " + (check != null ? check.eeaSource() : ProtectedData.SOURCE_EEA)
                         + (check != null && !check.complete() ? "; " + ProtectedData.SOURCE_OSM
                         + ". Outside the countries the European Environment Agency covers in full, the map may miss "
                         + "areas." : ".");

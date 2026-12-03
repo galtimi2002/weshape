@@ -4,9 +4,16 @@ name: Build protected areas
 # designated areas of July 2026 (both EEA, CC BY 4.0), and outside Europe the OpenStreetMap protected areas
 # through Overture Maps (ODbL); in the USA PAD-US 4.1 (USGS, public
 # domain), in Canada CPCAD (Open Government Licence - Canada), in Australia CAPAD (CC BY 4.0); as vector tiles at zoom 10, and uploads them to R2:
-# protected/tiles/areas.tiles (all tiles) and protected/tiles/areas.index (where each is).
-# The index goes up last; the backend checks protected areas once it is there.
-# Run from the Actions tab with "Run workflow", about once a year (the EEA publishes once a year).
+# protected/builds/<time>/areas.tiles (all tiles), areas.index (where each is) and areas.sources.json (what is in it);
+# then protected/current.json points the backend at the new folder (it looks every 6 hours, no restart needed).
+# The folder before is kept for going back; older ones are deleted.
+#
+# Automatic (Gál Timea, 2026-12-03): every day a short "check" job asks every source for its newest version
+# (tool/protected_build.py --check). Only when one is newer than what the current data was built from does the
+# build run, roughly once a month (Overture publishes monthly; the EEA, PAD-US, CPCAD and CAPAD less often). A build
+# that would be worse than the current data (a source missing, a count fallen by over a quarter) is not uploaded: the
+# run turns red, GitHub e-mails you, and the same versions are not tried again for 7 days. By hand ("Run workflow")
+# it always builds; tick "force" to upload even a worse build.
 #
 # The build script downloads the two EEA files from the EEA data server itself. When that server cannot be reached
 # (on 2026-12-01 the EEA's systems were down), the files can come from this repository's GitHub release
@@ -27,6 +34,8 @@ name: Build protected areas
 # R2_SECRET_ACCESS_KEY and R2_BUCKET (the same as the wind workflows).
 
 on:
+  schedule:
+    - cron: "23 3 * * *"   # every day, 03:23 UTC: the short check; the build only when a source has something new
   workflow_dispatch:
     inputs:
       upload:
@@ -37,6 +46,10 @@ on:
         description: "Overture release (empty: the newest)"
         required: false
         default: ""
+      force:
+        description: "Upload even if the new build looks worse than the current data"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,16 +58,44 @@ concurrency:
   group: protected-areas
   cancel-in-progress: false
 
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+  ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+  BUCKET: ${{ secrets.R2_BUCKET }}
+
 jobs:
+  check:
+    if: ${{ github.event_name == 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      new: ${{ steps.check.outputs.new }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: What the current data was built from
+        run: |
+          aws s3 cp "s3://$BUCKET/protected/current.json" current.json --endpoint-url "$ENDPOINT" --only-show-errors \
+            || echo '{}' > current.json
+          aws s3 cp "s3://$BUCKET/protected/attempt.json" attempt.json --endpoint-url "$ENDPOINT" --only-show-errors \
+            || true
+          python3 -c "import json; json.dump(json.load(open('current.json')).get('sources', {}), open('sources.json', 'w'))"
+
+      - name: Newest versions
+        id: check
+        run: python3 tool/protected_build.py --check sources.json attempt.json
+
+      - name: Remember the versions tried
+        if: ${{ steps.check.outputs.new == 'true' }}
+        run: aws s3 cp attempt.json "s3://$BUCKET/protected/attempt.json" --endpoint-url "$ENDPOINT" --only-show-errors
+
   build:
+    needs: check
+    if: ${{ always() && (github.event_name == 'workflow_dispatch' || needs.check.outputs.new == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
-    env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      AWS_DEFAULT_REGION: auto
-      ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-      BUCKET: ${{ secrets.R2_BUCKET }}
     steps:
       - uses: actions/checkout@v4
 
@@ -132,17 +173,36 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Not worse than the current data?
+        if: ${{ github.event_name == 'schedule' || inputs.upload }}
+        run: |
+          aws s3 cp "s3://$BUCKET/protected/current.json" current.json --endpoint-url "$ENDPOINT" --only-show-errors \
+            || echo '{}' > current.json
+          python3 -c "import json; c = json.load(open('current.json')).get('sources'); c is not None and json.dump(c, open('current-sources.json', 'w'))"
+          if ! python3 tool/protected_build.py --compare current-sources.json out/areas.sources.json; then
+            if [ "${{ inputs.force }}" = "true" ]; then echo "::warning::Uploading anyway ('force')."; else exit 1; fi
+          fi
+
       - name: Upload to R2
-        if: ${{ inputs.upload }}
+        if: ${{ github.event_name == 'schedule' || inputs.upload }}
         run: |
           aws configure set default.s3.multipart_chunksize 64MB
-          # The tile file first, the index last (the backend switches once the index is there).
-          for ext in tiles sources.json index json; do
+          dir="protected/builds/$(date -u +%Y%m%dT%H%M%SZ)/"
+          put() {
             for attempt in 1 2 3 4 5; do
-              aws s3 cp "out/areas.$ext" "s3://$BUCKET/protected/tiles/areas.$ext" \
-                --endpoint-url "$ENDPOINT" --only-show-errors && break
-              [ "$attempt" = 5 ] && exit 1
-              echo "upload of $ext failed, trying again ($attempt)"; sleep 20
+              aws s3 cp "$1" "s3://$BUCKET/$2" --endpoint-url "$ENDPOINT" --only-show-errors && return 0
+              echo "upload of $1 failed, trying again ($attempt)"; sleep 20
             done
-          done
-          echo "Uploaded to R2: protected/tiles/" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          }
+          for ext in tiles index sources.json json; do put "out/areas.$ext" "${dir}areas.$ext"; done
+          # Last: the pointer. The backend switches to the new folder when it next looks (every 6 hours).
+          python3 -c "import json, sys; json.dump({'dir': sys.argv[1], 'sources': json.load(open('out/areas.sources.json'))}, open('current.json', 'w'), indent=1, ensure_ascii=False)" "$dir"
+          put current.json protected/current.json
+          # Keep this build and the one before; delete the older ones.
+          aws s3 ls "s3://$BUCKET/protected/builds/" --endpoint-url "$ENDPOINT" | awk '{print $2}' | sort | head -n -2 \
+            | while read -r old; do
+                aws s3 rm --recursive "s3://$BUCKET/protected/builds/$old" --endpoint-url "$ENDPOINT" --only-show-errors
+                echo "deleted protected/builds/$old"
+              done
+          echo "Uploaded to R2: $dir (protected/current.json points at it)" >> "$GITHUB_STEP_SUMMARY"

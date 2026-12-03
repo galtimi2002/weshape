@@ -64,7 +64,12 @@ Since then:
    warning, GAP 4 and proclamation boundaries out); where the map may be incomplete the report shows an
    "Ask the environmental authority" box. Canada (CPCAD, src 4) and Australia (CAPAD terrestrial, src 5) too:
    strict unless IUCN V/VI, Canada's OECMs only warn. The build takes the newest CPCAD and CAPAD by itself.
-   **Next: automatic refresh** of the map data (daily check, build only when a source has something new).
+   **Automatic since 2026-12-03:** the workflow looks every day for newer versions of every source and builds only
+   when there is one (about monthly, Overture), into `protected/builds/<time>/`; `protected/current.json` points the
+   backend at it (it looks every 6 hours: no restart). A worse build (a source missing, a count down by over a
+   quarter) is not uploaded; the run turns red and GitHub e-mails. The old `protected/tiles/` folder can be deleted
+   from R2 once the first build with a pointer is up. Still to do from the agreed table: Global Wind Atlas into
+   "Watch map data sources", the climate table once a year (February) with the backend picking it up itself.
    Idea (Gál Timea): show the protected areas on the app's map where the data is official; needs tiles at more zoom
    levels (more R2 space). Not decided.
 2. **Real installer companies:** Gál Timea calls Romanian installers (Zoom pitch, 2026-12-01). Those who sign the

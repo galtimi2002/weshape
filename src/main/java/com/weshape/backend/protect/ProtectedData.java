@@ -1,5 +1,7 @@
 package com.weshape.backend.protect;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.weshape.backend.wind.RangeSource;
 import com.weshape.backend.wind.RangeSources;
 import com.weshape.backend.wind.TileIndex;
@@ -36,7 +38,11 @@ import org.springframework.stereotype.Component;
  * the check is marked as possibly incomplete. Each area is strict (s = 2: Natura 2000, national parks, nature
  * reserves...) or a landscape protection (s = 1: IUCN category V or VI, which often allows building).
  * <p>
- * The build writes which sources it holds to areas.sources.json ("eea": true/false). Built without the EEA data
+ * Each build goes into its own folder (protected/builds/&lt;time&gt;/), and protected/current.json points at it
+ * ({"dir": ...}); every {@value #REFRESH_HOURS} hours this looks at the pointer and switches to a new folder, so a
+ * rebuild needs no restart (Gál Timea, 2026-12-03). Without the pointer the old place (protected/tiles/) is read.
+ * The build writes which sources it holds to areas.sources.json ("eea": true/false, "national", "labels": the
+ * source line of each part, with its version). Built without the EEA data
  * (the EEA server was down, 2026-12-03), or without that file, OpenStreetMap counts everywhere and every check is
  * marked as possibly incomplete.
  */
@@ -98,8 +104,10 @@ public class ProtectedData {
      *                 everywhere when the build has no EEA data)
      * @param eea      the EEA data was part of the check
      * @param national the source line of the official national data used instead (PAD-US...), or null
+     * @param eeaSource the source line of the EEA data, with its versions ({@link #SOURCE_EEA} when not known)
      */
-    public record Check(List<Area> inside, List<Area> near, boolean complete, boolean eea, String national) {
+    public record Check(List<Area> inside, List<Area> near, boolean complete, boolean eea, String national,
+                        String eeaSource) {
 
         public Check(List<Area> inside, List<Area> near, boolean complete) {
             this(inside, near, complete, true, null);
@@ -109,20 +117,51 @@ public class ProtectedData {
             this(inside, near, complete, eea, null);
         }
 
+        public Check(List<Area> inside, List<Area> near, boolean complete, boolean eea, String national) {
+            this(inside, near, complete, eea, national, SOURCE_EEA);
+        }
+
         /** The place is in a strict protected area. */
         public Area strictInside() {
             return inside.stream().filter(Area::strict).findFirst().orElse(null);
         }
     }
 
+    static final int REFRESH_HOURS = 6;
+    private static final long REFRESH_MS = REFRESH_HOURS * 60 * 60 * 1000L;
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /**
+     * What a build's areas.sources.json says: the EEA data is in it, the countries with official national data, and
+     * the source line of each part ("EEA", "US"...), with its version.
+     */
+    record Sources(boolean eea, Set<String> national, Map<String, String> labels) {
+        static final Sources NONE = new Sources(false, Set.of(), Map.of());
+
+        static Sources parse(byte[] json) {
+            try {
+                JsonNode j = MAPPER.readTree(json);
+                Set<String> national = new java.util.HashSet<>();
+                j.path("national").forEach(n -> national.add(n.asText().toUpperCase()));
+                Map<String, String> labels = new java.util.HashMap<>();
+                j.path("labels").fields().forEachRemaining(e -> labels.put(e.getKey(), e.getValue().asText()));
+                return new Sources(j.path("eea").asBoolean(false), Set.copyOf(national), Map.copyOf(labels));
+            } catch (IOException e) {
+                return NONE;
+            }
+        }
+    }
+
+    /** The loaded build: its folder, its tile index and its sources. */
+    private record Loaded(String dir, TileIndex index, Sources sources) {
+    }
+
     private final RangeSource source;
     private final String prefix;
+    private final String pointer;
     private final ByteCache cache = new ByteCache(16L * 1024 * 1024);
-    private volatile TileIndex index;
-    /** The build holds the EEA data (areas.sources.json says "eea": true). */
-    private volatile boolean eea;
-    /** The countries whose official national data the build holds (areas.sources.json "national"). */
-    private volatile Set<String> nationalBuilt = Set.of();
+    private volatile Loaded loaded;
+    /** When the pointer was last looked at. */
     private volatile long checkedAt;
 
     @Autowired
@@ -139,28 +178,33 @@ public class ProtectedData {
     public ProtectedData(RangeSource source, String prefix) {
         this.source = source;
         this.prefix = prefix;
+        String parent = prefix.endsWith("/") ? prefix.substring(0, prefix.length() - 1) : prefix;
+        this.pointer = parent.contains("/") ? parent.substring(0, parent.lastIndexOf('/') + 1) + "current.json"
+                : "current.json";
         if (source != null) {
-            Thread.ofVirtual().name("protected-warm-up").start(this::index);
+            Thread.ofVirtual().name("protected-warm-up").start(this::loaded);
         }
     }
 
     /** True when the protected-area tiles can be read. */
     public boolean available() {
-        return index() != null;
+        return loaded() != null;
     }
 
     /** The protected areas at and within {@value #NEAR_M} m of the place, for a home in this country (ISO code). */
     public Check check(double lat, double lon, String country) {
-        TileIndex idx = require();
+        Loaded l = require();
+        Sources built = l.sources();
         String c = country == null ? "" : country.toUpperCase();
-        boolean withEea = eea;
-        National nat = nationalBuilt.contains(c)
+        boolean withEea = built.eea();
+        National nat = built.national().contains(c)
                 ? NATIONALS.stream().filter(x -> x.country().equals(c)).findFirst().orElse(null) : null;
         boolean eeaOnly = nat == null && withEea && EEA_FULL.contains(c);
         boolean complete = eeaOnly || nat != null;
-        String natSource = nat == null ? null : nat.source();
+        String natSource = nat == null ? null : built.labels().getOrDefault(c, nat.source());
+        String eeaSource = built.labels().getOrDefault("EEA", SOURCE_EEA);
         if (Math.abs(lat) > 85) {
-            return new Check(List.of(), List.of(), complete, withEea, natSource);
+            return new Check(List.of(), List.of(), complete, withEea, natSource, eeaSource);
         }
         int n = 1 << ZOOM;
         double gx = (lon + 180) / 360 * n;
@@ -177,7 +221,7 @@ public class ProtectedData {
             }
             for (int tx = (int) Math.floor(gx - r); tx <= (int) Math.floor(gx + r); tx++) {
                 int wx = Math.floorMod(tx, n);
-                AreaTile.Layer layer = decode(idx, wx, ty);
+                AreaTile.Layer layer = decode(l, wx, ty);
                 if (layer == null) {
                     continue;
                 }
@@ -223,24 +267,17 @@ public class ProtectedData {
                 .thenComparing(a -> a.source().ordinal());
         inside.sort(order);
         near.sort(Comparator.comparingInt(Area::distanceM).thenComparing(order));
-        return new Check(List.copyOf(inside), List.copyOf(near), complete, withEea, natSource);
+        return new Check(List.copyOf(inside), List.copyOf(near), complete, withEea, natSource, eeaSource);
     }
 
     /** The countries areas.sources.json lists under "national" (e.g. ["US"]). */
     static Set<String> nationals(byte[] sourcesJson) {
-        var m = java.util.regex.Pattern.compile("\"national\"\\s*:\\s*\\[([^\\]]*)]")
-                .matcher(new String(sourcesJson, java.nio.charset.StandardCharsets.UTF_8));
-        if (!m.find()) return Set.of();
-        Set<String> out = new java.util.HashSet<>();
-        var code = java.util.regex.Pattern.compile("\"([A-Za-z]{2})\"").matcher(m.group(1));
-        while (code.find()) out.add(code.group(1).toUpperCase());
-        return Set.copyOf(out);
+        return Sources.parse(sourcesJson).national();
     }
 
     /** True when areas.sources.json says the build holds the EEA data; false without the file. */
     static boolean hasEea(byte[] sourcesJson) {
-        return java.util.regex.Pattern.compile("\"eea\"\\s*:\\s*true")
-                .matcher(new String(sourcesJson, java.nio.charset.StandardCharsets.UTF_8)).find();
+        return Sources.parse(sourcesJson).eea();
     }
 
     /** Even-odd rule over all the rings: inside the outer ring and not in a hole. */
@@ -289,16 +326,16 @@ public class ProtectedData {
         return Math.sqrt(cx * cx + cy * cy);
     }
 
-    private AreaTile.Layer decode(TileIndex idx, int x, int y) {
-        String key = ZOOM + "/" + x + "/" + y;
+    private AreaTile.Layer decode(Loaded l, int x, int y) {
+        String key = l.dir() + ZOOM + "/" + x + "/" + y; // the folder in the key: no tiles of two builds mixed
         byte[] data = cache.get(key);
         if (data == null) {
-            long[] at = idx.find(ZOOM, x, y);
+            long[] at = l.index().find(ZOOM, x, y);
             if (at == null) {
                 data = new byte[0];
             } else {
                 try {
-                    data = source.read(prefix + LAYER + ".tiles", at[0], (int) at[1]);
+                    data = source.read(l.dir() + LAYER + ".tiles", at[0], (int) at[1]);
                 } catch (IOException e) {
                     log.warn("Protected areas: tile {} unreadable: {}", key, e.getMessage());
                     throw new ProtectedUnavailableException();
@@ -326,48 +363,88 @@ public class ProtectedData {
         }
     }
 
-    private TileIndex require() {
-        TileIndex idx = index();
-        if (idx == null) {
+    private Loaded require() {
+        Loaded l = loaded();
+        if (l == null) {
             throw new ProtectedUnavailableException();
         }
-        return idx;
+        return l;
     }
 
-    private TileIndex index() {
-        TileIndex idx = index;
-        if (idx != null || source == null) {
-            return idx;
+    /** Looks at the pointer for a new build again at the next check (for tests). */
+    void refreshNow() {
+        checkedAt = 0;
+    }
+
+    /**
+     * The loaded build; at most every {@value #REFRESH_HOURS} hours (every 5 minutes while nothing is loaded) it looks
+     * at protected/current.json and loads the folder it points at when that is new. A failed look keeps the build it
+     * has and tries again after 5 minutes.
+     */
+    private Loaded loaded() {
+        Loaded l = loaded;
+        if (source == null) {
+            return l;
         }
-        synchronized (this) {
-            if (index != null) {
-                return index;
+        long now = System.currentTimeMillis();
+        if (l != null && now - checkedAt < REFRESH_MS) {
+            return l; // the usual case, without waiting for the lock
+        }
+        synchronized (this) { // nothing loaded yet: wait for a load that is under way (the warm-up at start)
+            l = loaded;
+            if (checkedAt != 0 && now - checkedAt < (l == null ? RETRY_AFTER_MS : REFRESH_MS)) {
+                return l;
             }
-            if (checkedAt != 0 && System.currentTimeMillis() - checkedAt < RETRY_AFTER_MS) {
-                return null;
-            }
-            checkedAt = System.currentTimeMillis();
+            checkedAt = now;
+            String dir = prefix;
             try {
-                TileIndex parsed = TileIndex.parse(source.readAll(prefix + LAYER + ".index"));
-                try {
-                    byte[] sources = source.readAll(prefix + LAYER + ".sources.json");
-                    eea = hasEea(sources);
-                    nationalBuilt = nationals(sources);
-                } catch (FileNotFoundException e) {
-                    eea = false;
-                    nationalBuilt = Set.of();
+                dir = currentDir();
+                if (l != null && l.dir().equals(dir)) {
+                    return l;
                 }
-                index = parsed;
-                log.info("Protected areas: {} tiles from {}{}", index.size(), source.describe(),
-                        (eea ? "" : ", without the EEA data (OpenStreetMap only)")
-                                + (nationalBuilt.isEmpty() ? "" : ", official national data: " + nationalBuilt));
+                TileIndex idx = TileIndex.parse(source.readAll(dir + LAYER + ".index"));
+                Sources built;
+                try {
+                    built = Sources.parse(source.readAll(dir + LAYER + ".sources.json"));
+                } catch (FileNotFoundException e) {
+                    built = Sources.NONE;
+                }
+                Loaded next = new Loaded(dir, idx, built);
+                loaded = next;
+                if (l != null) {
+                    cache.clear(); // the old build's tiles are not needed any more
+                }
+                log.info("Protected areas: {} tiles from {} ({}){}{}", idx.size(), source.describe(), dir,
+                        built.eea() ? "" : ", without the EEA data",
+                        built.national().isEmpty() ? "" : ", official national data: " + built.national());
             } catch (FileNotFoundException e) {
-                log.info("Protected areas: no tiles yet ({}{}.index)", prefix, LAYER);
+                if (l == null) {
+                    log.info("Protected areas: no tiles yet ({}{}.index)", dir, LAYER);
+                } else {
+                    log.warn("Protected areas: {}{}.index not found; keeping {}", dir, LAYER, l.dir());
+                    checkedAt = now - REFRESH_MS + RETRY_AFTER_MS;
+                }
             } catch (IOException e) {
                 log.warn("Protected areas: tile index unreadable: {}", e.getMessage());
+                if (l != null) {
+                    checkedAt = now - REFRESH_MS + RETRY_AFTER_MS;
+                }
             }
-            return index;
+            return loaded;
         }
+    }
+
+    /** The folder protected/current.json points at; the old place when there is no pointer yet. */
+    private String currentDir() throws IOException {
+        try {
+            String dir = MAPPER.readTree(source.readAll(pointer)).path("dir").asText("");
+            if (!dir.isEmpty()) {
+                return dir.endsWith("/") ? dir : dir + "/";
+            }
+        } catch (FileNotFoundException e) {
+            // no build with a pointer yet
+        }
+        return prefix;
     }
 
     /** The protected-area tiles cannot be read right now (not built yet, not configured, or unreachable). */

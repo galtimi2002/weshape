@@ -46,3 +46,14 @@ The EEA's servers kept answering 504 Gateway Timeout. Gál Timea decided: the bu
   (many Indigenous Protected Areas are VI, so a warning).
 - The build finds the newest CPCAD (open.canada.ca) and CAPAD (data.gov.au) itself. Not the WDPA.
 
+## 2026-12-03: automatic refresh
+
+Gál Timea: rather refresh more often than serve old data, but stay within the 2,000 free GitHub minutes (private
+repository).
+- Every day a short check (about a minute) asks each source for its newest version; the build runs only when one is
+  newer than what the current data was built from. The script finds the newest versions itself (EEA folders,
+  PAD-US on ScienceBase, CPCAD, CAPAD, Overture), and the report names them.
+- A build that would be worse than the current data is not uploaded; the same versions are not tried again for 7 days.
+- Each build has its own folder in R2; a pointer file switches the backend over (every 6 hours), the build before is
+  kept for going back.
+

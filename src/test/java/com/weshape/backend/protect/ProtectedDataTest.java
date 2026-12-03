@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.weshape.backend.wind.FileRangeSource;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -179,6 +180,36 @@ class ProtectedDataTest {
                 .containsExactly("US");
         assertThat(ProtectedData.nationals("{\n \"national\": []\n}".getBytes())).isEmpty();
         assertThat(ProtectedData.nationals("{\"eea\": true}".getBytes())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a new build in its own folder: protected/current.json points at it, and the backend switches over")
+    void pointer(@TempDir Path root, @TempDir Path work) throws Exception {
+        Path builds = root.resolve("protected/builds");
+        Files.createDirectories(builds);
+        TestAreaWriter.write(work.resolve("a"), List.of(TestAreaWriter.Area.box(46.70, 23.60, 46.80, 23.70,
+                Map.of("n", "Dealurile Clujului", "c", "ROSCI0001", "src", 0.0, "s", 2.0))), true);
+        Files.move(work.resolve("a/protected/tiles"), builds.resolve("A"));
+        Files.writeString(root.resolve("protected/current.json"), "{\"dir\": \"protected/builds/A/\"}");
+        ProtectedData d = new ProtectedData(new FileRangeSource(root), "protected/tiles/");
+        ProtectedData.Check before = d.check(46.75, 23.65, "RO");
+        assertThat(before.inside()).hasSize(1);
+        assertThat(before.eeaSource()).isEqualTo(ProtectedData.SOURCE_EEA);
+
+        // A newer build without that site, with its own source line.
+        TestAreaWriter.write(work.resolve("b"), List.of(TestAreaWriter.Area.box(47.00, 23.00, 47.10, 23.10,
+                Map.of("n", "Parcul Natural", "c", "RO123", "src", 1.0, "s", 1.0))), true);
+        Files.move(work.resolve("b/protected/tiles"), builds.resolve("B"));
+        Files.writeString(builds.resolve("B/areas.sources.json"), "{\"eea\": true, \"national\": [], \"labels\": "
+                + "{\"EEA\": \"Natura 2000 (end 2025) and Nationally designated areas (2026-2027, version 25), "
+                + "European Environment Agency (CC BY 4.0)\"}}");
+        Files.writeString(root.resolve("protected/current.json"), "{\"dir\": \"protected/builds/B\"}");
+        assertThat(d.check(46.75, 23.65, "RO").inside()).hasSize(1); // not looked yet: still A
+        d.refreshNow();
+        ProtectedData.Check after = d.check(46.75, 23.65, "RO");
+        assertThat(after.inside()).isEmpty();
+        assertThat(after.eeaSource()).contains("end 2025");
+        assertThat(d.check(47.05, 23.05, "RO").inside()).hasSize(1);
     }
 
     @Test

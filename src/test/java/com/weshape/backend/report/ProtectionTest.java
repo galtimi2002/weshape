@@ -122,4 +122,14 @@ class ProtectionTest {
                 .contains("partly protected public land")
                 .doesNotContain("OpenStreetMap").doesNotContain("Ask the environmental authority");
     }
+
+    @Test
+    @DisplayName("the EEA source line names the versions the build used")
+    void eeaVersions() {
+        String label = "Natura 2000 (end 2025) and Nationally designated areas (2026-2027, version 25), "
+                + "European Environment Agency (CC BY 4.0)";
+        String page = Protection.apply(ranking(), new ProtectedData.Check(List.of(), List.of(), true, true, null, label),
+                false).page();
+        assertThat(page).contains("Checked against: " + label);
+    }
 }
