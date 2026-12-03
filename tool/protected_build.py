@@ -228,7 +228,9 @@ def sciencebase_file(item, want, avoid, depth=2):
     for f in j.get("files", []):
         name = f.get("name", "")
         if re.search(want, name, re.I) and not re.search(avoid, name, re.I):
-            return name, [u for u in (f.get("url"), f.get("downloadUri")) if u]
+            # The classic file link first: the new "manager" links answer with a JavaScript page (2026-12-03).
+            classic = f"{SCIENCEBASE}file/get/{item}?name={urllib.parse.quote(name)}"
+            return name, [u for u in (classic, f.get("url"), f.get("downloadUri")) if u]
     if depth > 0:
         kids = json.loads(subprocess.run(CURL + [f"{SCIENCEBASE}items?parentId={item}&format=json&max=100"],
                                          capture_output=True, text=True, check=True).stdout)
@@ -392,7 +394,8 @@ def cpcad(work, out):
                     f.write(json.dumps(feat, ensure_ascii=False, separators=(",", ":")) + "\n")
         print(f"CPCAD: {len(ids)} areas from the map service in {time.time() - t:.0f}s", flush=True)
         n = national_layer(path, None, 4, "CPCAD", cpcad_kind, out)
-        LABELS["CA"] = (f"Canadian Protected and Conserved Areas Database (CPCAD, {version}), Environment and "
+        edition = f", {version}" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", version) else ""
+        LABELS["CA"] = (f"Canadian Protected and Conserved Areas Database (CPCAD{edition}), Environment and "
                         "Climate Change Canada. Contains information licensed under the Open Government Licence – "
                         "Canada")
         return n
@@ -515,7 +518,7 @@ def eea_files(work):
 
 FOUND = {}       # what fingerprints() found, so the build uses the same versions
 LABELS = {}      # the source line of each part that was built, for the report
-CAPAD_YEAR = {}
+CAPAD_YEAR = {CAPAD_ITEM: 2024}
 
 
 def newest_eea():
