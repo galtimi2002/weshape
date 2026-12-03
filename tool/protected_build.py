@@ -203,14 +203,15 @@ def eea(gpkg, src, out, prefer=None):
 
 
 def sciencebase_file(item, want, avoid, depth=2):
-    """(name, url) of the first file of the ScienceBase item, or of its child items, whose name matches want and
-    not avoid; None when there is none."""
+    """(name, [urls]) of the first file of the ScienceBase item, or of its child items, whose name matches want and
+    not avoid; None when there is none. The direct file link ("url", catalog/file/get) comes first: the
+    "downloadUri" (manager/download) gave a small page instead of the zip on 2026-12-03."""
     j = json.loads(subprocess.run(CURL + [f"{SCIENCEBASE}item/{item}?format=json"], capture_output=True, text=True,
                                   check=True).stdout)
     for f in j.get("files", []):
         name = f.get("name", "")
         if re.search(want, name, re.I) and not re.search(avoid, name, re.I):
-            return name, f.get("downloadUri") or f.get("url")
+            return name, [u for u in (f.get("url"), f.get("downloadUri")) if u]
     if depth > 0:
         kids = json.loads(subprocess.run(CURL + [f"{SCIENCEBASE}items?parentId={item}&format=json&max=100"],
                                          capture_output=True, text=True, check=True).stdout)
@@ -229,9 +230,9 @@ def padus(work, out):
         hit = sciencebase_file(PADUS_ITEM, r"PADUS.*Geodatabase.*\.zip$", r"state|region|doi|_raster")
         if not hit:
             raise LookupError("PAD-US national geodatabase not found on ScienceBase")
-        name, url = hit
+        name, urls = hit
         print(f"PAD-US: {name}", flush=True)
-        path = fetch(url, os.path.join(work, "padus"), name)
+        path = fetch_zip(urls, os.path.join(work, "padus"), name)
         folder = os.path.join(work, "padus", "gdb")
         with zipfile.ZipFile(path) as z:
             z.extractall(folder)
@@ -245,6 +246,25 @@ def padus(work, out):
     except NATIONAL_ERRORS as e:
         print(f"WITHOUT PAD-US: {e}. The USA falls back to OpenStreetMap.", flush=True)
         return None
+
+
+def fetch_zip(urls, folder, name):
+    """Downloads the first of the links that gives a real zip; the others are tried when one gives a page."""
+    path = os.path.join(folder, name)
+    for url in urls:
+        if os.path.exists(path):
+            os.remove(path)
+        try:
+            fetch(url, folder, name)
+        except subprocess.CalledProcessError as e:
+            print(f"  {url}: {e}", flush=True)
+            continue
+        if zipfile.is_zipfile(path):
+            return path
+        with open(path, "rb") as f:
+            head = f.read(300)
+        print(f"  {url} gave {os.path.getsize(path)} bytes, not a zip: {head!r}", flush=True)
+    raise LookupError(f"none of the links gave the zip {name}: {urls}")
 
 
 def padus_kind(p):
@@ -331,7 +351,7 @@ def cpcad(work, out):
         url = zips[-1]
         name = urllib.parse.unquote(url.split("?")[0].rsplit("/", 1)[1]) or "cpcad.zip"
         print(f"CPCAD: {url}", flush=True)
-        path = fetch(url, os.path.join(work, "cpcad"), name)
+        path = fetch_zip([url], os.path.join(work, "cpcad"), name)
         folder = os.path.join(work, "cpcad", "gdb")
         with zipfile.ZipFile(path) as z:
             z.extractall(folder)
