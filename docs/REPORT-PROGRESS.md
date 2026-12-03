@@ -54,7 +54,7 @@ Since then:
 | The engineer's approved values (3 m levels, roof clearances, flat roof 25°, plug-in limit, tree crowns and 85% shade, shade warning); the approved document in English, and HU/EN PDFs | `docs/drawing-calculations.md`, `docs/expert/` |
 | Units and countries updated (currency, plug-in limit, southern hemisphere, protected areas by country) | `docs/units-and-countries.md` |
 | With a drawn roof the sizes step shows it ("From your drawing": shape, ridge, the side for the panels, the room) instead of asking its size and facing; "Not right? Fix it on the drawing" goes back to the 3D step. The backend no longer requires them then, and "Your situation" says "Roof as drawn" | app `roof_summary.dart`, `roof_card.dart`; backend `report/DrawnRoof.java` |
-| Two more roof shapes, from Gál Timea's picture: gambrel (barn) and Dutch gable, in the 3D step, the roof card and the backend planes; the map's `gambrel` is now drawn as one. Their slopes are our estimates for the engineer (gambrel 60° / 30°, the break at 40% of the half-width; a Dutch gable's hipped ends over half of it) | app `home_3d.dart`, `roof_summary.dart`; backend `calc/RoofPlanes.java` |
+| Two more roof shapes, from Gál Timea's picture: gambrel (barn) and Dutch gable, in the 3D step, the roof card and the backend planes; the map's `gambrel` is now drawn as one. Their slopes were approved by the engineer on 3 December 2026 (gambrel 60° / 30°, the break at 40% of the half-width; a Dutch gable's hipped ends over half of it) | app `home_3d.dart`, `roof_summary.dart`; backend `calc/RoofPlanes.java` |
 | The report always says why there is no turbine on the roof (UK field trial, 2008–09) | `OtherOptionsPage`, `SummaryPage` |
 | "Assess this place" on the map card: three rings growing out of it (dark blue → light blue → grey), only once the card's data has loaded | app `e1acfa1`, `1c3e4f5` |
 
@@ -129,6 +129,13 @@ Since then:
      when there are several (Gál Timea, 2026-12-03).
    - Small wind stays at `Wind.MIN_LAND_M2`, 4,000 m² (an acre: US DOE Small Wind Guidebook). A turbine on
      the roof is never offered; the report says why.
+   - Small wind, decided by Gál Timea (2026-12-03), not built yet: a turbine only where the yearly average
+     wind is at least 4.0 m/s (US DOE Energy Saver, "Installing and maintaining a small wind electric system":
+     4.0 m/s / 9 mph for grid-connected homes). Two bands by free land: 2,000–4,000 m² a small turbine
+     (about 1.5 kW; US DOE: 1.5 kW covers 300 kWh a month at 6.26 m/s), over 4,000 m² a larger one (5–15 kW,
+     DOE's range for a typical home). The report gives its yearly kWh from the local wind and the share of
+     the home's use it covers, and says to have it checked on site. Still to ask the engineer: the reduction
+     for turbulence from nearby trees and buildings.
 
 ## Open items
 

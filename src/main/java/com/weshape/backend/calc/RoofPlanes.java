@@ -29,11 +29,11 @@ public final class RoofPlanes {
 
     /**
      * A gambrel roof: the steep lower slope, the shallow upper one, and the share of the half-width under
-     * the lower one [Estimate, for the engineer: the usual 60° and 30°] (Gál Timea, 2026-12-03). As in the app.
+     * the lower one [Engineer, 2026-12-03: the usual 60° and 30°] (Gál Timea, 2026-12-03). As in the app.
      */
     public static final double GAMBREL_LOWER_DEG = 60, GAMBREL_UPPER_DEG = 30, GAMBREL_LOWER_SHARE = 0.4;
 
-    /** A Dutch gable roof: its hipped ends rise over this share of the half-width [Estimate, for the engineer]. */
+    /** A Dutch gable roof: its hipped ends rise over this share of the half-width [Engineer, 2026-12-03]. */
     public static final double DUTCH_HIP_SHARE = 0.5;
 
     /** Metres per degree of latitude. */

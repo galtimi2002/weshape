@@ -36,10 +36,10 @@ and what stands on the roof (chimney, roof window, dormer, other) with its place
    - hip (one pitch): a triangle at each end of W²/4 (W the rectangle's shorter side), the rest
      split between the two long sides, scaled to the outline's area;
    - gambrel (a barn roof, added 3 December 2026): on each side a steep lower slope (60°) over 40% of the
-     half-width and a shallow upper one (30°) *[Estimate, for the engineer]*; the panels go on the two upper
+     half-width and a shallow upper one (30°) *[Engineer, 3 December 2026]*; the panels go on the two upper
      slopes only, as the steep lower ones are nearly walls; something standing low on them takes no panel room;
    - Dutch gable (added 3 December 2026): a hipped roof whose ends rise over half of the half-width, with a
-     small gable above them *[Estimate, for the engineer]*: each end is a trapezoid e × (W − e), e = W/4, the
+     small gable above them *[Engineer, 3 December 2026]*: each end is a trapezoid e × (W − e), e = W/4, the
      two sides take the rest;
    - flat: one plane; the panels stand on racks **tilted 25° toward the equator** *[Engineer]*
      (south in the northern hemisphere).
