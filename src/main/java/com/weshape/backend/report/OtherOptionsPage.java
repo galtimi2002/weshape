@@ -107,20 +107,30 @@ public final class OtherOptionsPage {
     }
 
     /**
-     * How far from the plot's sides, where the land was looked at. Each country's own rule is coming soon; until
-     * then the expert's 1.5 × the tower height [S17] (Gál Timea, 2026-12-04).
+     * How the spot was checked, said under the turbine whenever the land was looked at; each country's and town's own
+     * rules (distances from homes, roads and power lines, noise, permits) are coming soon (Gál Timea, 2026-12-04).
      */
     private void countryRules(StringBuilder b, WindResult w) {
         var s = w.status();
         if (s != OtherOptions.WindStatus.SHOWN && s != OtherOptions.WindStatus.NO_LAND
                 && s != OtherOptions.WindStatus.NO_ROOM && s != OtherOptions.WindStatus.SHELTERED) return;
-        b.append("<p class=\"small\">").append(esc(COUNTRY_RULES.replace("{d}", f.roundLength(OtherOptions.WIND_SETBACK_M))
-                .replace("{h}", f.roundLength(Resources.TOWER_M)))).append("</p>");
+        b.append("<p class=\"small\">").append(esc(HOW_CHECKED
+                .replace("{tower}", f.roundLength(Resources.TOWER_M))
+                .replace("{d}", f.roundLength(OtherOptions.WIND_SETBACK_M))
+                .replace("{above}", f.roundLength(Wind.CLEARANCE_M))
+                .replace("{r}", f.roundLength(Wind.CLEARANCE_RADIUS_M))
+                .replace("{tallest}", f.roundLength(Wind.tallestAroundM(Resources.TOWER_M))))).append("</p>");
+        b.append("<p class=\"small\">").append(esc(COUNTRY_RULES)).append("</p>");
     }
 
-    static final String COUNTRY_RULES = "Distance rules for each country: coming soon. Until then the turbine is kept at "
-            + "least {d} from every side of the plot, one and a half times its {h} tower, a common rule. Your local "
-            + "rules decide: ask before buying.";
+    static final String HOW_CHECKED = "How we checked the place: on the plot you drew, the turbine on its {tower} tower "
+            + "needs a free spot at least {d} from every side of the plot (one and a half times the tower), and it must "
+            + "stand {above} above anything within {r}, so nothing there may be taller than {tallest}: the buildings and "
+            + "trees the map shows, what you marked, and your own house. These are our energy expert's rules, from the US "
+            + "Department of Energy's advice. Without a drawn plot, about an acre of open land.";
+
+    static final String COUNTRY_RULES = "Your country's and town's own rules (distances from homes, roads and power "
+            + "lines, noise limits, permits): coming soon. Ask your local authority before buying.";
 
     /**
      * Why no turbine on the roof of the house, said every time, as people often ask (Gál Timea,

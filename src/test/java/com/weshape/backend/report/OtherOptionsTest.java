@@ -196,7 +196,7 @@ class OtherOptionsTest {
         var f = new ReportFormat("RO", UnitSystem.METRIC, "RON");
         String html = new OtherOptionsPage(r, f, new ReportFormat("RO", UnitSystem.METRIC, "USD")).html();
         assertThat(html).contains("must stand 10" + ReportFormat.NBSP + "m above anything within 150" + ReportFormat.NBSP + "m")
-                .contains("taller than 10" + ReportFormat.NBSP + "m").contains("Distance rules for each country: coming soon");
+                .contains("taller than 10" + ReportFormat.NBSP + "m").contains("How we checked the place").contains("own rules (distances from homes, roads and power lines, noise limits, permits): coming soon");
     }
 
     @Test
@@ -207,7 +207,7 @@ class OtherOptionsTest {
         String html = new OtherOptionsPage(r, f, new ReportFormat("RO", UnitSystem.METRIC, "USD")).html();
         assertThat(html).contains("no free spot on your plot is 30" + ReportFormat.NBSP + "m from every side")
                 .contains("about 1" + ReportFormat.NBSP + "kW").contains("coming soon")
-                .contains("Distance rules for each country: coming soon");
+                .contains("How we checked the place").contains("own rules (distances from homes, roads and power lines, noise limits, permits): coming soon");
     }
 
     static Baseline.Line electricity(ObjectNode a) {

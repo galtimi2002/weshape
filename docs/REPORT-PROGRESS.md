@@ -138,6 +138,16 @@ Since then:
      for plots without room, when that is enough for the home. Still to ask the engineer: which 1 kW turbine
      and tower. The expert's "blades at least 10 m above anything within 150 m" [S17] is used too (2026-12-04):
      nothing taller than 10 m within 150 m of the spot, or the report says the plot is too sheltered.
+     The report says how the place was checked (both rules, what counts as an obstacle), and that each
+     country's and town's own rules (distances from homes, roads and power lines, noise, permits) are coming
+     soon (Gál Timea, 2026-12-04).
+8. **Country and town rules for small wind (coming soon, decided with Gál Timea, 2026-12-04):** the rules
+   (setbacks from the plot's sides, homes, roads and power lines; noise limits; permits) are stored by us per
+   country (and town where known), each with its source. Updated **every month**, even though they rarely
+   change, and uploaded to R2 like the other data. The report shows **the date of the rule itself** (when the
+   law or local plan was adopted or last amended), not the date we read it: the same text may be read again
+   for months. Romania first. Until then the report names the expert's rules and says the local ones are
+   coming soon. To discuss with the team: who checks the sources each month.
 
 ## Open items
 
