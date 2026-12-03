@@ -100,4 +100,15 @@ class ProtectionTest {
         String withEea = Protection.apply(ranking(), new ProtectedData.Check(List.of(), List.of(), true), false).page();
         assertThat(withEea).contains("European Environment Agency (CC BY 4.0)").doesNotContain("OpenStreetMap");
     }
+
+    @Test
+    @DisplayName("where the map may be incomplete: a box tells to ask the environmental authority; not where it is complete")
+    void askTheAuthority() {
+        String incomplete = Protection.apply(ranking(), new ProtectedData.Check(List.of(), List.of(), false), false)
+                .page();
+        assertThat(incomplete).contains("Ask the environmental authority").contains("may be incomplete")
+                .contains("before you plan a water turbine, a wind turbine, a borehole or a biogas plant");
+        String complete = Protection.apply(ranking(), new ProtectedData.Check(List.of(), List.of(), true), false).page();
+        assertThat(complete).doesNotContain("Ask the environmental authority");
+    }
 }

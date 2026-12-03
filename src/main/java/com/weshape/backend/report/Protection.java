@@ -103,6 +103,13 @@ final class Protection {
                     b.append("<div class=\"box\">").append(esc("We found no protected area at your home or within "
                             + Math.round(ProtectedData.NEAR_M / 1000) + " km of it.")).append("</div>");
                 }
+                if (check != null && !check.complete()) { // outside full official coverage (Timi, 2026-12-03)
+                    b.append("<div class=\"box\"><b>").append(esc("Ask the environmental authority"))
+                            .append("</b><p>").append(esc("Where your home is, our map of protected areas may be "
+                            + "incomplete. The official answer comes from the environmental authority: ask them "
+                            + "whether your land is in or near a protected area before you plan a water turbine, "
+                            + "a wind turbine, a borehole or a biogas plant.")).append("</p></div>");
+                }
             }
             if (groundHeatPump) {
                 b.append("<h2>").append(esc("Before drilling for a ground-source heat pump")).append("</h2>");
