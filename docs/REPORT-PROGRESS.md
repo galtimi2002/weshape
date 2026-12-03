@@ -13,6 +13,8 @@ app (`weshape-app`). The decisions behind each part are in `docs/decisions/`.
 - **New files must be `git add`-ed**: a commit of tracked files only (IntelliJ, `git commit -a`) leaves them
   out and the Render build fails (2026-12-01, `beckon.dart`).
 - Deleting is not allowed in the connected folders: move `.git/*.lock` files aside, never `git stash`.
+- **Never edit an applied Flyway migration** (`src/main/resources/db/migration/V*.sql`), not even a comment:
+  its checksum changes and the backend no longer starts (2026-12-03, V3/V4). A change is a new `V<n>__…sql`.
 - Secrets only in the gitignored `src/main/resources/application-local.yml` and on Render.
 - Data sources only when their terms allow the app's (commercial) use. Not WDPA, for example.
 - The app speaks informally (tu, du, ты…) where that is the friendly tone; polite in tr, id, ms.
@@ -49,6 +51,11 @@ Since then:
 | Installers page (separate tab): companies file, filters by country, region and system, alphabetical, Call shows the number to copy | `2026-11-30-installers-page.md` |
 | Every region of every country (Unicode CLDR 49, ISO 3166-2 codes), field named per country (county, state…), names without the kind, searchable lists that open under the field | same file |
 | Protected areas: inside one, water/wind/ground heat pump/biogas leave the ranking (named on a page near the end); within 1 km a warning; drilling note | `2026-12-01-protected-areas.md` |
+| The engineer's approved values (3 m levels, roof clearances, flat roof 25°, plug-in limit, tree crowns and 85% shade, shade warning); the approved document in English, and HU/EN PDFs | `docs/drawing-calculations.md`, `docs/expert/` |
+| Units and countries updated (currency, plug-in limit, southern hemisphere, protected areas by country) | `docs/units-and-countries.md` |
+| With a drawn roof the sizes step shows it ("From your drawing": shape, ridge, the side for the panels, the room) instead of asking its size and facing; "Not right? Fix it on the drawing" goes back to the 3D step. The backend no longer requires them then, and "Your situation" says "Roof as drawn" | app `roof_summary.dart`, `roof_card.dart`; backend `report/DrawnRoof.java` |
+| Two more roof shapes, from Gál Timea's picture: gambrel (barn) and Dutch gable, in the 3D step, the roof card and the backend planes; the map's `gambrel` is now drawn as one. Their slopes are our estimates for the engineer (gambrel 60° / 30°, the break at 40% of the half-width; a Dutch gable's hipped ends over half of it) | app `home_3d.dart`, `roof_summary.dart`; backend `calc/RoofPlanes.java` |
+| The report always says why there is no turbine on the roof (UK field trial, 2008–09) | `OtherOptionsPage`, `SummaryPage` |
 | "Assess this place" on the map card: three rings growing out of it (dark blue → light blue → grey), only once the card's data has loaded | app `e1acfa1`, `1c3e4f5` |
 
 ## Next steps, in order
@@ -96,6 +103,20 @@ Since then:
    not decided): the 3 nearest, best-suited companies in each report. Then the report's "the listing is not a
    recommendation, alphabetical" wording must change.
 6. Possibly a red banner in the app when an old report is opened.
+
+7. **Free room on the ground, from the drawing (decided with Gál Timea, 2026-12-03):**
+   - *Garden or yard* (a house with a plot; not asked in a block): its area is the plot less the house. Ask
+     how much of it is free: "All of it", "Only part of it: I'll draw it" (drawn on the plot, several parts
+     possible, the m² shown), "None". The garden's "keep free" question then goes; the roof's stays.
+   - *Land of their own elsewhere* (a field, say): "Do you have land of your own elsewhere?" → drawn on the map,
+     its area worked out by the app. It must be empty: buildings and trees the map shows on it are named one by
+     one with "Already gone (pulled down / cut)", "It's there, the rest is free" (its area taken off) and
+     "I drew it wrong, I'll draw it again" (back to the drawing step, the map where it was, the outline gone,
+     the answers about what was on it cleared). The wind, the sun and protected areas are then looked up at
+     that land, not at the home. Still to ask the engineer: up to how far from the home the land counts as the
+     home's (beyond that it needs its own grid connection, and the saving is not worked out).
+   - Small wind stays at `Wind.MIN_LAND_M2`, 4,000 m² (an acre: US DOE Small Wind Guidebook). A turbine on
+     the roof is never offered; the report says why.
 
 ## Open items
 

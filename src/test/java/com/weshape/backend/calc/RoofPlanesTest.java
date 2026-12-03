@@ -50,6 +50,40 @@ class RoofPlanesTest {
     }
 
     @Test
+    @DisplayName("gambrel: panels on the two upper slopes (30°) only, over 60% of each half; what stands low on the steep part takes nothing")
+    void gambrel() {
+        RoofPlanes.Roof r = RoofPlanes.of(HOUSE, "gambrel", 45, List.of());
+        assertThat(r.pitchDeg()).isEqualTo(RoofPlanes.GAMBREL_UPPER_DEG);
+        assertThat(r.planes()).hasSize(2);
+        double slope = 1 / Math.cos(Math.toRadians(30));
+        double upper = 3 * 0.6;
+        double each = 30 * 0.6 * slope * RoofPlanes.edgeShare(10, upper * slope);
+        assertThat(r.planes()).allSatisfy(p -> assertThat(p.areaM2()).isCloseTo(each, within(1e-9)));
+        assertThat(r.planes().stream().map(RoofPlanes::facing))
+                .containsExactlyInAnyOrder(SolarPv.Facing.SOUTH, SolarPv.Facing.NORTH);
+        // A roof window low on the south side (2.5 m from the ridge, past the break at 1.8 m): nothing taken.
+        RoofPlanes.Roof low = RoofPlanes.of(HOUSE, "gambrel", 45, List.of(new RoofPlanes.Thing("skylight", 0, -2.5)));
+        assertThat(low.totalM2()).isCloseTo(r.totalM2(), within(1e-9));
+        RoofPlanes.Roof high = RoofPlanes.of(HOUSE, "gambrel", 45, List.of(new RoofPlanes.Thing("skylight", 0, -1)));
+        assertThat(r.totalM2() - high.totalM2()).isCloseTo(8.4, within(1e-9));
+    }
+
+    @Test
+    @DisplayName("Dutch gable: hipped ends stopping halfway up (trapezoids), the sides take the rest")
+    void dutchGable() {
+        RoofPlanes.Roof r = RoofPlanes.of(HOUSE, "dutchGable", 35, List.of());
+        assertThat(r.planes()).hasSize(4);
+        double slope = 1 / Math.cos(Math.toRadians(35));
+        double edge = RoofPlanes.edgeShare(10, 3 * slope);
+        double end = 1.5 * (6 - 1.5); // e × (W − e), e = half of the half-width
+        assertThat(r.planes().get(2).areaM2()).isCloseTo(end * slope * edge, within(1e-9));
+        assertThat(r.planes().get(0).areaM2()).isCloseTo((60 - 2 * end) / 2 * slope * edge, within(1e-9));
+        assertThat(r.totalM2()).isCloseTo(60 * slope * edge, within(1e-9));
+        // Larger sides than a hipped roof's.
+        assertThat(r.planes().get(0).areaM2()).isGreaterThan(RoofPlanes.of(HOUSE, "hip", 35, List.of()).planes().get(0).areaM2());
+    }
+
+    @Test
     @DisplayName("flat: one plane, facing nowhere; 0.5 m off the edges, a chimney takes its 2 m²")
     void flat() {
         RoofPlanes.Roof r = RoofPlanes.of(HOUSE, "flat", 35, List.of(new RoofPlanes.Thing("chimney", 1, 1)));

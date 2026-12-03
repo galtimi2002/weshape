@@ -2,6 +2,7 @@ package com.weshape.backend.assessment;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.weshape.backend.model.UnitSystem;
+import com.weshape.backend.report.DrawnRoof;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -88,7 +89,7 @@ public final class AnswersCheck {
      */
     private static final int MAX_ROOF_THINGS = 100;
     private static final int MAX_BALCONIES = 6;
-    private static final Set<String> ROOF_SHAPE = Set.of("gable", "hip", "flat");
+    private static final Set<String> ROOF_SHAPE = Set.of("gable", "hip", "gambrel", "dutchGable", "flat");
     private static final Set<String> KEEP_WHY = Set.of("chimney", "window", "notWanted", "hardToReach", "rules");
     // "trees": the one thing the app asked before several could be marked (2026-11-29).
     private static final Set<String> NEW_KIND = Set.of("building", "pool", "tree", "trees", "other", "treeRow");
@@ -103,6 +104,8 @@ public final class AnswersCheck {
     private static final Map<String, List<String>> ROOF_ZONES = Map.of(
             "gable", List.of("roofFront", "roofBack"),
             "hip", List.of("roofFront", "roofBack", "roofLeft", "roofRight"),
+            "gambrel", List.of("roofFront", "roofBack"),
+            "dutchGable", List.of("roofFront", "roofBack", "roofLeft", "roofRight"),
             "flat", List.of("roofWhole"));
 
     /** What the check found: the faults (field → why), and what it let through but noticed. */
@@ -319,6 +322,10 @@ public final class AnswersCheck {
         if (spaces.contains("garden") || notSure) shown.add("garden");
         if (spaces.contains("land")) shown.add("land");
         if (spaces.contains("balcony")) shown.add("balcony");
+        // A roof drawn in the 3D step gives its own size and the way it faces: neither is asked
+        // then (Gál Timea, 2026-12-03).
+        boolean drawn = shown.contains("roof") && DrawnRoof.of(a) != null;
+        if (drawn) shown.remove("roof");
         JsonNode sizes = a.get("sizes");
         for (String s : shown) {
             JsonNode one = sizes == null ? null : sizes.get(s);
@@ -330,6 +337,7 @@ public final class AnswersCheck {
             if (!hasSize && !hasArea) error("sizes." + s, "missing");
         }
         if (shown.contains("roof")) one("facing", FACING, true);
+        else if (drawn && a.hasNonNull("facing")) one("facing", FACING, false);
         // The balcony's own direction (asked from 2026-11-22: its panels hang almost upright).
         if (shown.contains("balcony")) one("balconyFacing", FACING, true);
     }

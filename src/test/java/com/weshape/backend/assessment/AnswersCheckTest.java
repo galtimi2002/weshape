@@ -317,6 +317,36 @@ class AnswersCheckTest {
     }
 
     @Test
+    @DisplayName("a roof drawn in the 3D step needs neither a size nor a facing; without a drawing both are asked again")
+    void drawnRoof() {
+        var a = SampleAnswers.answers();
+        ((ObjectNode) a.get("sizes")).remove("roof");
+        a.remove("facing");
+        ArrayNode outline = F.arrayNode();
+        for (double[] c : new double[][]{{23.5865, 46.7295}, {23.5867, 46.7295}, {23.5867, 46.7296}, {23.5865, 46.7296}}) {
+            outline.add(F.arrayNode().add(c[0]).add(c[1]));
+        }
+        a.set("around", F.arrayNode().add(F.objectNode().put("id", "b1").put("main", true).set("outline", outline)));
+        assertThat(check(a).errors()).doesNotContainKeys("sizes.roof", "facing");
+
+        a.put("noPlot", true);
+        assertThat(check(a).errors()).containsKeys("sizes.roof", "facing");
+    }
+
+    @Test
+    @DisplayName("the new roof shapes: a Dutch gable has four roof parts to keep free, a gambrel two; an unknown shape is named")
+    void roofShapes() {
+        var a = SampleAnswers.answers();
+        a.set("zones", list("roofLeft"));
+        a.put("roofShape", "dutchGable");
+        assertThat(check(a).errors()).containsKey("keeps.roofLeft");
+        a.put("roofShape", "gambrel");
+        assertThat(check(a).errors()).doesNotContainKey("keeps.roofLeft").doesNotContainKey("roofShape");
+        a.put("roofShape", "dome");
+        assertThat(check(a).errors()).containsEntry("roofShape", "unknown value");
+    }
+
+    @Test
     @DisplayName("the map's questions are not required, but complete when answered")
     void followUps() {
         var a = SampleAnswers.answers();

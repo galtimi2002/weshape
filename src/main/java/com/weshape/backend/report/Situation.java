@@ -248,6 +248,19 @@ public final class Situation {
     }
 
     private String roof() {
+        // Drawn in the 3D step: as drawn (Gál Timea, 2026-12-03); the sizes and the compass were not asked.
+        com.weshape.backend.calc.RoofPlanes.Roof drawn = DrawnRoof.of(a);
+        if (drawn != null && drawn.totalM2() > 0) {
+            String shape = switch (drawn.shape()) {
+                case "flat" -> "flat";
+                case "hip" -> "hipped";
+                case "gambrel" -> "gambrel";
+                case "dutchGable" -> "Dutch gable";
+                default -> "gabled";
+            };
+            return "Roof as drawn: " + shape + (drawn.shape().equals("flat") || drawn.shape().equals("gambrel") ? "" : ", " + Math.round(drawn.pitchDeg()) + "°")
+                    + ", about " + f.area(drawn.footprintM2()) + " of plan";
+        }
         Double m2 = exactM2("roof");
         String size = m2 != null ? "about " + f.area(m2) : switch (sizeName("roof")) {
             case "small" -> "small, about " + f.area(30);

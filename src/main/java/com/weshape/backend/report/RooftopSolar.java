@@ -351,33 +351,7 @@ public final class RooftopSolar {
 
     /** The planes of the roof drawn, or null when the app gave none (a block of flats, an older assessment). */
     RoofPlanes.Roof drawnRoof() {
-        if (a.path("noPlot").asBoolean(false)) return null;
-        JsonNode main = null;
-        for (JsonNode b : a.path("around")) {
-            if (b.path("main").asBoolean(false)) main = b;
-        }
-        if (main == null || !main.path("outline").isArray() || main.path("outline").size() < 3) return null;
-        List<double[]> lonLat = new ArrayList<>();
-        for (JsonNode p : main.path("outline")) {
-            if (p.isArray() && p.size() >= 2) lonLat.add(new double[]{p.get(0).asDouble(), p.get(1).asDouble()});
-        }
-        if (lonLat.size() < 3) return null;
-        String shape = text("roofShape");
-        if (shape.isEmpty()) {
-            shape = switch (main.path("roofShape").asText("")) {
-                case "flat" -> "flat";
-                case "hipped", "pyramidal", "half_hipped", "mansard" -> "hip";
-                default -> "gable";
-            };
-        }
-        // What stands on the roof belongs to this building only when it was drawn on it.
-        List<RoofPlanes.Thing> things = new ArrayList<>();
-        if (main.path("id").asText("").equals(a.path("homeFor").asText(null))) {
-            for (JsonNode t : a.path("roofThings")) {
-                things.add(new RoofPlanes.Thing(t.path("kind").asText("other"), t.path("x").asDouble(), t.path("y").asDouble()));
-            }
-        }
-        return RoofPlanes.of(RoofPlanes.metres(lonLat), shape, RoofPlanes.pitchDeg(text("roofPitch")), things);
+        return DrawnRoof.of(a);
     }
 
     /**
@@ -415,9 +389,12 @@ public final class RooftopSolar {
         String shape = switch (roof.shape()) {
             case "flat" -> "flat";
             case "hip" -> "hipped";
+            case "gambrel" -> "gambrel (" + Math.round(RoofPlanes.GAMBREL_LOWER_DEG) + "° below, panels on the "
+                    + Math.round(RoofPlanes.GAMBREL_UPPER_DEG) + "° upper slopes)";
+            case "dutchGable" -> "Dutch gable";
             default -> "gabled";
         };
-        notes.add("Roof drawn in the app: " + shape + (roof.shape().equals("flat") ? "" : ", " + Math.round(roof.pitchDeg()) + "°")
+        notes.add("Roof drawn in the app: " + shape + (roof.shape().equals("flat") || roof.shape().equals("gambrel") ? "" : ", " + Math.round(roof.pitchDeg()) + "°")
                 + " over " + f.area(roof.footprintM2()) + " of plan, about " + f.area(roof.totalM2() * scale)
                 + (scale != 1 ? " (scaled to the roof area given)" : ""));
         notes.add((counts.get(best) > 1 ? "The " + counts.get(best) + " planes facing " : "The plane facing ")

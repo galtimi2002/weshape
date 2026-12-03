@@ -166,5 +166,8 @@ class OtherOptionsTest {
                 "the digester is building work");
         String none = new OtherOptionsPage(run(SampleAnswers.answers(), found(wind(4), null)), f, usd).html();
         assertThat(none).contains("Not recommended", "Not possible here", "a digester needs at least");
+        // Why no turbine on the roof: said every time.
+        assertThat(html).contains("A turbine on the roof of the house is not offered");
+        assertThat(none).contains("A turbine on the roof of the house is not offered");
     }
 }

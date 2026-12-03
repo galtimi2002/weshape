@@ -15,12 +15,26 @@ import java.util.List;
  *   <li>hip: two trapezoids along the ridge and two triangles at its ends; with one pitch the
  *       ends take W²/4 of the plan each, the sides the rest [geometry of an equal-pitch hip
  *       roof, scaled to the outline's area];</li>
+ *   <li>gambrel (a barn roof): on each side a steep lower slope ({@link #GAMBREL_LOWER_DEG}) over
+ *       {@link #GAMBREL_LOWER_SHARE} of the half-width and a shallow upper one ({@link #GAMBREL_UPPER_DEG});
+ *       the panels go on the upper slopes only;</li>
+ *   <li>Dutch gable: a hipped roof whose ends rise over {@link #DUTCH_HIP_SHARE} of the half-width, with a
+ *       small gable above them: the ends are trapezoids, the sides take the rest;</li>
  *   <li>flat: one plane, facing nowhere.</li>
  * </ul>
  * A plane's area is its plan ÷ cos(pitch). What stands on the roof (a chimney, a roof window, a
  * dormer, other) is left out of the plane it stands on, with its room round it ({@link KeptFree}).
  */
 public final class RoofPlanes {
+
+    /**
+     * A gambrel roof: the steep lower slope, the shallow upper one, and the share of the half-width under
+     * the lower one [Estimate, for the engineer: the usual 60° and 30°] (Gál Timea, 2026-12-03). As in the app.
+     */
+    public static final double GAMBREL_LOWER_DEG = 60, GAMBREL_UPPER_DEG = 30, GAMBREL_LOWER_SHARE = 0.4;
+
+    /** A Dutch gable roof: its hipped ends rise over this share of the half-width [Estimate, for the engineer]. */
+    public static final double DUTCH_HIP_SHARE = 0.5;
 
     /** Metres per degree of latitude. */
     static final double M_PER_DEG = 111_195;
@@ -100,15 +114,24 @@ public final class RoofPlanes {
         double angle = rect[0], lengthM = rect[1], widthM = rect[2];
         double ux = Math.cos(angle), uy = Math.sin(angle); // along the ridge
         double vx = -uy, vy = ux; // across it
+        boolean gambrel = s.equals("gambrel"), dutch = s.equals("dutchGable");
+        if (gambrel) pitchDeg = GAMBREL_UPPER_DEG;
         double slope = 1 / Math.cos(Math.toRadians(pitchDeg));
+        double half = widthM / 2, upper = half * (1 - GAMBREL_LOWER_SHARE);
+        double endDepth = dutch ? DUTCH_HIP_SHARE * half : half;
         double across1 = azimuth(vx, vy), across2 = azimuth(-vx, -vy);
         double along1 = azimuth(ux, uy), along2 = azimuth(-ux, -uy);
         double ridge = azimuth(ux, uy) % 180;
 
         List<double[]> parts = new ArrayList<>(); // plan m², azimuth
-        if (s.equals("hip") && lengthM > 0 && widthM > 0) {
+        if (gambrel) {
+            // The panels' planes: the upper slopes only (the steep lower ones are nearly walls).
+            parts.add(new double[]{plan / 2 * (upper / half), across1});
+            parts.add(new double[]{plan / 2 * (upper / half), across2});
+        } else if ((s.equals("hip") || dutch) && lengthM > 0 && widthM > 0) {
             double scale = plan / (lengthM * widthM);
-            double end = widthM * widthM / 4 * scale;
+            // A hipped end is a triangle (W²/4); a Dutch gable's stops part of the way up: a trapezoid.
+            double end = endDepth * (widthM - endDepth) * scale;
             double side = (plan - 2 * end) / 2;
             parts.add(new double[]{side, across1});
             parts.add(new double[]{side, across2});
@@ -121,14 +144,17 @@ public final class RoofPlanes {
         double[] left = new double[parts.size()];
         int[] count = new int[parts.size()];
         // A plane runs the length of the roof and from the eaves to the ridge (half the width, on the slope).
-        double edge = edgeShare(lengthM, widthM / 2 * slope);
+        double edge = edgeShare(lengthM, (gambrel ? upper : half) * slope);
         for (int i = 0; i < parts.size(); i++) left[i] = parts.get(i)[0] * slope * edge;
         for (Thing t : things) {
             // Which plane it stands on: across the ridge by its side, at an end of a hip roof
             // where the end is nearer than the side.
             double along = t.x() * ux + t.y() * uy, acrossM = t.x() * vx + t.y() * vy;
             int i = acrossM >= 0 ? 0 : 1;
-            if (parts.size() == 4 && lengthM / 2 - Math.abs(along) < widthM / 2 - Math.abs(acrossM)) i = along >= 0 ? 2 : 3;
+            double toEnd = lengthM / 2 - Math.abs(along);
+            if (parts.size() == 4 && toEnd < widthM / 2 - Math.abs(acrossM) && toEnd < endDepth) i = along >= 0 ? 2 : 3;
+            // Low on a gambrel's steep slope: it takes nothing from the panels' room.
+            if (gambrel && Math.abs(acrossM) > upper) continue;
             left[i] -= room(t.kind());
             count[i]++;
         }
@@ -143,7 +169,11 @@ public final class RoofPlanes {
         double ux = roof.frame()[0], uy = roof.frame()[1], lengthM = roof.frame()[2], widthM = roof.frame()[3];
         double along = x * ux + y * uy, acrossM = -x * uy + y * ux;
         int i = acrossM >= 0 ? 0 : 1;
-        if (roof.planes().size() == 4 && lengthM / 2 - Math.abs(along) < widthM / 2 - Math.abs(acrossM)) i = along >= 0 ? 2 : 3;
+        double toEnd = lengthM / 2 - Math.abs(along);
+        double endDepth = roof.shape().equals("dutchGable") ? DUTCH_HIP_SHARE * widthM / 2 : widthM / 2;
+        if (roof.planes().size() == 4 && toEnd < widthM / 2 - Math.abs(acrossM) && toEnd < endDepth) i = along >= 0 ? 2 : 3;
+        // A gambrel's panels are on its upper slopes: a point on a steep lower one is on none of them.
+        if (roof.shape().equals("gambrel") && Math.abs(acrossM) > widthM / 2 * (1 - GAMBREL_LOWER_SHARE)) return -1;
         return i;
     }
 
@@ -181,8 +211,18 @@ public final class RoofPlanes {
                     double[] f = roof.frame();
                     double along = x * f[0] + y * f[1], acrossM = -x * f[1] + y * f[0];
                     double toEdge = f[3] / 2 - Math.abs(acrossM);
-                    if (roof.planes().size() == 4) toEdge = Math.min(toEdge, f[2] / 2 - Math.abs(along));
-                    z = eavesM + Math.max(0, toEdge) * tan + 0.1;
+                    double toEnd = f[2] / 2 - Math.abs(along);
+                    if (roof.planes().size() == 4 && (!roof.shape().equals("dutchGable") || toEnd < DUTCH_HIP_SHARE * f[3] / 2)) {
+                        toEdge = Math.min(toEdge, toEnd);
+                    }
+                    if (roof.shape().equals("gambrel")) {
+                        // Up the steep lower slope to the break, then the upper one.
+                        double low = GAMBREL_LOWER_SHARE * f[3] / 2;
+                        z = eavesM + low * Math.tan(Math.toRadians(GAMBREL_LOWER_DEG))
+                                + Math.max(0, toEdge - low) * tan + 0.1;
+                    } else {
+                        z = eavesM + Math.max(0, toEdge) * tan + 0.1;
+                    }
                     double t = Math.toRadians(roof.pitchDeg()), az = Math.toRadians(p.azimuthDeg());
                     nx = Math.sin(t) * Math.sin(az);
                     ny = Math.sin(t) * Math.cos(az);

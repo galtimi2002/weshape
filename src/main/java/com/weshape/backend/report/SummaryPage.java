@@ -264,6 +264,8 @@ public final class SummaryPage {
                 case SHOWN -> null;
             };
             if (wind != null) out.add(new Left("Small wind turbine", wind));
+            // Always said: people often ask about a turbine on the roof (Gál Timea, 2026-12-03).
+            out.add(new Left("Wind turbine on the roof", "on and between buildings the wind is too slow and stirred up"));
             if (o.other().hydro().status() != OtherOptions.HydroStatus.SHOWN) {
                 out.add(new Left("Small water turbine", o.other().hydro().status() == OtherOptions.HydroStatus.NOT_OWNER
                         ? "it needs the owner's agreement, and the home is rented or shared"

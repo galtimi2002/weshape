@@ -1,279 +1,301 @@
-# A rajzból számolt értékek – hogyan számolunk
+---
+title: "What we count from the drawing"
+subtitle: "Approved version · reviewed by the engineer on 3 December 2026"
+---
 
-Munkapéldány a végén elkészülő rövid PDF-hez (Gál Timea, 2026-11-30). Csak azok a számítások
-vannak benne, amelyek a felmérés 3D-s rajzából (az épület, a lakás, a tető, az ablakok,
-az erkélyek és a környék) jönnek. Minden olyan szám, amely a mi becslésünk, [Becslés]
-jelölést kap: ezeket mérnöknek kell jóváhagynia.
+# What we count from the drawing
 
-## 1. A tető síkjai (napelem a tetőn)
+How WeShapeEnergy uses the assessment's 3D drawing: the planes of the roof, where a flat is in
+its block, the balcony, and the shade from the buildings and trees around. First written by
+Gál Timea on 30 November 2026; reviewed by the engineer on 3 December 2026. **This is the
+approved version:** every value below is the one now used in the code.
 
-Kód: `calc/RoofPlanes.java`, felhasználja: `report/RooftopSolar.java`.
+**Key.** *[Engineer]* marks a value the engineer set or changed in the review. *[Approved]* marks
+one of our estimates that the engineer accepted. Figures with a source come from the literature or
+from PVGIS (the European Commission's solar data). Where there is no drawing (an older assessment,
+no building chosen), everything is worked out as before, without it.
 
-**Bemenet:** az épület körvonala a térképről (vagy ahogy a felhasználó kijavította), a tető
-alakja (nyereg, kontyolt, lapos), a dőlése (alacsony 15°, közepes 35°, meredek 45°;
-ha nincs megadva, 35°), és ami a tetőn áll (kémény, tetőablak, manzárd, egyéb, a helyével).
+The engineer's annotated review is kept as it came back:
+`docs/expert/2026-12-drawing-calculations-engineer-answers.pdf`.
 
-**Lépések:**
-1. A körvonalat méterre váltjuk át a sarkai közepe körül (1° szélesség = 111 195 m,
-   a hosszúságot a szélesség koszinuszával szorozva).
-2. Az alapterület a körvonal területe.
-3. A gerinc a körvonal köré írható legkisebb téglalap hosszabbik oldalával párhuzamos.
-4. A síkok:
-   - nyeregtető: két fél, mindkettő az alapterület fele, a gerinc két oldala felé néz;
-   - kontyolt tető (egyforma dőléssel): a két végén egy-egy háromszög, mindegyik
-     W²/4 (W a téglalap rövidebb oldala), a két hosszú oldalon a maradék fele-fele;
-     a körvonal területére arányosítva;
-   - lapos tető: egyetlen sík, nem néz semerre.
-5. Egy sík valódi (ferde) területe = a rá eső alapterület ÷ cos(dőlés).
-   Példa: 10 × 6 m-es ház, 35°-os nyeregtető: 2 × 30 ÷ cos 35° = 2 × 36,6 m².
-6. Ami a tetőn áll, abból a síkból vonjuk le, amelyiken áll, a körülötte szabadon hagyott
-   hellyel: kémény 2 m², a többi (szélesség + 0,6 m) × (mélység + 0,6 m) – tetőablak
-   1,0 × 0,8 m → 2,24 m², manzárd 1,5 × 1,5 m → 4,41 m², egyéb 0,8 × 0,5 m → 1,54 m².
-7. A sík égtája: délhez képest 22,5°-on belül dél, 67,5°-ig délkelet/délnyugat, 112,5°-ig
-   kelet/nyugat, 157,5°-ig északkelet/északnyugat, azon túl észak.
-8. Az azonos égtájra néző síkok egy csoport (kelet–nyugati nyeregtetőn a két fél együtt).
-   Azt a csoportot választjuk, amelyik egy évben a legtöbbet termel: terület × az égtáj
-   tényezője (dél 100%, DK/DNy 90–97%, K/Ny 75–85%, ÉK/ÉNy 55–65%, É 40–55%, lapos 85–88%).
-9. Ha a felhasználó m²-ben megadta a tető méretét, a síkokat arra a méretre arányosítjuk.
-10. A „ezt a részt szabadon hagynám” lépés továbbra is érvényes; a kéményt onnan nem vonjuk
-    le még egyszer, ha a rajzon már rajta van.
+## 1. The planes of the roof (rooftop solar)
 
-**Nem a rajzból:** tömbház (ott nincs saját tető) és régi felmérés esetén a régi gombok
-(kicsi 30, közepes 60, nagy 100 m²) és a kézzel megadott irány.
+Code: `calc/RoofPlanes.java`, `calc/KeptFree.java`; used by `report/RooftopSolar.java`.
 
-**Egyszerűsítés:** L alakú háznál a teljes alaprajzot egy tető fedi.
+**Input:** the building's outline from the map (or as the person corrected it), the roof's shape
+(gable, hip, flat), its pitch (low 15°, medium 35°, steep 45°; 35° when not given *[Approved]*),
+and what stands on the roof (chimney, roof window, dormer, other) with its place.
 
-## 2. A lakás helyzete a tömbházban (fűtés)
+**Steps**
 
-Kód: `calc/FlatPosition.java`, felhasználja: `report/Baseline.java`.
+1. The outline is turned into metres round the middle of its corners (1° of latitude = 111,195 m;
+   longitude times the cosine of the latitude). The footprint is the outline's area.
+2. The ridge runs along the longer side of the smallest rectangle round the outline.
+3. The planes:
+   - gable: two halves, each half the footprint, facing away from the ridge on each side;
+   - hip (one pitch): a triangle at each end of W²/4 (W the rectangle's shorter side), the rest
+     split between the two long sides, scaled to the outline's area;
+   - gambrel (a barn roof, added 3 December 2026): on each side a steep lower slope (60°) over 40% of the
+     half-width and a shallow upper one (30°) *[Estimate, for the engineer]*; the panels go on the two upper
+     slopes only, as the steep lower ones are nearly walls; something standing low on them takes no panel room;
+   - Dutch gable (added 3 December 2026): a hipped roof whose ends rise over half of the half-width, with a
+     small gable above them *[Estimate, for the engineer]*: each end is a trapezoid e × (W − e), e = W/4, the
+     two sides take the rest;
+   - flat: one plane; the panels stand on racks **tilted 25° toward the equator** *[Engineer]*
+     (south in the northern hemisphere).
+4. A plane's true (sloping) area = its share of the footprint ÷ cos(pitch).
+5. **A 0.5 m strip is kept free along every edge of a plane** *[Engineer]*: of a plane of
+   length L and depth D (along the slope), (L − 1) × (D − 1) is used.
+6. What stands on the roof is taken off the plane it stands on, with **1 m kept free round it**
+   *[Engineer]*: roof window 1.0 × 0.8 m → 3.0 × 2.8 = 8.4 m², dormer 1.5 × 1.5 m → 3.5 × 3.5 =
+   12.25 m², other 0.8 × 0.5 m → 2.8 × 2.5 = 7.0 m²; a chimney 2 m² *[Approved]*.
+7. The way a plane faces: within 22.5° of south is south, to 67.5° south-east/west, to 112.5°
+   east/west, to 157.5° north-east/west, beyond that north.
+8. Planes facing the same way form a group (both halves of an east–west gable together). The group
+   that makes the most in a year is used: area × the factor of its way.
+9. A roof area the person typed scales the planes. The "keep free" step still applies; a chimney is
+   not taken off twice.
 
-**A gond:** a fűtési osztályok (kWh/m² évente, az építés kora szerint) családi házakon
-mért értékek. Egy lakásnak kevesebb felülete ér kifelé, mellette, fölötte, alatta fűtött
-lakások vannak.
-
-**Egy ház hővesztesége, hová megy** [Becslés, a szakértő ablak-arányával]:
-
-| Hová | Arány |
+| Facing | Factor against south *[Approved]* |
 |---|---|
-| szellőzés (friss levegő, résein át) | 20% [Becslés] |
-| ablakok | a többi 32,5%-a = 26% [S6] |
-| falak | a maradék 55%-a ≈ 29,7% [Becslés] |
-| tető | a maradék 27%-a ≈ 14,6% [Becslés] |
-| padló | a maradék 18%-a ≈ 9,7% [Becslés] |
+| south | 100% |
+| south-east / south-west | 90–97% |
+| east / west | 75–85% |
+| north-east / north-west | 55–65% |
+| north | 40–55% |
+| flat | 85–88% |
 
-**Ebből a lakásnál ennyi marad:**
-- szellőzés: mind;
-- falak: a külső falak hossza a ház négy falához (2 × (A + B)) képest; sima lakásnak egy
-  külső fala van (A), saroklakásnak kettő (A + B);
-- ablakok: a berajzolt ablakok összterülete ÷ (A × B), egy ház szokásos 15%-ához
-  [Becslés: általában 12–20%] mérve, legfeljebb kétszerese; ha nincs berajzolt ablak,
-  a ház szokásos aránya;
-- tető: csak a legfelső emeleten;
-- padló: csak a földszinten.
+**In the southern hemisphere north and south swap** (north is best there), and **below 15° of
+latitude** the way a roof faces barely matters, so every way counts the same *[Engineer]*
+(`calc/SolarPv.java`).
 
-**Határok:** soha nem kevesebb a ház 35%-ánál [Becslés: fűtetlen lépcsőház, üres
-szomszéd], és soha nem több a házénál.
+**Example.** A 10 × 6 m house, 35° gable, ridge east–west: two planes of 30 ÷ cos 35° = 36.6 m²
+each, 10 m long and 3.66 m deep, one facing south, one north. The south plane is used. With the
+0.5 m edge strip: 9 × 2.66 ≈ 24.0 m²; a roof window on it takes another 8.4 m², leaving 15.6 m².
 
-**Példa:** 10 × 8 m-es lakás, köztes emelet, 6 m² ablak:
-20% + 29,7% × 10/36 + 26% × (6/80 ÷ 0,15) = 20 + 8,25 + 13 ≈ **41%** egy ugyanilyen
-korú és méretű ház fűtésének. Saroklakásként a legfelső emeleten ≈ **62%**.
+**Simplification:** on an L-shaped house one roof covers the whole footprint *[Approved]*.
 
-**Honnan:** saroklakás, ha a lakás a fal végébe tapadt, vagy van ablaka vagy erkélye a sarok
-felőli oldalon; legfelső emelet, ha a lakás szintje eléri a ház szintjeinek számát;
-földszint, ha az 1. szinten (a földszinten) van.
+**In the app** (from 3 December 2026): with a drawn roof the sizes step no longer asks its size and the way it
+faces. It shows what was worked out here, "From your drawing": the shape and pitch, the way the ridge runs,
+the side the panels go on and the room for them, with a small picture from above (`roof_summary.dart` does the
+same working as `RoofPlanes`). "Not right? Fix it on the drawing" goes back to the 3D step.
 
-**Hol hat most:** ott, ahol a fűtést az épületből kell becsülni, mert a gázszámlákban nem
-látszik (például csak nyári számlák vannak).
+**Not from the drawing:** a flat (no roof of its own) and older assessments keep the old buttons
+(small 30, medium 60, large 100 m²) and the direction given by hand.
 
-## 3. Az erkély iránya és hossza (erkélyes napelem)
+## 2. Where a flat is in its block (heating)
 
-Kód: `report/BalconySolar.java` (a fal iránya: `calc/RoofPlanes.wallAzimuth`).
+Code: `calc/FlatPosition.java`; used by `report/Baseline.java`.
 
-**Bemenet:** melyik falra rajzolta a felhasználó az erkélyt (tömbházban a lakás falára
-magától kerül), és milyen hosszú.
+The heating classes (kWh per m² a year, by when the home was built) are measured on houses. A
+flat meets the outside less: there are heated flats beside, above and below it. So we work out
+what share of a house's heating, same size and age, the flat needs.
 
-**Lépések:**
-1. Az épület körvonalát méterre váltjuk (mint a tetőnél), és az óramutatóval ellentétes
-   irányba rendezzük, ahogy az app is számozza a falakat.
-2. A fal kifelé néző iránya: a fal irányára merőleges, az épülettől elfelé.
-   Égtájban: 0° észak, 90° kelet, 180° dél, 270° nyugat.
-3. Két erkélynél (saroklakás) azt vesszük, amelyik közelebb néz a nap felé
-   (északi féltekén dél, délin észak).
-4. A PVGIS-t (az EU napsugárzási adatai) egy függőleges panelre kérdezzük, pontosan erre az
-   irányra (PVGIS-ben 0 = dél, 90 = nyugat, −90 = kelet). Eddig csak dél, észak vagy
-   „kelet és nyugat átlaga” lehetett.
-5. A panelek száma a rajzolt hosszból: 3 m-től kettő, alatta egy (a 2026-11-22-i döntés
-   szerint), a „kicsi / nagy” gomb helyett.
-6. A jelentésben az irány nyolc égtájjal jelenik meg (pl. délnyugat).
+**Where the heat goes:** a flat is always in a block of flats, so we use the engineer's
+**block-of-flats row** (TABULA German example, see the engineer's additions below) *[Engineer]*:
 
-**Nem a rajzból:** ha nincs rajzolt erkély, a régi válasz (dél / észak / kelet–nyugat) és
-a méretgomb marad.
+| Where | Share | What the flat keeps |
+|---|---|---|
+| fresh air (airing, gaps) | 22% | all of it |
+| windows | 24% | its drawn windows' share of the floor against a house's usual 15% *[Approved]*, at most twice that; without drawn windows, the usual share |
+| walls | 40% | outside wall length ÷ 2 × (A + B); a flat: A, a corner flat: A + B |
+| roof | 7% | only on the top floor |
+| floor | 7% | only on the ground floor |
 
-## 4. Árnyék a környező épületektől és fáktól
+**Limits:** never less than 35% of the house *[Approved: unheated stairs, a neighbour away]* and
+never more than the house.
 
-Kód: `calc/SunPath.java` (a nap helyzete), `calc/Shading.java` (az árnyék),
-`report/DrawnScene.java` (mi van körülötte), felhasználja: `RooftopSolar`, `BalconySolar`.
-PVGIS-ből: `PvgisClient.fetchDiffuseShare` (MRcalc, Kd).
+**How we know:** a corner flat when it was put at the end of its wall, or has a window or balcony
+on the corner side; the top floor when its level reaches the block's levels; the ground floor when
+it is on the ground floor.
 
-**Mi vethet árnyékot:**
-- a térkép épületei a felhasználó által megadott vagy becsült magassággal, a lebontottak
-  nélkül;
-- a térkép fái (ha nincs magasság: 8 m), a kivágottak nélkül;
-- amit a felhasználó újként bejelölt: épület, egyéb (2 m), egyes fa, fasor (5 m-enként
-  egy fa), facsoport; a fák magassága az app sávjaiból (4 / 7,5 / 15 / 22 m);
-- erkélynél a saját épület is (pl. egy L alakú ház másik szárnya).
+**Example.** A 10 × 8 m flat on a middle floor with 6 m² of windows:
+22% + 40% × 10/36 + 24% × (6/80 ÷ 0.15) = 22 + 11.1 + 12 ≈ **45%** of the same house's heating.
+As a corner flat on the top floor: 22 + 40 × 18/36 + 12 + 7 ≈ **61%**.
 
-Az épület a körvonalán felhúzott függőleges hasáb. A fa koronája henger: sugara a magasság
-negyede (1,5–4 m), a magasság 35%-ától a tetejéig [Becslés]. A fákat egész évben teljes
-árnyékkal számoljuk (Gál Timea döntése: a térképen nem látszik, lombhullató-e).
-250 m-nél távolabbit nem nézünk; a távoli horizontot a PVGIS már számolja.
+**Where it counts now:** where the heating has to be estimated from the building because the gas
+bills do not show it (only summer bills, say).
 
-**Hol mérjük:** a kiválasztott tetősíkokon kb. méterenként (legfeljebb kb. 40 pont), a
-tető felszínén; lapos tetőn a paneleket 20°-kal a nap felé döntve vesszük [Becslés].
-Erkélynél egy pont: az erkély közepe előtt 0,8 m-re, a padlója fölött 1 m-rel
-(szintenként 4 m, mint az appban).
+## 3. The balcony's direction and length (balcony solar)
 
-**A nap útja:** az év minden napján, minden órában (napidő szerint, 12 = dél) a nap
-magassága és iránya [Cooper 1969, Duffie & Beckman]. Kolozsváron délben nyáron kb. 67°,
-télen kb. 20°.
+Code: `report/BalconySolar.java` (the wall's direction: `calc/RoofPlanes.wallAzimuth`).
 
-**Egy óra súlya:** a derült ég közvetlen fénye abban a magasságban [Meinel & Meinel:
-1353 × 0,7^(légtömeg^0,678)] × mennyire merőlegesen éri a panelt. Ha a nap a panel
-mögött van, az az óra nem számít.
+1. The outline is turned into metres and ordered the way the app numbers the walls
+   (anticlockwise).
+2. The balcony wall faces outwards, square to the wall, away from the building (0° north,
+   90° east, 180° south, 270° west).
+3. With two balconies (a corner flat), the one facing nearer the sun's side (south in the north,
+   north in the south).
+4. PVGIS is asked for an upright panel facing exactly that way (in PVGIS 0 = south, 90 = west,
+   −90 = east).
+5. **Panels:** two from a 3 m balcony, one below, **and never more than the country's plug-in
+   limit allows** *[Engineer]*: the panels may be at most 10% over the inverter, so with 430 W
+   panels 800 W allows two and 600 W allows one. Switzerland and the Netherlands 600 W, elsewhere
+   800 W (sources: `docs/research/plug-in-limits.md`).
+6. The report shows the direction as one of eight (south-west, say).
 
-**Árnyékban van-e:** a pontból a nap felé húzott egyenes áthalad-e egy épület vagy egy
-lombkorona alatt. Ha igen, az az óra közvetlen fénye arról a pontról elvész.
+**Level height: 3.0 m** *[Engineer: the EU average is 2.9 m]*. It places the balcony's height for
+the shade, gives a building's height from its levels, and is used by the app's drawing and help
+text (in all 59 languages).
 
-**A veszteség:**
-1. havonta: a közvetlen fény árnyékba eső része (a pontok és órák súlyozott átlaga);
-2. az árnyék csak a közvetlen fényt veszi el; a szórt fény marad. A szórt rész havonta a
-   PVGIS-ből jön (Kd, a helyre jellemző, több év átlaga); ha nem érhető el, 40% [Becslés];
-3. a közvetlen fény aránya **a panelen** (nem a vízszintes talajon): a panel a téli alacsony
-   nap felé fordul, ezért télen a vízszinteshez képest többszörös közvetlen fényt kap
-   (Rb = a panelre eső ÷ a talajra eső közvetlen fény, ugyanazokból a derült órákból), és az
-   égboltnak csak egy részét látja ((1 + cos dőlés) ÷ 2). A közvetlen arány a panelen =
-   (1 − Kd) × Rb ÷ ((1 − Kd) × Rb + Kd × (1 + cos dőlés) ÷ 2). Ezt a PVGIS-szel való
-   összevetés mutatta meg (2026-11-30): a vízszintes aránnyal 10,6%, a PVGIS 15,3% volt;
-   javítva kb. 15%;
-   a hónap termelésvesztesége = ez az arány × az árnyékba eső közvetlen fény;
-4. az év vesztesége = a hónapoké, a havi termelés (PVGIS) szerint súlyozva.
+**Not from the drawing:** with no balcony drawn, the old answer (south / north / east–west) and
+the size button stay.
 
-A napelem éves termelését (kWh/kWp) ennyivel csökkentjük. A jelentés kiírja: hány százalék
-vész el, és mi okozza a legtöbbet (melyik épület vagy fa, milyen messze, merre, milyen
-magas). Megvan havonta is, és hogy naponta átlagosan hány órát van árnyékban a tető közepe
-(diagramhoz).
+## 4. Shade from the buildings and trees around
 
-**A jelentésben** (a tetős és az erkélyes oldalon, „Shade from what is around”): az éves
-veszteség, a legtöbb árnyékot vető dolog, és havonta egy oszlop: a közvetlen napfény hány
-százaléka esik árnyékba, és naponta hány órát van árnyékban a panelek közepe. A havi
-termelés diagramja is a hónap saját árnyékával csökken (télen többel), nem egyenletesen.
+Code: `calc/SunPath.java` (the sun's place), `calc/Shading.java` (the shade),
+`report/DrawnScene.java` (what is around), `report/ShadeSection.java` (the report);
+used by `RooftopSolar` and `BalconySolar`. From PVGIS: `PvgisClient.fetchDiffuseShare` (MRcalc, Kd).
 
-**Ellenőrzés két független úton:**
-1. *Horizont-módszer* (teszt): a tető közepéről minden irányban kiszámoljuk, milyen magasan
-   takarnak az épületek és fák (1°-onként), és egy óra akkor árnyékos, ha a nap e horizont
-   alatt van. Ez havonta 1 százalékponton belül ugyanazt adja, mint a fő számítás.
-2. *PVGIS-szel* (élesben futtatható teszt, `ShadeAgainstPvgisLiveTest`): ugyanezt a
-   horizontot a PVGIS-nek adjuk („userhorizon”), és a termelését nyitott horizonttal
-   vetjük össze. A mi veszteségünknek 3 százalékponton belül kell lennie a PVGIS-éhez.
+**What can shade:**
 
-**Példa:** 10 × 6 m-es ház Kolozsváron, déli tetőfél, 15 m-re délre egy 20 m magas, 20 m
-széles tömb: decemberben a közvetlen fény több mint fele árnyékba esik, júniusban semmi;
-az év termeléséből a tartalék 40%-os szórt fénnyel kb. 15% vész el; közép-európai szórt
-aránnyal és havi termeléssel kb. 13%. Egy tömb és egy fa a tető előtt (az élő tesztben):
-mi kb. 15%, a PVGIS 15,3%. Nem számoljuk:
-a szórt fény egy részét is kitakaró tömböt (kb. +1–2 pont) és a részben árnyékos panel
-miatti nagyobb villamos veszteséget (optimalizáló nélkül).
+- the map's buildings, with the height given or estimated, less those pulled down;
+- the map's trees (8 m without a height *[Approved]*), less those cut;
+- what the person marked new: building, other (2 m), tree, a row (a tree every 5 m), a group;
+  tree heights 4 / 7.5 / 15 / 22 m *[Approved; a tree register should be used where one exists:
+  later]*;
+- for a balcony, the own building too (the other wing of an L-shaped house, say).
 
-## 5. A mérnök válaszai (2026-12-03)
+A building is an upright block on its outline. **A tree's crown is a cylinder of radius 0.3 × its
+height (at least 1.5 m, no upper limit), from 25% of its height to the top** *[Engineer]*; the app
+draws it the same way. **A crown holds back 85% of the direct light** *[Engineer: about 85% in
+leaf, 35–40% when bare]*; through two crowns 1 − 0.15² ≈ 98%; a building 100%. Trees are taken as
+in leaf all year (Gál Timea's decision: the map does not say whether they lose their leaves).
+Nothing beyond 250 m *[Approved]*: PVGIS already counts the far hills.
 
-A mérnök átnézte a becsült értékeket. Az eredeti PDF a válaszaival:
-`docs/expert/2026-12-drawing-calculations-engineer-answers.pdf` (ez a végleges, jóváhagyott változat).
-Kék = rendben, marad; piros = változtatás vagy kiegészítés (Gál Timea: a piros a fontos).
+**Where it is measured:** on the chosen roof plane a check point about every metre (fewer on a big
+roof, about 40 at most) *[Approved]*, on the roof's surface; on a flat roof with the panels at
+their 25° rack tilt. For a balcony one point 0.8 m in front of its middle, 1 m over its floor
+*[Approved]*.
 
-| # | Becsült érték | A mérnök válasza | |
+**The working**
+
+1. The sun's path: every hour of every day of the year, its height and way by solar time
+   (12 = noon) *[Cooper 1969; Duffie & Beckman]*. In Cluj at noon about 67° in summer, 20° in
+   winter.
+2. An hour's weight: the clear sky's direct light at that height *[Meinel & Meinel:
+   1353 × 0.7^(air mass^0.678)]* × how squarely it falls on the panel. With the sun behind the
+   panel, the hour does not count.
+3. In shade or not: whether the line from the point to the sun passes through a building or a
+   crown. A building takes all of that hour's direct light at that point, a crown 85%.
+4. Each month: the share of the direct light held back (weighted over points and hours).
+5. Only direct light is lost; the sky's diffuse light stays. The diffuse share each month comes
+   from PVGIS (Kd, for the place, over many years); **without it 45%** *[Engineer: 0.45–0.5 in a
+   temperate climate]*.
+6. The direct share on the panel is not level ground's: the panel faces the low winter sun (Rb, the
+   direct light on the panel against on the ground, from the same clear hours) and sees only part of
+   the sky ((1 + cos tilt) ÷ 2). Direct share = (1 − Kd) × Rb ÷ ((1 − Kd) × Rb + Kd × (1 + cos tilt)
+   ÷ 2).
+7. The month's loss = the direct share on the panel × the direct light held back; the year's =
+   the months', weighted by each month's production (PVGIS). The panels' yearly output is lowered
+   by it.
+8. **When more than 40% of the year's direct light on the panels is in shade, the report warns in a
+   box** *[Engineer]*: a partly shaded string can lose more than this; optimisers or
+   micro-inverters, or leaving the shaded part free, help.
+
+**In the report** (rooftop and balcony pages, "Shade from what is around"): the year's loss, what
+shades most (what, how far, which way, how high), and a bar a month: the share of the direct light
+shaded and the hours a day the middle of the panels is in shade. The monthly production chart takes
+each month's own shade (more in winter).
+
+**Checked two independent ways**
+
+| Method | Result |
+|---|---|
+| Horizon method (test): from the middle of the roof, how high the buildings reach in every direction (each degree); an hour is shaded when the sun is under that horizon. | within 1 percentage point of the main working, month by month |
+| PVGIS (live test, `ShadeAgainstPvgisLiveTest`): the same horizon given to PVGIS ("userhorizon"), its output compared with an open horizon (Cluj, 35° south roof, buildings to the south). | ours within 3 percentage points of PVGIS. This check found that the direct share must be the panel's, not level ground's. |
+
+The live test uses buildings only: a PVGIS horizon blocks the sun completely, so it cannot show a
+crown that lets 15% through.
+
+**Example.** A 10 × 6 m house in Cluj, its south half, a 20 m high, 20 m wide block 15 m to the
+south: in December about 74% of the direct light is shaded, from April to August none. Over the
+year about 13% of the production is lost with a Central European diffuse share from PVGIS.
+
+**Not counted**
+
+- A tall block also hiding part of the sky's diffuse light: the real loss may be about 1–2 points
+  higher. **No factor is added for it** *[Engineer]*; PVGIS does not count it with a horizon
+  either, so the two compare.
+- The larger electrical loss of a partly shaded panel (in a string without optimisers): covered by
+  the warning over 40%.
+- Neighbours' heights from the map are often estimates; exact where the person typed them.
+
+## 5. The engineer's review (3 December 2026)
+
+Blue in the engineer's PDF = fine, kept; red = changed or added (Gál Timea: the red is what
+matters).
+
+| # | Our estimate | Engineer | Now in the code |
 |---|---|---|---|
-| 1 | Friss levegő: a ház hőveszteségének 20%-a | tömbházra rendben (22%); házakra lásd a 6. oldalt | piros |
-| 2 | Falak / tető / padló: a maradék 55 / 27 / 18%-a | tömbházra rendben; házakra lásd a 6. oldalt | piros |
-| 3 | A ház ablakai: az alapterület 15%-a | tömbházra rendben (ablakok 24%); házakra lásd a 6. oldalt | piros |
-| 4 | A lakás legalább a ház fűtésének 35%-át kapja | rendben (becslés, forrás nélkül) | kék |
-| 5 | Egy szint magassága: 4 m | **3,0 m** (az EU-átlag 2,9 m) | piros |
-| 6 | Tetőhajlás: alacsony 15°, közepes 35°, meredek 45°; ha nincs megadva 35° | rendben | kék |
-| 7 | 0,3 m szabadon a tetőn lévő dolgok körül; kémény 2 m² | **0,5 m a tető szélétől; 1 m a tetőablakok és szellőzők körül** (a szakértői válaszok szerint) | piros |
-| 8 | Tájolási szorzók délhez képest | közepes szélességeken rendben; **a déli félgömbön É és D felcserélendő**; 15° szélesség alatt alig számít | piros |
-| 9 | Lapostetőn a panelek 20°-ban dőlnek | **kelet–nyugati pároknál 5–10°; déli tájolásnál kb. 25°** | piros |
-| 10 | Az L alakú ház egy tetőt kap a teljes alapterületre | rendben | kék |
-| 11 | Az erkély árnyéka 0,8 m-re a közepe előtt, 1 m-rel a padlója fölött | rendben | kék |
-| 12 | 3 m-es erkélytől két panel, alatta egy | **2 panel; a dugaszolható (plug-in) határ szerint korlátozva** | piros |
-| 13 | A fa koronája henger: sugara a magasság negyede (1,5–4 m), a magasság 35%-ától a tetejéig | **sugár 0,3 × magasság; korona 0,25 × magasságtól; a 4 m-es felső határ elhagyandó** | piros |
-| 14 | Fák magassága (térképes 8 m; jelölt 4 / 7,5 / 15 / 22 m; sorban 5 m-enként; „egyéb” 2 m) | rendben (forrás nélkül); ahol van fakataszter, azt kell használni | kék |
-| 15 | A fák egész évben teljesen árnyékolnak | **lombtalanul 35–40% árnyék (lombosan kb. 85%)** | piros |
-| 16 | Szórt arány 40%, ha a PVGIS nem érhető el | **besugárzási adatot kell használni; tartalék 0,45–0,5 mérsékelt, 0,2–0,3 száraz éghajlaton** | piros |
-| 17 | 250 m-en túl semmi | rendben | kék |
-| 18 | Ellenőrző pontok a tetőn: kb. méterenként, legfeljebb kb. 40 | rendben | kék |
-| 19 | Nem számoljuk: a magas tömb az égbolt egy részét is takarja (+1–2 pont), és a részben árnyékos panel nagyobb villamos vesztesége | **nincs szorzó a +1–2 pontra; figyelmeztetés, ha a modulok több mint 40%-a árnyékban van** | piros |
+| 1 | Fresh air: 20% of a house's heat loss | fine for blocks (22%); houses: see the additions | 22% (block row) |
+| 2 | Walls / roof / floor: 55 / 27 / 18% of the rest | fine for blocks; houses: see the additions | 40 / 7 / 7% (block row) |
+| 3 | A house's windows: 15% of its floor | fine for blocks (windows 24%); houses: see the additions | 24% of the loss; drawn windows still against 15% of the floor |
+| 4 | A flat gets at least 35% of the house's heating | fine (estimate, no source) | kept |
+| 5 | Height of a level: 4 m | **3.0 m** (EU average 2.9 m) | 3.0 m, backend and app |
+| 6 | Pitch 15 / 35 / 45°; 35° when not given | fine | kept |
+| 7 | 0.3 m kept free round what is on the roof; a chimney 2 m² | **0.5 m from edges; 1 m round roof windows and vents** | 1 m round everything on the roof; 0.5 m edge strip on every plane; chimney 2 m² |
+| 8 | Facing factors against south | fine at mid-latitudes; **swap N/S in the southern hemisphere; little effect below 15°** | already so in the code |
+| 9 | Flat roof: panels tilt 20° | **5–10° for east–west pairs; about 25° if south-facing** | 25° toward the equator |
+| 10 | L-shaped house: one roof over the whole footprint | fine | kept |
+| 11 | Balcony shade point: 0.8 m in front, 1 m over the floor | fine | kept |
+| 12 | Two panels from a 3 m balcony, one below | **2 panels; cap by the plug-in limit** | capped: 800 W → 2 panels, 600 W (CH, NL) → 1 |
+| 13 | Crown radius ¼ × height (1.5–4 m), from 35% of the height | **radius 0.3 × height; crown from 0.25 × height; lift the 4 m cap** | 0.3 × height (min 1.5 m, no cap), from 25% |
+| 14 | Tree heights 8 m (map), 4 / 7.5 / 15 / 22 m (marked), a row every 5 m, other 2 m | fine (no source); use a tree register where one exists | kept; tree register later |
+| 15 | Trees shade fully all year | **35–40% shade when bare, about 85% in leaf** | 85% all year (in leaf) |
+| 16 | Diffuse share 40% when PVGIS cannot be reached | **use irradiation data; fallback 0.45–0.5 temperate, 0.2–0.3 arid** | PVGIS first, as before; fallback 45%; arid not yet told apart |
+| 17 | Nothing beyond 250 m | fine | kept |
+| 18 | Check points about every metre, about 40 at most | fine | kept |
+| 19 | Not counted: diffuse hidden by a tall block (+1–2 points), electrical loss of partly shaded panels | **no factor; warn if over 40% of modules shaded** | no factor; report warns over 40% shaded |
 
-### A mérnök kiegészítése: hová megy a hő, épülettípus és építési év szerint
+**Not yet in the code:** the arid-climate fallback (0.2–0.3: the app does not yet tell climates
+apart), a tree register, and the house rows below (a detached house's heating is not split by
+them).
 
-Az egész hőveszteség %-ában. A hőhidak a falakban vannak; a sorok kerekítés miatt nem mindig adnak ki pontosan 100-at.
+## 6. The engineer's additions
 
-| Épület | Friss levegő | Ablakok | Falak | Tető | Padló | Középső szinti lakás |
+### Where a house's heat goes, by building type and year built
+
+Share of the whole heat loss, in %. Thermal bridges are counted in the walls; rows may not add to
+exactly 100 because of rounding.
+
+| Building | Fresh air | Windows | Walls | Roof | Floor | Middle-floor flat |
 |---|---|---|---|---|---|---|
-| Tömbház, 3 szint (TABULA német példa) | 22 | 24 | 40 | 7 | 7 | – |
-| Családi ház, 1900-ig | 11 | 12 | 54 | 15 | 8 | 33% |
-| Családi ház, 1901–20 | 11 | 11 | 57 | 14 | 8 | 33% |
-| Családi ház, 1921–45 | 11 | 10 | 56 | 15 | 8 | 33% |
-| Családi ház, 1946–60 | 12 | 11 | 47 | 20 | 9 | 32% |
-| Családi ház, 1961–75 | 12 | 11 | 50 | 19 | 9 | 32% |
-| Családi ház, 1976–90 | 21 | 11 | 43 | 18 | 8 | 39% |
-| Családi ház, 1991–2005 | 26 | 13 | 42 | 11 | 7 | 46% |
-| Családi ház, 2005 után | 36 | 14 | 38 | 7 | 4 | 55% |
+| Block of flats, 3 storeys (TABULA German example) | 22 | 24 | 40 | 7 | 7 | – |
+| Detached house, up to 1900 | 11 | 12 | 54 | 15 | 8 | 33% |
+| Detached house, 1901–20 | 11 | 11 | 57 | 14 | 8 | 33% |
+| Detached house, 1921–45 | 11 | 10 | 56 | 15 | 8 | 33% |
+| Detached house, 1946–60 | 12 | 11 | 47 | 20 | 9 | 32% |
+| Detached house, 1961–75 | 12 | 11 | 50 | 19 | 9 | 32% |
+| Detached house, 1976–90 | 21 | 11 | 43 | 18 | 8 | 39% |
+| Detached house, 1991–2005 | 26 | 13 | 42 | 11 | 7 | 46% |
+| Detached house, after 2005 | 36 | 14 | 38 | 7 | 4 | 55% |
 
-A mérnök megjegyzései: a tömbház sora a TABULA számítási módszer kidolgozott példájából
-(507 m² ablak 3129 m² alapterületen, 16%). A házak sorai az olasz TABULA-brosúra mintaházaiból
-(valós alapterület, térfogat, felület/térfogat arány, 2 fűtött szint, a kártyák U-értékei).
-Forrással: ablakok az alapterület 12,5%-a (TABULA Olaszország), fűtetlen padlás 1991-től,
-légcsere 0,40 (TABULA 4. táblázat, „magas” osztály), hőhidak 0,10 (TABULA példa). Forrás
-nélkül: a tető és a padló egyenként az alapterület fele. A házak sorai csak családi házra.
-A 2. oldal 26%-os ablakaránya tehát tömbházra illik; háznál 10–14%. A „középső szinti lakás”
-egy 10 × 8 m-es, 6 m² ablakos lakás a ház fűtéséből; 1975-ig 35% alatt van, ott a 35%-os
-alsó határ érvényes.
+Block row: calculated from the worked example in the TABULA calculation method (507 m² of windows
+on 3,129 m² of floor, 16%). House rows: the Italian TABULA brochure's example houses (real floor
+area, volume, surface-to-volume ratio, 2 heated floors, U-values from their cards). Sourced
+settings: windows 12.5% of floor (TABULA Italy report); unheated attic from 1991 (brochure cards);
+infiltration 0.40 (TABULA table 4, class "high", from the UK stock airtightness baseline); thermal
+bridges 0.10 (TABULA example). Not sourced: roof and floor each taken as half the floor area. Use
+the house rows only for a detached house; for a house the window share is 10–14%. "Middle-floor
+flat" is the share of the house's heating for a 10 × 8 m flat with 6 m² of windows; it is below 35%
+up to 1975, so the 35% minimum applies there.
 
-### A mérnök kiegészítése: mennyit számít az ablak típusa
+### How much window type matters
 
-Forrás: S6 (ablakok U-értékei, lásd a szakértői válaszokat). A hőveszteség az egyrétegű üveghez képest.
+Source S6 (window U-values; see our expert input answers). Heat loss is relative to single glazing.
 
-| Ablak | U-érték, egész ablak (W/m²K) | Hőveszteség az egyrétegűhöz képest |
+| Window type | U-value, whole window (W/m²K) | Heat loss vs single glazing |
 |---|---|---|
-| Egyrétegű üveg | 4,5–5,8 (4,8-cal számolva) | 100% |
-| Régebbi kétrétegű | 2,5–3,3 (2,8) | kb. 55% |
-| Újabb kétrétegű, low-e bevonat, gáztöltés | 1,1–1,6 (1,3) | kb. 25% |
-| Háromrétegű | 0,6–1,0 (0,8) | kb. 15% |
+| Single glazing | 4.5–5.8 (use 4.8) | 100% |
+| Older double glazing | 2.5–3.3 (use 2.8) | about 55% |
+| Newer double, low-e coating, gas fill | 1.1–1.6 (use 1.3) | about 25% |
+| Triple glazing | 0.6–1.0 (use 0.8) | about 15% |
 
-Az S6 szerint egy rosszul szigetelt otthonban az ablakok a hőveszteség akár kb. 40%-át is
-okozhatják. Ez módszer nélküli fogyasztói tanács, ezért felső határnak tekintendő.
+S6 also says windows can cause up to about 40% of the heat loss in a poorly insulated home. That is
+a consumer-advice statement without a method, so treat it as an upper bound.
 
-### Ami ebből a kódba került (2026-12-03, Gál Timea döntéseivel)
+---
 
-Ez a fejezet az érvényes: ahol a fenti 1–4. fejezet mást mond, ott az itteni érték számít.
-
-| # | Most így számolunk | Kód |
-|---|---|---|
-| 1–3 | A lakás hőveszteség-arányai a mérnök tömbházsora szerint: friss levegő 22%, ablakok 24%, falak 40%, tető 7%, padló 7% (előtte 20 / 26 / 29,7 / 14,6 / 9,7%). Az ablakok továbbra is az alapterület 15%-ához mérve. Döntés: a lakás mindig tömbházban van, ezért a tömbházsor. Példa: 10 × 8 m, középső szint, 6 m² ablak: 22% + 40% × 10/36 + 24% × (6/80 ÷ 0,15) ≈ 45% (előtte 41%). | `calc/FlatPosition.java` |
-| 4 | Marad: legalább 35%. | |
-| 5 | Egy szint 3 m (előtte 4 m): az erkély magassága az árnyékhoz, a szintekből számolt épületmagasság, és az appban a rajz és a súgószöveg (59 nyelven) is. | `report/BalconySolar.java`, `building/BuildingData.java`, app `home_answers.dart` |
-| 6 | Marad. | |
-| 7 | 1 m szabadon a tetőablakok, tetőkibúvók és egyéb dolgok körül (előtte 0,3 m): tetőablak (1 + 2) × (0,8 + 2) = 8,4 m², tetőkibúvó 3,5 × 3,5 = 12,25 m², egyéb 2,8 × 2,5 = 7 m²; kémény marad 2 m². Minden tetősík szélén 0,5 m szabadon: a sík (hossz − 1) × (mélység − 1) részét használjuk. Példa: 10 × 6 m-es, 35°-os nyeregtető déli fele 36,6 helyett 9 × 2,66 ≈ 24,0 m². | `calc/RoofPlanes.java`, `calc/KeptFree.java` |
-| 8 | Már így működött: a déli félgömbön É és D felcserélve, 15° szélesség alatt minden tájolás egyformán számít. | `calc/SolarPv.java` |
-| 9 | Lapostetőn a panelek 25°-ban, a napegyenlítő felé dőlnek (előtte 20°). Döntés: déli tájolás. | `calc/RoofPlanes.java` |
-| 10–11 | Marad. | |
-| 12 | Erkély: legfeljebb annyi panel, amennyit az ország plug-in határa enged (a panelek teljesítménye legfeljebb 10%-kal haladhatja meg az inverterét): 800 W-on két 430 W-os panel, 600 W-on egy. Svájc és Hollandia 600 W, máshol 800 W, forrásokkal: `docs/research/plug-in-limits.md`. | `report/BalconySolar.java` |
-| 13 | Fakorona: sugár 0,3 × magasság (legalább 1,5 m, felső határ nélkül), a magasság 25%-ától a tetejéig (előtte ¼ × magasság, 1,5–4 m, 35%-tól). Az app ugyanígy rajzolja. | `calc/Shading.java`, app `home_3d.dart` |
-| 14 | Marad (fakataszter, ahol van: későbbre). | |
-| 15 | Egy fa a közvetlen fény 85%-át tartja vissza, egész évben (előtte 100%). Döntés: egész évben lombosnak vesszük, mert a térkép nem mondja meg, lombhullató-e. Két korona: 1 − 0,15² ≈ 98%; épület: 100%. | `calc/Shading.java` |
-| 16 | Tartalék szórt arány 45% (előtte 40%); a PVGIS havi adata az elsődleges, mint eddig. Száraz éghajlatra (0,2–0,3) az app még nem tud éghajlatot megkülönböztetni. | `calc/Shading.java` |
-| 17–18 | Marad. | |
-| 19 | Nincs szorzó a +1–2 pontra. Ha az év közvetlen fényének több mint 40%-a árnyékos a paneleken, a jelentés keretben figyelmeztet: egy részben árnyékos sor többet veszíthet, optimalizáló vagy mikroinverter, vagy az árnyékos rész szabadon hagyása. | `calc/Shading.java`, `report/ShadeSection.java` |
-
-A 6. oldal házsorai (épülettípus és építési év szerint) és az ablaktípusok U-értékei egyelőre csak
-dokumentáció: családi háznál a fűtést nem ezek szerint bontjuk. A jóváhagyott PDF (HU + EN) ebből a
-fájlból készül, és a `docs/` mappába kerül.
+The approved PDFs are made from this file: `docs/drawing-calculations-approved-EN.pdf` and
+`docs/drawing-calculations-approved-HU.pdf`.

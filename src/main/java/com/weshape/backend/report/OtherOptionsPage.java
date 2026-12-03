@@ -38,6 +38,7 @@ public final class OtherOptionsPage {
     public String windPage(String title) {
         StringBuilder b = new StringBuilder("<h1>").append(esc(title)).append("</h1>");
         wind(b);
+        roofTurbine(b);
         b.append("<h2>How it was worked out</h2><div class=\"notes\">");
         List<String> n = notes();
         if (!n.isEmpty()) b.append("<p class=\"small\">").append(esc(n.get(0))).append("</p>");
@@ -49,6 +50,7 @@ public final class OtherOptionsPage {
         b.append("<p class=\"sub\">Options that fit only some places: a small wind turbine, a small water turbine on a ")
                 .append("stream, gas from your animals’ manure, and cleaner cooking.</p>");
         wind(b);
+        roofTurbine(b);
         hydro(b);
         biogas(b);
         cooking(b);
@@ -94,6 +96,21 @@ public final class OtherOptionsPage {
                 + "(noise) first"});
         table(b, rows);
     }
+
+    /**
+     * Why no turbine on the roof of the house, said every time, as people often ask (Gál Timea,
+     * 2026-12-03): on and between buildings the wind is slowed and stirred up. In the Energy Saving
+     * Trust's UK field trial (2008–09), building-mounted turbines in towns and suburbs made under
+     * 75 kWh per m² of rotor area a year, most of them under 25 [James et al., "Implications of the
+     * UK field trial of building mounted horizontal axis micro-wind turbines", Energy Policy, 2010].
+     */
+    private void roofTurbine(StringBuilder b) {
+        b.append("<p class=\"small\">").append(esc(ROOF_TURBINE)).append("</p>");
+    }
+
+    static final String ROOF_TURBINE = "A turbine on the roof of the house is not offered: on and between buildings the wind "
+            + "is slowed and stirred up. In a UK field trial, roof turbines in towns made very little, most under 25 kWh "
+            + "a year for each m² their blades sweep (Energy Saving Trust, 2008–09).";
 
     // ------------------------------------------------------------------ water
 

@@ -55,7 +55,8 @@ class SummaryPageTest {
     void notApplicable() {
         SummaryPage p = page(SampleAnswers.answers(), BaselineTest.CLUJ, cluj());
         assertThat(p.notApplicable()).extracting(Left::name)
-                .contains("Small wind turbine", "Small water turbine", "Biogas from manure", "Wood or pellet boiler");
+                .contains("Small wind turbine", "Small water turbine", "Biogas from manure", "Wood or pellet boiler",
+                        "Wind turbine on the roof");
         assertThat(p.notApplicable()).filteredOn(l -> l.name().equals("Small wind turbine"))
                 .extracting(Left::reason).containsExactly("too little wind at a 20 m tower here");
     }
