@@ -51,8 +51,8 @@ public class BuildingData {
     static final double FAR_MIN_HEIGHT_M = Math.floor(NEARBY_M / REACH_PER_M);
     /** At most this many far buildings in an answer, nearest first. */
     static final int MAX_FAR = 40;
-    /** One floor, m (as the app counts levels: rows of windows). */
-    static final double LEVEL_M = 4;
+    /** One floor, m (as the app counts levels: rows of windows) [engineer, 2026-12-03: 3.0 m; before, 4 m]. */
+    static final double LEVEL_M = 3;
     private static final long RETRY_AFTER_MS = 5 * 60 * 1000;
     private static final long REFRESH_AFTER_MS = 6 * 60 * 60 * 1000;
     private static final int CACHE_ENTRIES = 300;

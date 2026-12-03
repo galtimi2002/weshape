@@ -175,7 +175,7 @@ class BuildingDataTest {
     @DisplayName("a building's height for its shadow, and which side the sun comes from")
     void heightAndSide() {
         assertThat(BuildingData.heightOf(new BuildingReader.Raw("a", null, 21.0, 3, null, null, null), 100)).isEqualTo(21.0);
-        assertThat(BuildingData.heightOf(new BuildingReader.Raw("a", null, null, 3, null, null, null), 100)).isEqualTo(12.0);
+        assertThat(BuildingData.heightOf(new BuildingReader.Raw("a", null, null, 3, null, null, null), 100)).isEqualTo(9.0); // 3 m a floor (the engineer)
         assertThat(BuildingData.heightOf(new BuildingReader.Raw("a", null, null, null, null, null, null), 20)).isEqualTo(3.0);
         assertThat(BuildingData.sunnySide(180, 46.8)).isTrue();
         assertThat(BuildingData.sunnySide(0, 46.8)).isFalse();

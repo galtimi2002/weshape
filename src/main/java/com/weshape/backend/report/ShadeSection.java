@@ -47,6 +47,13 @@ final class ShadeSection {
         b.append("</tr></table><p class=\"small\">").append(esc("Each month: the share of the direct sunlight on the panels "
                 + "that is shaded, and how many hours a day the middle of them stands in shade while the sun is on them."))
                 .append("</p>");
+        if (shade.warn()) { // the engineer, 2026-12-03: over 40% of the panels shaded
+            b.append("<div class=\"box\"><b>").append(esc("Much of the panels is in shade")).append("</b><p class=\"small\">")
+                    .append(esc("Over the year " + percent(shade.yearShaded()) + " of the direct sunlight on the panels is "
+                            + "shaded. Where a few panels in a row are in shade, the whole row can make less, more than the "
+                            + "loss above shows. Ask the installer about panel optimisers or microinverters, or about leaving "
+                            + "the shaded part free.")).append("</p></div>");
+        }
         return b.toString();
     }
 

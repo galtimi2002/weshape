@@ -6,9 +6,10 @@ package com.weshape.backend.calc;
  * {@link HeatDemand} are measured on single-family houses [S2], which lose heat through all
  * their walls, the roof and the floor; a flat loses it only where it meets the outside.
  *
- * <p>A house's heat loss split by where it goes [Judgement, WeShape, to be confirmed by an
- * expert]: windows {@link HeatDemand#WINDOW_SHARE} of the fabric loss [S6], fresh air about a
- * fifth of all, the rest walls, roof and floor in the usual proportions of a detached house.
+ * <p>The heat loss split by where it goes: the block of flats row the engineer gave (2026-12-03, TABULA, the
+ * German 3-storey example; docs/drawing-calculations.md section 5): fresh air 22%, windows 24%, walls 40%,
+ * roof 7%, floor 7%. Decided with Gál Timea: a flat is always in a block, so the block's split (before: our
+ * estimate 20 / 26 / 29.7 / 14.6 / 9.7%, which the engineer found fine for blocks).
  * The flat keeps:
  * <ul>
  *   <li>fresh air: all of it (it is aired like any home);</li>
@@ -19,23 +20,23 @@ package com.weshape.backend.calc;
  *   <li>roof: only on the top floor; floor: only on the ground floor (over a cellar or the
  *       ground).</li>
  * </ul>
- * A flat between heated flats on every side then comes out at roughly 40–50% of a house of the
+ * A flat between heated flats on every side then comes out at roughly 45% of a house of the
  * same size and age, a corner flat or one under the roof higher; never less than
  * {@link #MIN_FACTOR} (stairwells and neighbours are not always heated).
  */
 public final class FlatPosition {
 
-    /** Fresh air (ventilation and leaks): about a fifth of a house's heat loss [Judgement]. */
-    public static final double AIR = 0.20;
-    /** Windows: the expert's share of the rest [S6]. */
-    public static final double WINDOWS = (1 - AIR) * HeatDemand.WINDOW_SHARE;
-    /** Walls, roof and floor of the rest, in a detached house's usual proportions [Judgement]. */
-    public static final double WALLS = (1 - AIR - WINDOWS) * 0.55;
-    public static final double ROOF = (1 - AIR - WINDOWS) * 0.27;
-    public static final double FLOOR = (1 - AIR - WINDOWS) * 0.18;
-    /** Window area of a house, as a share of its floor area [Judgement: usually 12–20%]. */
+    /** Fresh air (ventilation and leaks) [engineer, 2026-12-03: block of flats, TABULA]. */
+    public static final double AIR = 0.22;
+    /** Windows [engineer, 2026-12-03: block of flats, TABULA]. */
+    public static final double WINDOWS = 0.24;
+    /** Walls (with the thermal bridges), roof and floor [engineer, 2026-12-03: block of flats, TABULA]. */
+    public static final double WALLS = 0.40;
+    public static final double ROOF = 0.07;
+    public static final double FLOOR = 0.07;
+    /** Window area as a share of the floor the window share is measured against [Judgement: 12–20%; engineer: fine]. */
     public static final double HOUSE_WINDOW_SHARE = 0.15;
-    /** Never less than this share of a house's (unheated stairwells, a neighbour away) [Judgement]. */
+    /** Never less than this share of a house's (unheated stairwells, a neighbour away) [Judgement; engineer: fine]. */
     public static final double MIN_FACTOR = 0.35;
 
     private FlatPosition() {

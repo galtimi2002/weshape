@@ -34,12 +34,19 @@ public final class ReportFormat {
     private final Locale locale;
     private final boolean us;
     private final Currency currency;
+    private final String country;
 
     public ReportFormat(String country, UnitSystem units, String currencyCode) {
+        this.country = country == null ? "" : country.toUpperCase(Locale.ROOT);
         Locale inCountry = new Locale.Builder().setLanguage("en").setRegion(country).build();
         this.locale = KNOWN.contains(inCountry) ? inCountry : INTERNATIONAL;
         this.us = units == UnitSystem.US;
         this.currency = Currency.getInstance(currencyCode);
+    }
+
+    /** The person's country (ISO code). */
+    public String country() {
+        return country;
     }
 
     public Locale locale() {

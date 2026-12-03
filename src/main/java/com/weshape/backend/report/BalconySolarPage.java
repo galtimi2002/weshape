@@ -38,7 +38,8 @@ public final class BalconySolarPage {
         b.append("<div class=\"box\"><span class=\"fl\">THE RULES</span>").append(esc(rules())).append("</div>");
         b.append("<table class=\"data cmp\"><tbody>");
         row(b, "Size", (r.panels() == 1 ? "1 panel" : r.panels() + " panels") + ", about " + f.whole(r.watts()) + NBSP
-                + "W" + (r.panels() == 2 ? ", with an inverter of at most " + f.whole(BalconySolar.INVERTER_W) + NBSP + "W" : ""));
+                + "W" + (r.panels() == 2 ? ", with an inverter of at most " + f.whole(BalconySolar.limitW(f.country())) + NBSP
+                + "W" : ""));
         row(b, "Facing", facing());
         row(b, "Price of the set", money.moneyRange(r.price().low(), r.price().high()) + ", you plug it in yourself");
         row(b, "Made a year", f.whole(r.productionKwh().typical()) + NBSP + "kWh");
@@ -103,7 +104,7 @@ public final class BalconySolarPage {
     private String rules() {
         String where = countryName == null || countryName.isBlank() ? "your country" : countryName;
         String rule = switch (r.rule()) {
-            case ALLOWED -> "Allowed in " + where + " up to " + f.whole(BalconySolar.INVERTER_W) + NBSP
+            case ALLOWED -> "Allowed in " + where + " up to " + f.whole(BalconySolar.limitW(f.country())) + NBSP
                     + "W, with a simple registration or none.";
             case REPORTED_NOT_ALLOWED -> "Reported as not generally allowed in " + where
                     + ": ask your grid operator before buying.";

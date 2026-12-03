@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.within;
 class ShadeAgainstPvgisLiveTest {
 
     @Test
-    @DisplayName("Cluj, a south roof at 35°, a 20 m block 15 m south and a tree: within 3 percentage points")
+    @DisplayName("Cluj, a south roof at 35°, a 20 m block 15 m south and a taller one behind: within 3 percentage points")
     void cluj() throws Exception {
         double lat = 46.77, lon = 23.59;
         PvgisClient pvgis = new PvgisClient(PvgisClient.DEFAULT_URL, Duration.ofSeconds(30));
@@ -30,7 +30,9 @@ class ShadeAgainstPvgisLiveTest {
         List<Shading.Obstacle> around = List.of(
                 Shading.Obstacle.block("block", List.of(new double[] {-10, -25}, new double[] {10, -25},
                         new double[] {10, -18}, new double[] {-10, -18}), 20),
-                Shading.Obstacle.tree("tree", 12, -10, 14));
+                // Buildings only: PVGIS's horizon cannot let light through, as a tree crown does (15%).
+                Shading.Obstacle.block("tall", List.of(new double[] {15, -40}, new double[] {30, -40},
+                        new double[] {30, -30}, new double[] {15, -30}), 30));
         double[] horizon = Shading.horizon(middle, around, 36);
 
         SolarPoint open = pvgis.fetchWithHorizon(lat, lon, 35, 0, new double[36]);

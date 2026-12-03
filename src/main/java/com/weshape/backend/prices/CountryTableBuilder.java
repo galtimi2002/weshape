@@ -97,13 +97,19 @@ public final class CountryTableBuilder {
             }
             if (currency == null) continue;
             double[] rate = latest.get(code);
-            b.append(code).append(',').append(currency.getCurrencyCode()).append(',')
+            b.append(code).append(',').append(CURRENCY_NOW.getOrDefault(code, currency.getCurrencyCode())).append(',')
                     .append(rate == null ? "" : String.format(Locale.ROOT, "%.6g", rate[0])).append(',')
                     .append(rate == null ? "" : String.valueOf((int) rate[1])).append(',')
                     .append(e.getValue()).append('\n');
         }
         return b.toString();
     }
+
+    /**
+     * Currencies that changed after the Java runtime's list: Zimbabwe has used the ZiG (ZWG) since April 2024, and the
+     * World Bank's rate is ZiG per dollar, while older Java still says ZWL (Gál Timea, 2026-12-03).
+     */
+    static final Map<String, String> CURRENCY_NOW = Map.of("ZW", "ZWG");
 
     /**
      * Refuses a table that is not plausible: too few countries, a dollar country not at 1, euro

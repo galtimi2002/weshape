@@ -23,8 +23,8 @@ public final class KeptFree {
     /**
      * A thing on the part. For a chimney no size is asked: at most about 0.8 × 0.8 m with 0.5 m kept clear
      * around it for shade and the sweep, about 3.2 m², 2 m² used [Judgement, WeShape]. For a window or
-     * anything else the person gives the size; 0.3 m is kept clear on each side for fixing and access
-     * [Judgement, WeShape].
+     * anything else the person gives the size; 1 m is kept clear on each side [engineer, 2026-12-03, from the
+     * expert's answers: 1 m round roof windows and vents; before, 0.3 m].
      */
     public record Obstacle(Thing thing, double widthM, double heightM) {
         public static Obstacle chimney() {
@@ -46,8 +46,8 @@ public final class KeptFree {
 
     /** Area a chimney takes with its clearance, m². */
     public static final Range CHIMNEY_M2 = new Range(1, 2, 3.2);
-    /** Clearance around a window or other thing, m. */
-    public static final double MARGIN_M = 0.3;
+    /** Clearance around a window or other thing, m [engineer, 2026-12-03]. */
+    public static final double MARGIN_M = 1.0;
 
     private KeptFree() {
     }

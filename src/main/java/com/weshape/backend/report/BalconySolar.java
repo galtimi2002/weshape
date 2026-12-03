@@ -19,7 +19,9 @@ import java.util.Set;
  *
  * <ul>
  *   <li>a small balcony or wall (1–2 m wide) takes one panel, a large one (3 m or more) two, about
- *       {@link #PANEL_W} W each, behind an inverter of at most {@link #INVERTER_W} W;</li>
+ *       {@link #PANEL_W} W each, behind an inverter of at most the country's plug-in limit ({@link #limitW});
+ *       where the limit is too low for two panels, one (the engineer, 2026-12-03: "2 panels; cap by plug-in
+ *       limit"; decided with Gál Timea: a limit by country);</li>
  *   <li>the panels hang upright: PVGIS for a panel at 90° facing the way the person said (east–west: the
  *       mean of east and west); no fallback guess when PVGIS cannot be asked;</li>
  *   <li>the set's shop price is the whole price (the person plugs it in): our research, European shops,
@@ -32,8 +34,26 @@ public final class BalconySolar {
 
     /** One panel of today, W [Judgement, WeShape]. */
     public static final double PANEL_W = 430;
-    /** The plug-in limit where there is one (Germany, Austria, the Netherlands, France, Belgium, the UK) [S18]. */
+    /** The usual plug-in limit (the EU's market design allows up to 800 W; Germany, Austria, the UK...) [S18]. */
     public static final double INVERTER_W = 800;
+
+    /**
+     * The plug-in limit of a country, W of the inverter's output (2026-12-03, docs/research/plug-in-limits.md):
+     * Switzerland and the Netherlands 600 W; elsewhere 800 W, the usual limit (Germany, Austria, the UK since
+     * 27 August 2026, Flanders, Romania for micro-installations under 800 W; France and Spain have no limit of
+     * their own) — the report says to check the local rule.
+     */
+    public static double limitW(String country) {
+        return switch (country == null ? "" : country.toUpperCase(Locale.ROOT)) {
+            case "CH", "NL" -> 600;
+            default -> INVERTER_W;
+        };
+    }
+
+    /** Panels the limit takes: their power may be up to 10% over the inverter's (two 430 W panels on 800 W). */
+    static int panelsUnder(double limitW) {
+        return Math.max(1, (int) Math.floor(limitW * 1.1 / PANEL_W));
+    }
     /** A one-panel set: from €175 (400 W) [E5] to about €350 for branded sets [Judgement]. */
     public static final Range ONE_PANEL_EUR = Range.of(175, 350);
     /** A two-panel (800 W) set: €244–284 cheapest complete sets [E5] to about €600 branded [Judgement]. */
@@ -100,8 +120,11 @@ public final class BalconySolar {
     public record Drawn(double azimuthDeg, double lengthM, Shading.Spot spot) {
     }
 
-    /** A balcony's floor is this high on each level, m (as the app draws them); the panels hang about 1 m over it. */
-    static final double LEVEL_M = 4.0;
+    /**
+     * A balcony's floor is this high on each level, m (as the app draws them); the panels hang about 1 m over it
+     * [engineer, 2026-12-03: 3.0 m, the EU average is 2.9 m; before, 4 m].
+     */
+    static final double LEVEL_M = 3.0;
 
     /** Where the panels on balcony [b] hang: in front of the middle of it, about 1 m over its floor, facing out. */
     static Shading.Spot spot(java.util.List<double[]> ring, JsonNode b, double azimuthDeg) {
@@ -202,6 +225,7 @@ public final class BalconySolar {
         Drawn drawn = drawn(a);
         int panels = drawn != null && drawn.lengthM() > 0 ? (drawn.lengthM() >= LARGE_BALCONY_M ? 2 : 1)
                 : "large".equals(a.path("sizes").path("balcony").path("size").asText()) ? 2 : 1;
+        panels = Math.min(panels, panelsUnder(limitW(country)));
         double watts = panels * PANEL_W;
         if (!(electricityKwh > 0) || !(pricePerKwh > 0)) {
             return new Result(Status.NO_ELECTRICITY, panels, watts, null, facing, asked, null, null, null, null, null,

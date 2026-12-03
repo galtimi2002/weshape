@@ -183,3 +183,97 @@ aránnyal és havi termeléssel kb. 13%. Egy tömb és egy fa a tető előtt (az
 mi kb. 15%, a PVGIS 15,3%. Nem számoljuk:
 a szórt fény egy részét is kitakaró tömböt (kb. +1–2 pont) és a részben árnyékos panel
 miatti nagyobb villamos veszteséget (optimalizáló nélkül).
+
+## 5. A mérnök válaszai (2026-12-03)
+
+A mérnök átnézte a becsült értékeket. Az eredeti PDF a válaszaival:
+`docs/expert/2026-12-drawing-calculations-engineer-answers.pdf` (ez a végleges, jóváhagyott változat).
+Kék = rendben, marad; piros = változtatás vagy kiegészítés (Gál Timea: a piros a fontos).
+
+| # | Becsült érték | A mérnök válasza | |
+|---|---|---|---|
+| 1 | Friss levegő: a ház hőveszteségének 20%-a | tömbházra rendben (22%); házakra lásd a 6. oldalt | piros |
+| 2 | Falak / tető / padló: a maradék 55 / 27 / 18%-a | tömbházra rendben; házakra lásd a 6. oldalt | piros |
+| 3 | A ház ablakai: az alapterület 15%-a | tömbházra rendben (ablakok 24%); házakra lásd a 6. oldalt | piros |
+| 4 | A lakás legalább a ház fűtésének 35%-át kapja | rendben (becslés, forrás nélkül) | kék |
+| 5 | Egy szint magassága: 4 m | **3,0 m** (az EU-átlag 2,9 m) | piros |
+| 6 | Tetőhajlás: alacsony 15°, közepes 35°, meredek 45°; ha nincs megadva 35° | rendben | kék |
+| 7 | 0,3 m szabadon a tetőn lévő dolgok körül; kémény 2 m² | **0,5 m a tető szélétől; 1 m a tetőablakok és szellőzők körül** (a szakértői válaszok szerint) | piros |
+| 8 | Tájolási szorzók délhez képest | közepes szélességeken rendben; **a déli félgömbön É és D felcserélendő**; 15° szélesség alatt alig számít | piros |
+| 9 | Lapostetőn a panelek 20°-ban dőlnek | **kelet–nyugati pároknál 5–10°; déli tájolásnál kb. 25°** | piros |
+| 10 | Az L alakú ház egy tetőt kap a teljes alapterületre | rendben | kék |
+| 11 | Az erkély árnyéka 0,8 m-re a közepe előtt, 1 m-rel a padlója fölött | rendben | kék |
+| 12 | 3 m-es erkélytől két panel, alatta egy | **2 panel; a dugaszolható (plug-in) határ szerint korlátozva** | piros |
+| 13 | A fa koronája henger: sugara a magasság negyede (1,5–4 m), a magasság 35%-ától a tetejéig | **sugár 0,3 × magasság; korona 0,25 × magasságtól; a 4 m-es felső határ elhagyandó** | piros |
+| 14 | Fák magassága (térképes 8 m; jelölt 4 / 7,5 / 15 / 22 m; sorban 5 m-enként; „egyéb” 2 m) | rendben (forrás nélkül); ahol van fakataszter, azt kell használni | kék |
+| 15 | A fák egész évben teljesen árnyékolnak | **lombtalanul 35–40% árnyék (lombosan kb. 85%)** | piros |
+| 16 | Szórt arány 40%, ha a PVGIS nem érhető el | **besugárzási adatot kell használni; tartalék 0,45–0,5 mérsékelt, 0,2–0,3 száraz éghajlaton** | piros |
+| 17 | 250 m-en túl semmi | rendben | kék |
+| 18 | Ellenőrző pontok a tetőn: kb. méterenként, legfeljebb kb. 40 | rendben | kék |
+| 19 | Nem számoljuk: a magas tömb az égbolt egy részét is takarja (+1–2 pont), és a részben árnyékos panel nagyobb villamos vesztesége | **nincs szorzó a +1–2 pontra; figyelmeztetés, ha a modulok több mint 40%-a árnyékban van** | piros |
+
+### A mérnök kiegészítése: hová megy a hő, épülettípus és építési év szerint
+
+Az egész hőveszteség %-ában. A hőhidak a falakban vannak; a sorok kerekítés miatt nem mindig adnak ki pontosan 100-at.
+
+| Épület | Friss levegő | Ablakok | Falak | Tető | Padló | Középső szinti lakás |
+|---|---|---|---|---|---|---|
+| Tömbház, 3 szint (TABULA német példa) | 22 | 24 | 40 | 7 | 7 | – |
+| Családi ház, 1900-ig | 11 | 12 | 54 | 15 | 8 | 33% |
+| Családi ház, 1901–20 | 11 | 11 | 57 | 14 | 8 | 33% |
+| Családi ház, 1921–45 | 11 | 10 | 56 | 15 | 8 | 33% |
+| Családi ház, 1946–60 | 12 | 11 | 47 | 20 | 9 | 32% |
+| Családi ház, 1961–75 | 12 | 11 | 50 | 19 | 9 | 32% |
+| Családi ház, 1976–90 | 21 | 11 | 43 | 18 | 8 | 39% |
+| Családi ház, 1991–2005 | 26 | 13 | 42 | 11 | 7 | 46% |
+| Családi ház, 2005 után | 36 | 14 | 38 | 7 | 4 | 55% |
+
+A mérnök megjegyzései: a tömbház sora a TABULA számítási módszer kidolgozott példájából
+(507 m² ablak 3129 m² alapterületen, 16%). A házak sorai az olasz TABULA-brosúra mintaházaiból
+(valós alapterület, térfogat, felület/térfogat arány, 2 fűtött szint, a kártyák U-értékei).
+Forrással: ablakok az alapterület 12,5%-a (TABULA Olaszország), fűtetlen padlás 1991-től,
+légcsere 0,40 (TABULA 4. táblázat, „magas” osztály), hőhidak 0,10 (TABULA példa). Forrás
+nélkül: a tető és a padló egyenként az alapterület fele. A házak sorai csak családi házra.
+A 2. oldal 26%-os ablakaránya tehát tömbházra illik; háznál 10–14%. A „középső szinti lakás”
+egy 10 × 8 m-es, 6 m² ablakos lakás a ház fűtéséből; 1975-ig 35% alatt van, ott a 35%-os
+alsó határ érvényes.
+
+### A mérnök kiegészítése: mennyit számít az ablak típusa
+
+Forrás: S6 (ablakok U-értékei, lásd a szakértői válaszokat). A hőveszteség az egyrétegű üveghez képest.
+
+| Ablak | U-érték, egész ablak (W/m²K) | Hőveszteség az egyrétegűhöz képest |
+|---|---|---|
+| Egyrétegű üveg | 4,5–5,8 (4,8-cal számolva) | 100% |
+| Régebbi kétrétegű | 2,5–3,3 (2,8) | kb. 55% |
+| Újabb kétrétegű, low-e bevonat, gáztöltés | 1,1–1,6 (1,3) | kb. 25% |
+| Háromrétegű | 0,6–1,0 (0,8) | kb. 15% |
+
+Az S6 szerint egy rosszul szigetelt otthonban az ablakok a hőveszteség akár kb. 40%-át is
+okozhatják. Ez módszer nélküli fogyasztói tanács, ezért felső határnak tekintendő.
+
+### Ami ebből a kódba került (2026-12-03, Gál Timea döntéseivel)
+
+Ez a fejezet az érvényes: ahol a fenti 1–4. fejezet mást mond, ott az itteni érték számít.
+
+| # | Most így számolunk | Kód |
+|---|---|---|
+| 1–3 | A lakás hőveszteség-arányai a mérnök tömbházsora szerint: friss levegő 22%, ablakok 24%, falak 40%, tető 7%, padló 7% (előtte 20 / 26 / 29,7 / 14,6 / 9,7%). Az ablakok továbbra is az alapterület 15%-ához mérve. Döntés: a lakás mindig tömbházban van, ezért a tömbházsor. Példa: 10 × 8 m, középső szint, 6 m² ablak: 22% + 40% × 10/36 + 24% × (6/80 ÷ 0,15) ≈ 45% (előtte 41%). | `calc/FlatPosition.java` |
+| 4 | Marad: legalább 35%. | |
+| 5 | Egy szint 3 m (előtte 4 m): az erkély magassága az árnyékhoz, a szintekből számolt épületmagasság, és az appban a rajz és a súgószöveg (59 nyelven) is. | `report/BalconySolar.java`, `building/BuildingData.java`, app `home_answers.dart` |
+| 6 | Marad. | |
+| 7 | 1 m szabadon a tetőablakok, tetőkibúvók és egyéb dolgok körül (előtte 0,3 m): tetőablak (1 + 2) × (0,8 + 2) = 8,4 m², tetőkibúvó 3,5 × 3,5 = 12,25 m², egyéb 2,8 × 2,5 = 7 m²; kémény marad 2 m². Minden tetősík szélén 0,5 m szabadon: a sík (hossz − 1) × (mélység − 1) részét használjuk. Példa: 10 × 6 m-es, 35°-os nyeregtető déli fele 36,6 helyett 9 × 2,66 ≈ 24,0 m². | `calc/RoofPlanes.java`, `calc/KeptFree.java` |
+| 8 | Már így működött: a déli félgömbön É és D felcserélve, 15° szélesség alatt minden tájolás egyformán számít. | `calc/SolarPv.java` |
+| 9 | Lapostetőn a panelek 25°-ban, a napegyenlítő felé dőlnek (előtte 20°). Döntés: déli tájolás. | `calc/RoofPlanes.java` |
+| 10–11 | Marad. | |
+| 12 | Erkély: legfeljebb annyi panel, amennyit az ország plug-in határa enged (a panelek teljesítménye legfeljebb 10%-kal haladhatja meg az inverterét): 800 W-on két 430 W-os panel, 600 W-on egy. Svájc és Hollandia 600 W, máshol 800 W, forrásokkal: `docs/research/plug-in-limits.md`. | `report/BalconySolar.java` |
+| 13 | Fakorona: sugár 0,3 × magasság (legalább 1,5 m, felső határ nélkül), a magasság 25%-ától a tetejéig (előtte ¼ × magasság, 1,5–4 m, 35%-tól). Az app ugyanígy rajzolja. | `calc/Shading.java`, app `home_3d.dart` |
+| 14 | Marad (fakataszter, ahol van: későbbre). | |
+| 15 | Egy fa a közvetlen fény 85%-át tartja vissza, egész évben (előtte 100%). Döntés: egész évben lombosnak vesszük, mert a térkép nem mondja meg, lombhullató-e. Két korona: 1 − 0,15² ≈ 98%; épület: 100%. | `calc/Shading.java` |
+| 16 | Tartalék szórt arány 45% (előtte 40%); a PVGIS havi adata az elsődleges, mint eddig. Száraz éghajlatra (0,2–0,3) az app még nem tud éghajlatot megkülönböztetni. | `calc/Shading.java` |
+| 17–18 | Marad. | |
+| 19 | Nincs szorzó a +1–2 pontra. Ha az év közvetlen fényének több mint 40%-a árnyékos a paneleken, a jelentés keretben figyelmeztet: egy részben árnyékos sor többet veszíthet, optimalizáló vagy mikroinverter, vagy az árnyékos rész szabadon hagyása. | `calc/Shading.java`, `report/ShadeSection.java` |
+
+A 6. oldal házsorai (épülettípus és építési év szerint) és az ablaktípusok U-értékei egyelőre csak
+dokumentáció: családi háznál a fűtést nem ezek szerint bontjuk. A jóváhagyott PDF (HU + EN) ebből a
+fájlból készül, és a `docs/` mappába kerül.

@@ -90,7 +90,8 @@ public final class RoofPlanes {
         String s = shape == null ? "gable" : shape;
         if (ring.size() < 3 || !(plan > 0)) return new Roof(s, pitchDeg, 0, Double.NaN, List.of(), null);
         if (s.equals("flat")) {
-            double left = plan;
+            double[] r = smallestRectangle(ring);
+            double left = plan * edgeShare(r[1], r[2]);
             for (Thing t : things) left -= room(t.kind());
             return new Roof(s, 0, plan, Double.NaN, List.of(new Plane(Math.max(0, left), Double.NaN, things.size())), null);
         }
@@ -119,7 +120,9 @@ public final class RoofPlanes {
         }
         double[] left = new double[parts.size()];
         int[] count = new int[parts.size()];
-        for (int i = 0; i < parts.size(); i++) left[i] = parts.get(i)[0] * slope;
+        // A plane runs the length of the roof and from the eaves to the ridge (half the width, on the slope).
+        double edge = edgeShare(lengthM, widthM / 2 * slope);
+        for (int i = 0; i < parts.size(); i++) left[i] = parts.get(i)[0] * slope * edge;
         for (Thing t : things) {
             // Which plane it stands on: across the ridge by its side, at an end of a hip roof
             // where the end is nearer than the side.
@@ -191,8 +194,20 @@ public final class RoofPlanes {
         return out;
     }
 
-    /** Panels on a flat roof stand tilted this much towards the equator [Judgement: usual racks 10–30°]. */
-    public static final double FLAT_ROOF_TILT_DEG = 20;
+    /**
+     * Panels on a flat roof stand tilted this much towards the equator [engineer, 2026-12-03: about 25° facing south,
+     * 5–10° for east–west pairs; decided with Gál Timea: facing the equator].
+     */
+    public static final double FLAT_ROOF_TILT_DEG = 25;
+
+    /** Kept free along the edges of a roof plane, m [engineer, 2026-12-03, from the expert's answers]. */
+    public static final double EDGE_M = 0.5;
+
+    /** The share of a plane [lengthM] × [depthM] left after {@link #EDGE_M} along each edge. */
+    public static double edgeShare(double lengthM, double depthM) {
+        if (!(lengthM > 0) || !(depthM > 0)) return 1;
+        return Math.max(0, lengthM - 2 * EDGE_M) * Math.max(0, depthM - 2 * EDGE_M) / (lengthM * depthM);
+    }
 
     /** The room a thing on the roof takes, with the room kept round it, m² (the app's sizes). */
     public static double room(String kind) {

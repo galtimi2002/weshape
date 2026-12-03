@@ -84,4 +84,13 @@ class CountryTableTest {
         assertThat(t.perUsd("EUR").orElseThrow()).isBetween(0.6, 1.4);
         assertThat(t.income("RO")).isEqualTo(CountryTable.Income.HIGH);
     }
+
+    @Test
+    @DisplayName("Zimbabwe's rate is under the ZiG (ZWG), the currency the World Bank's rate is in, not the old ZWL")
+    void zimbabwe() {
+        CountryTable t = CountryTable.bundled();
+        assertThat(t.perUsd("ZWG").orElseThrow()).isBetween(10.0, 100.0);
+        assertThat(t.perUsd("ZWL")).isEmpty();
+        assertThat(CountryTableBuilder.CURRENCY_NOW).containsEntry("ZW", "ZWG");
+    }
 }

@@ -11,8 +11,9 @@ import java.util.List;
  * <ul>
  *   <li>Buildings (and what the person marked) are upright blocks of their outline and height;
  *       trees a crown of radius {@link #crownM} from {@link #CROWN_FROM} of their height to the top,
- *       shading the whole year (decided with Gál Timea: the map does not say whether they lose their
- *       leaves).</li>
+ *       holding back {@link #TREE_SHADE} of the direct light the whole year (the engineer, 2026-12-03: about
+ *       85% in leaf, 35–40% bare; decided with Gál Timea: in leaf all year, as the map does not say whether a
+ *       tree loses its leaves). Light through two crowns: 1 − 0.15²; a building behind a tree: all.</li>
  *   <li>Each hour counts by the direct sunlight a clear sky gives then ({@link SunPath#clearBeam})
  *       times how squarely it falls on the panel; shade takes that hour's direct light away from
  *       the points it falls on.</li>
@@ -25,19 +26,32 @@ import java.util.List;
  *       the year's = the months' weighed by the production of each month.</li>
  * </ul>
  * The ground around the land shown in the app is taken as flat (PVGIS counts the far horizon).
+ * The engineer's answers (2026-12-03, docs/drawing-calculations.md section 5): crown radius 0.3 × height from
+ * 0.25 × height, no upper limit; diffuse fallback 0.45 (temperate); no factor for the diffuse light a tall block
+ * hides, but a warning when over {@link #WARN_SHADED} of the panels' direct light is shaded.
  */
 public final class Shading {
 
-    /** Where a tree's crown starts, as a share of its height [Judgement]. */
-    public static final double CROWN_FROM = 0.35;
-    /** Without PVGIS: the diffuse share of the light [Judgement; Central Europe about 40–55%]. */
-    public static final double DIFFUSE_FALLBACK = 0.40;
+    /** Where a tree's crown starts, as a share of its height [engineer, 2026-12-03]. */
+    public static final double CROWN_FROM = 0.25;
+    /** A crown's radius as a share of the tree's height [engineer, 2026-12-03]; at least {@link #CROWN_MIN_M}. */
+    public static final double CROWN_RADIUS = 0.3;
+    public static final double CROWN_MIN_M = 1.5;
+    /** The share of the direct light a tree in leaf holds back [engineer, 2026-12-03: about 85%]. */
+    public static final double TREE_SHADE = 0.85;
+    /**
+     * Without PVGIS: the diffuse share of the light [engineer, 2026-12-03: 0.45–0.5 in a temperate climate,
+     * 0.2–0.3 in a dry one; the temperate figure, as the app cannot tell a dry climate yet].
+     */
+    public static final double DIFFUSE_FALLBACK = 0.45;
+    /** Over this share of the panels' direct light shaded the report warns (string losses) [engineer, 2026-12-03]. */
+    public static final double WARN_SHADED = 0.40;
     /** Farther than this a building or tree is not looked at, m. */
     public static final double FAR_M = 250;
 
-    /** A tree's crown radius, m: a quarter of its height, 1.5–4 m (as the app draws it). */
+    /** A tree's crown radius, m: 0.3 × its height, at least 1.5 m [engineer, 2026-12-03: no upper limit]. */
     public static double crownM(double heightM) {
-        return Math.max(1.5, Math.min(4, heightM * 0.25));
+        return Math.max(CROWN_MIN_M, heightM * CROWN_RADIUS);
     }
 
     /**
@@ -71,9 +85,15 @@ public final class Shading {
      * @param hoursPerDay   hours a day, on average each month, the middle of the panels is in shade while the sun is on them
      * @param main          what shades most (null when nothing does)
      * @param mainShare     its share of all the direct light shaded
+     * @param yearShaded    the share of the year's direct light on the panels that is shaded
      */
     public record Result(double yearLoss, double[] monthLoss, double[] directShaded, double[] hoursPerDay, Obstacle main,
-                         double mainShare) {
+                         double mainShare, double yearShaded) {
+
+        /** Over {@link #WARN_SHADED} shaded: a partly shaded string loses more than the light (engineer). */
+        public boolean warn() {
+            return yearShaded > WARN_SHADED;
+        }
     }
 
     private Shading() {
@@ -107,10 +127,11 @@ public final class Shading {
                     if (cos <= 0) continue;
                     double w = beam * cos;
                     total[m] += w;
-                    int hit = firstHit(s, sx, sy, sz, near);
+                    double[] cut = blocked(s, sx, sy, sz, near);
+                    int hit = (int) cut[1];
                     if (hit >= 0) {
-                        shaded[m] += w;
-                        byObstacle[hit] += w;
+                        shaded[m] += w * cut[0];
+                        byObstacle[hit] += w * cut[0];
                         if (s == middle) middleShaded = true;
                     }
                 }
@@ -144,8 +165,13 @@ public final class Shading {
             sum += byObstacle[i];
             if (byObstacle[i] > 0 && (main < 0 || byObstacle[i] > byObstacle[main])) main = i;
         }
+        double totalAll = 0, shadedAll = 0;
+        for (int m = 0; m < 12; m++) {
+            totalAll += total[m];
+            shadedAll += shaded[m];
+        }
         return new Result(all > 0 ? lost / all : 0, monthLoss, directShaded, hoursPerDay, main < 0 ? null : near.get(main),
-                main < 0 ? 0 : byObstacle[main] / sum);
+                main < 0 ? 0 : byObstacle[main] / sum, totalAll > 0 ? shadedAll / totalAll : 0);
     }
 
     /**
@@ -170,6 +196,31 @@ public final class Shading {
             out[k] = best;
         }
         return out;
+    }
+
+    /**
+     * How much of the sun's direct light is held back on its way to the spot, and the nearest obstacle in the way
+     * (−1 when nothing is): a building holds back all of it, each tree crown {@link #TREE_SHADE}.
+     */
+    static double[] blocked(Spot s, double sx, double sy, double sz, List<Obstacle> obstacles) {
+        double flat = Math.hypot(sx, sy);
+        if (flat < 1e-9) return new double[] {0, -1};
+        double dx = sx / flat, dy = sy / flat, rise = sz / flat;
+        int best = -1;
+        double bestU = Double.POSITIVE_INFINITY, through = 1;
+        boolean building = false;
+        for (int i = 0; i < obstacles.size(); i++) {
+            Obstacle o = obstacles.get(i);
+            double u = o.ring() == null ? treeHit(s, dx, dy, rise, o) : blockHit(s, dx, dy, rise, o);
+            if (Double.isInfinite(u)) continue;
+            if (o.ring() == null) through *= 1 - TREE_SHADE;
+            else building = true;
+            if (u < bestU) {
+                bestU = u;
+                best = i;
+            }
+        }
+        return new double[] {best < 0 ? 0 : building ? 1 : 1 - through, best};
     }
 
     /** The nearest obstacle between the spot and the sun, or −1. */

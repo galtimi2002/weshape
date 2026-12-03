@@ -125,7 +125,7 @@ class RooftopSolarTest {
         w.putArray("whys").add("window");
         w.put("windowW", 1.0).put("windowH", 1.2);
         ((ArrayNode) c.get("zones")).add("roofFront");
-        assertThat(run(c).roofPlaneM2()).isCloseTo(30 - 2 - 1.6 * 1.8, within(1e-9));
+        assertThat(run(c).roofPlaneM2()).isCloseTo(30 - 2 - 3 * 3.2, within(1e-9)); // 1 m kept round the window
     }
 
     @Test
@@ -204,7 +204,8 @@ class RooftopSolarTest {
     @DisplayName("the roof drawn in the app: its south half (30 m² of plan at 35°), less the chimney kept free")
     void drawnRoof() {
         Result r = run(drawn(10, 6));
-        double half = 30 / Math.cos(Math.toRadians(35));
+        double depth = 3 / Math.cos(Math.toRadians(35));
+        double half = 30 / Math.cos(Math.toRadians(35)) * com.weshape.backend.calc.RoofPlanes.edgeShare(10, depth);
         assertThat(r.roofPlaneM2()).isCloseTo(half - 2, within(0.05));
         assertThat(r.yieldPerKwp()).isEqualTo(Range.exactly(1220)); // the half facing south
         assertThat(r.roofNotes().get(0)).startsWith("Roof drawn in the app: gabled, 35°");
@@ -214,7 +215,8 @@ class RooftopSolarTest {
     @DisplayName("a ridge running north–south: both halves, facing east and west")
     void drawnEastWest() {
         Result r = run(drawn(6, 10));
-        double half = 30 / Math.cos(Math.toRadians(35));
+        double half = 30 / Math.cos(Math.toRadians(35))
+                * com.weshape.backend.calc.RoofPlanes.edgeShare(10, 3 / Math.cos(Math.toRadians(35)));
         assertThat(r.roofPlaneM2()).isCloseTo(2 * half - 2, within(0.1));
         assertThat(r.yieldPerKwp().typical()).isCloseTo(1220 * 0.80, within(1e-6));
     }
@@ -224,8 +226,9 @@ class RooftopSolarTest {
     void drawnThings() {
         ObjectNode a = drawn(10, 6);
         a.putArray("roofThings").addObject().put("kind", "skylight").put("x", 0).put("y", -2);
-        double half = 30 / Math.cos(Math.toRadians(35));
-        assertThat(run(a).roofPlaneM2()).isCloseTo(half - 1.6 * 1.4, within(0.05));
+        double half = 30 / Math.cos(Math.toRadians(35))
+                * com.weshape.backend.calc.RoofPlanes.edgeShare(10, 3 / Math.cos(Math.toRadians(35)));
+        assertThat(run(a).roofPlaneM2()).isCloseTo(half - 3 * 2.8, within(0.05)); // 1 m kept round the skylight
     }
 
     @Test

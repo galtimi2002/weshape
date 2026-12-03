@@ -40,13 +40,13 @@ class KeptFreeTest {
     }
 
     @Test
-    @DisplayName("a window of 1 × 1.2 m takes (1 + 0.6) × (1.2 + 0.6) = 2.88 m² with its margin")
+    @DisplayName("a window of 1 × 1.2 m takes (1 + 2) × (1.2 + 2) = 9.6 m² with its 1 m margin (the engineer)")
     void window() {
         Obstacle w = new Obstacle(Thing.WINDOW, 1, 1.2);
-        assertThat(w.area().typical()).isCloseTo(1.6 * 1.8, within(E));
+        assertThat(w.area().typical()).isCloseTo(3 * 3.2, within(E));
         Range left = KeptFree.usableM2(30, SOMETHING_THERE, List.of(w, Obstacle.chimney()));
-        assertThat(left.typical()).isCloseTo(30 - 2.88 - 2, within(E));
-        assertThat(left.low()).isCloseTo(30 - 2.88 - 3.2, within(E));
+        assertThat(left.typical()).isCloseTo(30 - 9.6 - 2, within(E));
+        assertThat(left.low()).isCloseTo(30 - 9.6 - 3.2, within(E));
     }
 
     @Test

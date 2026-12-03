@@ -87,6 +87,30 @@ class ShadingTest {
     }
 
     @Test
+    @DisplayName("a tree crown holds back 85% of the direct light (the engineer), two crowns 1 − 0.15², a building all")
+    void treeLetsSomeThrough() {
+        Shading.Spot s = new Shading.Spot(0, 0, 1, 0, 0, 1);
+        double sx = 0, sy = -Math.cos(Math.toRadians(20)), sz = Math.sin(Math.toRadians(20)); // low sun in the south
+        Shading.Obstacle near = Shading.Obstacle.tree("near", 0, -6, 12), far = Shading.Obstacle.tree("far", 0, -14, 16);
+        assertThat(Shading.blocked(s, sx, sy, sz, List.of(near))[0]).isCloseTo(0.85, within(1e-9));
+        assertThat(Shading.blocked(s, sx, sy, sz, List.of(near, far))[0]).isCloseTo(1 - 0.15 * 0.15, within(1e-9));
+        assertThat(Shading.blocked(s, sx, sy, sz, List.of(near, block(-30, -20, 30)))[0]).isEqualTo(1.0);
+        assertThat(Shading.blocked(s, sx, sy, sz, List.of())[1]).isEqualTo(-1.0);
+        assertThat(Shading.crownM(12)).isCloseTo(3.6, within(1e-9)); // 0.3 × height, no 4 m cap
+        assertThat(Shading.crownM(22)).isCloseTo(6.6, within(1e-9));
+        assertThat(Shading.crownM(3)).isEqualTo(1.5);
+    }
+
+    @Test
+    @DisplayName("over 40% of the panels' direct light shaded: the report warns")
+    void warn() {
+        Shading.Result r = Shading.of(southHalf(), List.of(block(-12, -6, 30)), CLUJ, null, null);
+        assertThat(r.yearShaded()).isGreaterThan(0.40);
+        assertThat(r.warn()).isTrue();
+        assertThat(Shading.of(southHalf(), List.of(), CLUJ, null, null).warn()).isFalse();
+    }
+
+    @Test
     @DisplayName("shade takes only the direct light: more diffuse light, less lost")
     void diffuse() {
         Shading.Obstacle south = block(-25, -18, 20);
@@ -120,7 +144,8 @@ class ShadingTest {
     @DisplayName("checked another way: sun under that horizon = in shade; the two agree month by month")
     void horizonAgrees() {
         Shading.Spot middle = new Shading.Spot(0, -1.5, 7, 0, -Math.sin(Math.toRadians(35)), Math.cos(Math.toRadians(35)));
-        List<Shading.Obstacle> around = List.of(block(-25, -18, 20), Shading.Obstacle.tree("t", 12, -10, 14));
+        // Buildings only: a horizon cannot let light through, a tree crown does (15%).
+        List<Shading.Obstacle> around = List.of(block(-25, -18, 20), block(-60, -45, 30));
         double[] h = Shading.horizon(middle, around, 360);
         Shading.Result r = Shading.of(List.of(middle), around, CLUJ, null, null);
         double[] shaded = new double[12], total = new double[12];

@@ -60,6 +60,11 @@ Since then:
    check the EEA field names and counts in its log, then **restart the backend on Render** (it reads the tile
    index once; the first build is picked up by itself within 5 minutes, a rebuild is not). Copernicus "N2K" is
    no substitute: only selected grassland sites, land cover, 2018, and on the EEA's servers too.
+   **State on 2026-12-03 evening:** the first build with a pointer is up (`protected/builds/…`): OpenStreetMap,
+   Canada (CPCAD, 21,381 areas) and Australia (CAPAD 2024, 14,492). Missing: the EEA (still 504) and PAD-US
+   (ScienceBase's new "manager" links give a JavaScript page; commit 82f2cdb tries the classic
+   `catalog/file/get` link). **First thing next day: look at the night's automatic run** (Gál Timea asked to be
+   reminded); if PAD-US still fails, read it from the USGS PAD-US map service, as CPCAD is read.
    **Official national data outside Europe** (2026-12-03): USA PAD-US 4.1 is in the build (GAP 1-2 strict, GAP 3
    warning, GAP 4 and proclamation boundaries out); where the map may be incomplete the report shows an
    "Ask the environmental authority" box. Canada (CPCAD, src 4) and Australia (CAPAD terrestrial, src 5) too:
@@ -100,7 +105,13 @@ Since then:
   used for wind, the ranking's maintenance, reliability and site-fit tiers), and the drawing estimates.
 - Protected areas: OpenStreetMap outside Europe may miss areas (the report says so). Water-protection zones
   and drilling rules have no map: only a note.
-- `countries.csv`: Zimbabwe's currency code (ZWL in Java, ZiG in the World Bank data).
-- The R2 copy of `data/electricity-co2.csv` is rejected at start-up ("Unexpected header: <html>").
+- Zimbabwe: fixed 2026-12-03, the rate is under ZWG (ZiG), as the World Bank's rate is; the app offers USD
+  first and ZWG in the list. A Java runtime older than the ZiG does not know "ZWG": the assessment then says
+  "unknown currency" (Render's eclipse-temurin:21 image is recent).
+- The R2 copy of `data/electricity-co2.csv` "rejected at start-up (Unexpected header: <html>)": that exact
+  message is also what `CalcDataTest` provokes on purpose ("<html>error</html>"), so it may have been read from
+  a test run. To check in the Render log after a start: the line "Calculation data: …".
 - Climate data: rerun "Build climate data (NCAR, no account)" once a year.
-- Fonts: no Chinese, Japanese, Korean, Arabic or Hindi letters in the PDF yet.
+- Fonts: no Chinese, Japanese, Korean, Arabic or Hindi letters in the PDF yet. Left for the translation of the
+  report: the report is English until then, a font with Chinese, Japanese and Korean letters is many MB (the server has 512 MB), and Arabic and
+  Hindi also need text shaping that openhtmltopdf does not do by itself.

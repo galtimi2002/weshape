@@ -169,4 +169,15 @@ class BalconySolarTest {
         assertThat(r.yieldPerKwp()).isCloseTo(UPRIGHT * (1 - r.shade().yearLoss()), within(1e-6));
         assertThat(run(drawn(2, 0)).shade().yearLoss()).isZero();
     }
+
+    @Test
+    @DisplayName("the plug-in limit by country caps the panels: two on 800 W, one on 600 W (the engineer, 2026-12-03)")
+    void plugInLimit() {
+        assertThat(BalconySolar.limitW("DE")).isEqualTo(800);
+        assertThat(BalconySolar.limitW("RO")).isEqualTo(800);
+        assertThat(BalconySolar.limitW("CH")).isEqualTo(600);
+        assertThat(BalconySolar.limitW("nl")).isEqualTo(600);
+        assertThat(BalconySolar.panelsUnder(800)).isEqualTo(2);
+        assertThat(BalconySolar.panelsUnder(600)).isEqualTo(1);
+    }
 }

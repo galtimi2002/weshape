@@ -17,12 +17,12 @@ class FlatPositionTest {
     }
 
     @Test
-    @DisplayName("a flat between others: fresh air, one outside wall and its windows; about 41% of a house")
+    @DisplayName("a flat between others: fresh air, one outside wall and its windows; about 45% of a house")
     void middle() {
         double f = FlatPosition.factor(10, 8, false, false, false, 6);
         double expected = FlatPosition.AIR + FlatPosition.WALLS * 10 / 36 + FlatPosition.WINDOWS * (6.0 / 80 / 0.15);
         assertThat(f).isCloseTo(expected, within(1e-12));
-        assertThat(f).isBetween(0.40, 0.42);
+        assertThat(f).isBetween(0.44, 0.46); // 22% + 40% × 10/36 + 24% × (6/80 ÷ 0.15)
     }
 
     @Test
@@ -37,7 +37,7 @@ class FlatPositionTest {
     @Test
     @DisplayName("never under 35%, never over a house; no windows drawn: a house's usual share")
     void limits() {
-        assertThat(FlatPosition.factor(20, 4, false, false, false, 0)).isEqualTo(FlatPosition.MIN_FACTOR);
+        assertThat(FlatPosition.factor(4, 20, false, false, false, 0)).isEqualTo(FlatPosition.MIN_FACTOR);
         assertThat(FlatPosition.factor(6, 6, true, true, true, 40)).isEqualTo(1);
         assertThat(FlatPosition.factor(10, 8, false, false, false, Double.NaN))
                 .isCloseTo(FlatPosition.AIR + FlatPosition.WALLS * 10 / 36 + FlatPosition.WINDOWS, within(1e-12));

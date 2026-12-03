@@ -15,13 +15,15 @@ class RoofPlanesTest {
     static final List<double[]> HOUSE = List.of(new double[]{-5, -3}, new double[]{5, -3}, new double[]{5, 3}, new double[]{-5, 3});
 
     @Test
-    @DisplayName("gable along the longer side: two halves facing north and south, plan ÷ cos(pitch)")
+    @DisplayName("gable along the longer side: two halves facing north and south, plan ÷ cos(pitch), 0.5 m kept free at the edges")
     void gable() {
         RoofPlanes.Roof r = RoofPlanes.of(HOUSE, "gable", 35, List.of());
         assertThat(r.footprintM2()).isCloseTo(60, within(1e-9));
         assertThat(r.ridgeDeg()).isCloseTo(90, within(1e-6)); // the ridge runs east–west
         assertThat(r.planes()).hasSize(2);
-        double half = 30 / Math.cos(Math.toRadians(35));
+        double depth = 3 / Math.cos(Math.toRadians(35)); // eaves to ridge, on the slope
+        double half = (10 - 1) * (depth - 1); // 0.5 m off each edge (the engineer, 2026-12-03)
+        assertThat(30 / Math.cos(Math.toRadians(35)) * RoofPlanes.edgeShare(10, depth)).isCloseTo(half, within(1e-9));
         assertThat(r.planes()).allSatisfy(p -> assertThat(p.areaM2()).isCloseTo(half, within(1e-9)));
         assertThat(r.planes().stream().map(RoofPlanes::facing))
                 .containsExactlyInAnyOrder(SolarPv.Facing.SOUTH, SolarPv.Facing.NORTH);
@@ -41,18 +43,19 @@ class RoofPlanesTest {
         RoofPlanes.Roof r = RoofPlanes.of(HOUSE, "hip", 45, List.of());
         assertThat(r.planes()).hasSize(4);
         double slope = 1 / Math.cos(Math.toRadians(45));
-        assertThat(r.planes().get(0).areaM2()).isCloseTo((60 - 18) / 2 * slope, within(1e-9));
-        assertThat(r.planes().get(2).areaM2()).isCloseTo(9 * slope, within(1e-9));
-        assertThat(r.totalM2()).isCloseTo(60 * slope, within(1e-9));
+        double edge = RoofPlanes.edgeShare(10, 3 * slope);
+        assertThat(r.planes().get(0).areaM2()).isCloseTo((60 - 18) / 2 * slope * edge, within(1e-9));
+        assertThat(r.planes().get(2).areaM2()).isCloseTo(9 * slope * edge, within(1e-9));
+        assertThat(r.totalM2()).isCloseTo(60 * slope * edge, within(1e-9));
     }
 
     @Test
-    @DisplayName("flat: one plane, facing nowhere; a chimney takes its 2 m²")
+    @DisplayName("flat: one plane, facing nowhere; 0.5 m off the edges, a chimney takes its 2 m²")
     void flat() {
         RoofPlanes.Roof r = RoofPlanes.of(HOUSE, "flat", 35, List.of(new RoofPlanes.Thing("chimney", 1, 1)));
         assertThat(r.planes()).singleElement().satisfies(p -> {
             assertThat(p.flat()).isTrue();
-            assertThat(p.areaM2()).isCloseTo(58, within(1e-9));
+            assertThat(p.areaM2()).isCloseTo(9 * 5 - 2, within(1e-9));
             assertThat(RoofPlanes.facing(p)).isEqualTo(SolarPv.Facing.FLAT);
         });
     }
@@ -62,10 +65,10 @@ class RoofPlanesTest {
     void things() {
         RoofPlanes.Roof r = RoofPlanes.of(HOUSE, "gable", 35,
                 List.of(new RoofPlanes.Thing("skylight", 0, -2), new RoofPlanes.Thing("chimney", 0, 2)));
-        double half = 30 / Math.cos(Math.toRadians(35));
+        double half = 30 / Math.cos(Math.toRadians(35)) * RoofPlanes.edgeShare(10, 3 / Math.cos(Math.toRadians(35)));
         RoofPlanes.Plane south = r.planes().stream().filter(p -> RoofPlanes.facing(p) == SolarPv.Facing.SOUTH).findFirst().orElseThrow();
         RoofPlanes.Plane north = r.planes().stream().filter(p -> RoofPlanes.facing(p) == SolarPv.Facing.NORTH).findFirst().orElseThrow();
-        assertThat(south.areaM2()).isCloseTo(half - 1.6 * 1.4, within(1e-9));
+        assertThat(south.areaM2()).isCloseTo(half - 3 * 2.8, within(1e-9)); // a 1 × 0.8 m skylight with 1 m round it
         assertThat(north.areaM2()).isCloseTo(half - 2, within(1e-9));
     }
 
