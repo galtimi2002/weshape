@@ -40,5 +40,9 @@ The EEA's servers kept answering 504 Gateway Timeout. Timi decided: the build do
   before you plan a water turbine, a wind turbine, a borehole or a biogas plant."
 - USA: PAD-US 4.1 (USGS, public domain), source 3. GAP 1-2 strict, GAP 3 (multiple-use public land, e.g. national
   forests) a warning, GAP 4 and the proclamation boundaries left out. In the USA only PAD-US counts.
-- Next, the same way: Canada (CPCAD), Australia (CAPAD). Not the WDPA.
+- Canada: CPCAD (Open Government Licence – Canada), source 4: protected areas strict unless IUCN V/VI; OECMs
+  (other effective conservation measures) a warning; delisted and marine areas left out.
+- Australia: CAPAD terrestrial (CC BY 4.0, © Commonwealth of Australia), source 5: strict unless IUCN V/VI
+  (many Indigenous Protected Areas are VI, so a warning).
+- The build finds the newest CPCAD (open.canada.ca) and CAPAD (data.gov.au) itself. Not the WDPA.
 

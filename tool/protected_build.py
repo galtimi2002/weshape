@@ -24,6 +24,13 @@ Sources
   Protected Areas Database of the United States       public domain, USGS        src 3, GAP 1-2 strict, GAP 3 only
   (PAD-US) 4.1, U.S. Geological Survey                 (doi 10.5066/P96WBCHS)     warns; GAP 4 and the proclamation
     https://www.sciencebase.gov/catalog/item/652d4fc5d34e44db0e2ee45e               boundaries are left out
+  Canadian Protected and Conserved Areas Database     Open Government           src 4, protected areas strict
+  (CPCAD), the newest, Environment and Climate          Licence - Canada          unless IUCN V/VI; OECMs (other
+  Change Canada (open.canada.ca 6c343726-...)                                     conserved areas) only warn;
+                                                                                  delisted and marine left out
+  Collaborative Australian Protected Areas Database   CC BY 4.0,                 src 5, strict unless IUCN V/VI
+  (CAPAD), the newest terrestrial, DCCEEW (data.gov.au) (c) Commonwealth of
+                                                        Australia
   Not the WDPA (Protected Planet): its terms do not allow commercial use.
 
 Official national data outside Europe (Timi, 2026-12-03): each country whose data was built is listed in
@@ -46,6 +53,10 @@ import zipfile
 NATURA = "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_3035_100_k_natura2000_p_2024_v01_r00/"
 NATDA = "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_4326_100_k_natda-poly_p_2025-2026_v24_r00/"
 PADUS_ITEM = "652d4fc5d34e44db0e2ee45e"  # ScienceBase item of PAD-US 4.1
+CPCAD_PACKAGE = "https://open.canada.ca/data/api/action/package_show?id=6c343726-1e92-451a-876a-76e17d398a1c"
+CAPAD_SEARCH = "https://data.gov.au/data/api/3/action/package_search?q=%22CAPAD%22%20Terrestrial&rows=100"
+CAPAD_ITEM = "ec356a872d8048459fe78fc80213dc70"  # CAPAD 2024 Terrestrial on fed.dcceew.gov.au, when the search fails
+CAPAD_DOWNLOAD = "https://fed.dcceew.gov.au/api/download/v1/items/{}/geojson?layers=0"
 SCIENCEBASE = "https://www.sciencebase.gov/catalog/"
 
 OSM_STRICT = {"national_park", "nature_reserve", "strict_nature_reserve", "wilderness_area", "natural_monument",
@@ -227,17 +238,34 @@ def padus(work, out):
         gdbs = [os.path.join(r, d) for r, ds, _ in os.walk(folder) for d in ds if d.lower().endswith(".gdb")]
         if not gdbs:
             raise LookupError(f"No .gdb in {name}")
-        gdb = gdbs[0]
-        layer = polygon_layer(gdb, r"combined")
-        tmp = os.path.join(work, "padus", "padus.geojsons")
-        subprocess.run(["ogr2ogr", "-f", "GeoJSONSeq", "-t_srs", "EPSG:4326", "-nlt", "MULTIPOLYGON",
-                        "-lco", "RS=NO", tmp, gdb, layer], check=True)
+        n = national_layer(gdbs[0], r"combined", 3, "PAD-US", padus_kind, out)
         shutil.rmtree(folder)  # room on the runner's disk
         os.remove(path)
-    except (subprocess.CalledProcessError, LookupError, zipfile.BadZipFile, KeyError, ValueError) as e:
+        return n
+    except NATIONAL_ERRORS as e:
         print(f"WITHOUT PAD-US: {e}. The USA falls back to OpenStreetMap.", flush=True)
         return None
-    n = strong = weak = skipped = 0
+
+
+def padus_kind(p):
+    """GAP 1-2 strict, GAP 3 a warning; GAP 4 and the proclamation boundaries left out."""
+    gap = pick(p, "GAP_Sts", "GAP_Status", "gap_sts")[:1]
+    if gap not in ("1", "2", "3") or pick(p, "Category", "FeatClass").lower() == "proclamation":
+        return None
+    return pick(p, "Unit_Nm", "Loc_Nm", "Des_Nm"), 2 if gap in ("1", "2") else 1
+
+
+NATIONAL_ERRORS = (subprocess.CalledProcessError, LookupError, zipfile.BadZipFile, KeyError, ValueError, OSError)
+
+
+def national_layer(path, prefer, src, label, kind, out):
+    """Writes one national source's areas: kind(properties) gives (name, strength 2/1) or None to leave it out.
+    Returns the count."""
+    layer = polygon_layer(path, prefer)
+    tmp = path.rstrip("/\\") + ".geojsons"
+    subprocess.run(["ogr2ogr", "-f", "GeoJSONSeq", "-t_srs", "EPSG:4326", "-nlt", "MULTIPOLYGON",
+                    "-lco", "RS=NO", tmp, path, layer], check=True)
+    n = strong = skipped = 0
     with open(tmp) as f:
         for line in f:
             line = line.strip().lstrip("\x1e")
@@ -248,25 +276,112 @@ def padus(work, out):
                 continue
             p = feat.get("properties") or {}
             if n + skipped == 0:
-                print(f"  fields: {sorted(p)}", flush=True)
-            gap = pick(p, "GAP_Sts", "GAP_Status", "gap_sts")[:1]
-            category = pick(p, "Category", "FeatClass").lower()
-            if gap not in ("1", "2", "3") or category == "proclamation":
+                print(f"  {label} fields: {sorted(p)}", flush=True)
+            k = kind(p)
+            if k is None:
                 skipped += 1
                 continue
-            s = 2 if gap in ("1", "2") else 1
-            if s == 2:
-                strong += 1
-            else:
-                weak += 1
+            name, s = k
+            strong += s == 2
             out.write(json.dumps({"type": "Feature", "geometry": feat["geometry"],
-                                  "properties": {"n": pick(p, "Unit_Nm", "Loc_Nm", "Des_Nm"), "c": "", "src": 3,
-                                                 "s": s}}, ensure_ascii=False, separators=(",", ":")) + "\n")
+                                  "properties": {"n": name, "c": "", "src": src, "s": s}},
+                                 ensure_ascii=False, separators=(",", ":")) + "\n")
             n += 1
     os.remove(tmp)
-    print(f"  PAD-US: {n} areas ({strong} strict GAP 1-2, {weak} GAP 3), {skipped} left out (GAP 4, proclamation)",
-          flush=True)
+    print(f"  {label}: {n} areas ({strong} strict, {n - strong} warning only), {skipped} left out", flush=True)
     return n
+
+
+def curl_json(url):
+    return json.loads(subprocess.run(CURL + [url], capture_output=True, text=True, check=True).stdout)
+
+
+def iucn_weak(v):
+    """IUCN V or VI (also as the CPCAD codes 6 and 7)."""
+    v = str(v).strip().upper()
+    return v in ("V", "VI", "6", "7")
+
+
+def cpcad_kind(p):
+    """Protected areas strict unless IUCN V/VI; OECMs only warn; delisted, marine and 'not applicable' left out."""
+    if pick(p, "STATUS") == "0" or pick(p, "BIOME").upper() == "M":
+        return None
+    df = pick(p, "PA_OECM_DF")
+    if df in ("5", ""):
+        return None
+    oecm = df in ("2", "4")
+    return pick(p, "NAME_E", "NAME_F", "NAME_IND"), 1 if oecm or iucn_weak(pick(p, "IUCN_CAT")) else 2
+
+
+def cpcad(work, out):
+    """Writes the CPCAD areas (Canada), the newest file geodatabase; the count, or None when it cannot be had."""
+    try:
+        resources = curl_json(CPCAD_PACKAGE)["result"]["resources"]
+        urls = [r["url"] for r in resources if re.search(r"gdb", r.get("format", "") + r.get("url", ""), re.I)]
+        if not urls:
+            raise LookupError("no file geodatabase in the CPCAD package")
+        zips = [u for u in urls if u.lower().split("?")[0].endswith(".zip")]
+        if not zips:  # a folder page: the newest .zip in it
+            html = subprocess.run(CURL + [urls[0]], capture_output=True, text=True, check=True).stdout
+            found = sorted({urllib.parse.urljoin(urls[0], h) for h in re.findall(r'href="([^"]+\.zip[^"]*)"', html, re.I)})
+            print(f"CPCAD files: {found}", flush=True)
+            zips = found[-1:]
+        if not zips:
+            raise LookupError(f"no .zip at {urls[0]}")
+        url = zips[-1]
+        name = urllib.parse.unquote(url.split("?")[0].rsplit("/", 1)[1]) or "cpcad.zip"
+        print(f"CPCAD: {url}", flush=True)
+        path = fetch(url, os.path.join(work, "cpcad"), name)
+        folder = os.path.join(work, "cpcad", "gdb")
+        with zipfile.ZipFile(path) as z:
+            z.extractall(folder)
+        gdbs = [os.path.join(r, d) for r, ds, _ in os.walk(folder) for d in ds if d.lower().endswith(".gdb")]
+        if not gdbs:
+            raise LookupError(f"No .gdb in {name}")
+        n = national_layer(gdbs[0], r"protected|conserved", 4, "CPCAD", cpcad_kind, out)
+        shutil.rmtree(folder)
+        os.remove(path)
+        return n
+    except NATIONAL_ERRORS as e:
+        print(f"WITHOUT CPCAD: {e}. Canada falls back to OpenStreetMap.", flush=True)
+        return None
+
+
+def capad_item():
+    """The newest current CAPAD terrestrial item on fed.dcceew.gov.au (from data.gov.au), or the 2024 one."""
+    try:
+        best = None
+        for pkg in curl_json(CAPAD_SEARCH)["result"]["results"]:
+            m = re.search(r"CAPAD\)\s*(\d{4})\s*-\s*Terrestrial", pkg.get("title", ""))
+            if not m or "not current" in pkg["title"].lower():
+                continue
+            for r in pkg.get("resources", []):
+                item = re.search(r"/items/([0-9a-f]{32})", r.get("url", ""))
+                if item and (best is None or int(m.group(1)) > best[0]):
+                    best = (int(m.group(1)), item.group(1))
+        if best:
+            print(f"CAPAD: {best[0]} terrestrial ({best[1]})", flush=True)
+            return best[1]
+    except NATIONAL_ERRORS + (json.JSONDecodeError,) as e:
+        print(f"CAPAD search on data.gov.au failed ({e}); using the 2024 release", flush=True)
+    return CAPAD_ITEM
+
+
+def capad_kind(p):
+    """Strict unless IUCN V/VI."""
+    return pick(p, "NAME", "PA_NAME"), 1 if iucn_weak(pick(p, "IUCN", "IUCN_CAT")) else 2
+
+
+def capad(work, out):
+    """Writes the CAPAD terrestrial areas (Australia); the count, or None when it cannot be had."""
+    try:
+        path = fetch(CAPAD_DOWNLOAD.format(capad_item()), os.path.join(work, "capad"), "capad.geojson")
+        n = national_layer(path, None, 5, "CAPAD", capad_kind, out)
+        os.remove(path)
+        return n
+    except NATIONAL_ERRORS as e:
+        print(f"WITHOUT CAPAD: {e}. Australia falls back to OpenStreetMap.", flush=True)
+        return None
 
 
 def overture(release, out):
@@ -336,10 +451,11 @@ def main(work, release, out_path):
             counts["natura2000"] = eea(unzipped(natura, work), 0, out)
             counts["natda"] = eea(unzipped(natda, work), 1, out)
             counts.update({"natura2000From": natura_from, "natdaFrom": natda_from})
-        us = padus(work, out)
-        if us is not None:
-            counts["national"].append("US")
-            counts["padus"] = us
+        for country, key, build in (("US", "padus", padus), ("CA", "cpcad", cpcad), ("AU", "capad", capad)):
+            n = build(work, out)
+            if n:
+                counts["national"].append(country)
+                counts[key] = n
         counts["openstreetmap"] = overture(release, out)
     counts.update({"overture": release, "built": time.strftime("%Y-%m-%d")})
     with open(out_path + ".json", "w") as f:

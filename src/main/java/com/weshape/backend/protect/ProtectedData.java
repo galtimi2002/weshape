@@ -75,7 +75,11 @@ public class ProtectedData {
 
     public static final List<National> NATIONALS = List.of(
             new National(3, "US", "Protected Areas Database of the United States (PAD-US) 4.1, "
-                    + "U.S. Geological Survey (public domain)"));
+                    + "U.S. Geological Survey (public domain)"),
+            new National(4, "CA", "Canadian Protected and Conserved Areas Database (CPCAD), Environment and Climate "
+                    + "Change Canada. Contains information licensed under the Open Government Licence – Canada"),
+            new National(5, "AU", "Collaborative Australian Protected Areas Database (CAPAD), © Commonwealth of "
+                    + "Australia (DCCEEW), CC BY 4.0"));
 
     /**
      * One protected area at or near the place.

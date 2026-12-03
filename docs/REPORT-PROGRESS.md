@@ -62,8 +62,9 @@ Since then:
    no substitute: only selected grassland sites, land cover, 2018, and on the EEA's servers too.
    **Official national data outside Europe** (2026-12-03): USA PAD-US 4.1 is in the build (GAP 1-2 strict, GAP 3
    warning, GAP 4 and proclamation boundaries out); where the map may be incomplete the report shows an
-   "Ask the environmental authority" box. **Next: Canada (CPCAD, Open Government Licence – Canada), then
-   Australia (CAPAD, CC BY 4.0)**, the same way (`NATIONALS` in `ProtectedData`, a function in the build script).
+   "Ask the environmental authority" box. Canada (CPCAD, src 4) and Australia (CAPAD terrestrial, src 5) too:
+   strict unless IUCN V/VI, Canada's OECMs only warn. The build takes the newest CPCAD and CAPAD by itself.
+   **Next: automatic refresh** of the map data (daily check, build only when a source has something new).
    Idea (Timi): show the protected areas on the app's map where the data is official; needs tiles at more zoom
    levels (more R2 space). Not decided.
 2. **Real installer companies:** Timi calls Romanian installers (Zoom pitch, 2026-12-01). Those who sign the

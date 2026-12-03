@@ -135,6 +135,32 @@ class ProtectedDataTest {
     }
 
     @Test
+    @DisplayName("Canada and Australia: their own official data counts, not the other country's or OpenStreetMap")
+    void canadaAndAustralia(@TempDir Path both) throws Exception {
+        TestAreaWriter.write(both, List.of(
+                TestAreaWriter.Area.box(51.10, -115.70, 51.20, -115.60,
+                        Map.of("n", "Banff National Park", "c", "", "src", 4.0, "s", 2.0)),
+                TestAreaWriter.Area.box(51.30, -115.70, 51.31, -115.69,
+                        Map.of("n", "Map only", "c", "", "src", 2.0, "s", 2.0)),
+                TestAreaWriter.Area.box(-12.60, 132.40, -12.50, 132.50,
+                        Map.of("n", "Kakadu National Park", "c", "", "src", 5.0, "s", 2.0)),
+                TestAreaWriter.Area.box(-12.80, 132.40, -12.70, 132.50,
+                        Map.of("n", "Indigenous Protected Area", "c", "", "src", 5.0, "s", 1.0))),
+                true, List.of("CA", "AU"));
+        ProtectedData d = new ProtectedData(new FileRangeSource(both), "protected/tiles/");
+        ProtectedData.Check banff = d.check(51.15, -115.65, "CA");
+        assertThat(banff.national()).contains("CPCAD").contains("Open Government Licence");
+        assertThat(banff.complete()).isTrue();
+        assertThat(banff.strictInside()).isNotNull();
+        assertThat(d.check(51.305, -115.695, "CA").inside()).isEmpty();
+        ProtectedData.Check kakadu = d.check(-12.55, 132.45, "AU");
+        assertThat(kakadu.national()).contains("CAPAD");
+        assertThat(kakadu.strictInside()).isNotNull();
+        ProtectedData.Check ipa = d.check(-12.75, 132.45, "AU");
+        assertThat(ipa.inside()).singleElement().satisfies(a -> assertThat(a.strict()).isFalse());
+    }
+
+    @Test
     @DisplayName("USA without PAD-US in the build: OpenStreetMap counts, and the check may be incomplete")
     void usWithoutPadUs(@TempDir Path osmOnly) throws Exception {
         TestAreaWriter.write(osmOnly, List.of(TestAreaWriter.Area.box(38.30, -120.30, 38.31, -120.29,
