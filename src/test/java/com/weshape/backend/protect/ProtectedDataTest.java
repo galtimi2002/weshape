@@ -108,6 +108,54 @@ class ProtectedDataTest {
     }
 
     @Test
+    @DisplayName("USA with PAD-US: only PAD-US counts, GAP 1-2 strict, GAP 3 a warning, the check is complete")
+    void padUs(@TempDir Path us) throws Exception {
+        TestAreaWriter.write(us, List.of(
+                // Yosemite-like strict area (GAP 2).
+                TestAreaWriter.Area.box(37.70, -119.70, 37.80, -119.60,
+                        Map.of("n", "Yosemite National Park", "c", "", "src", 3.0, "s", 2.0)),
+                // A national forest (GAP 3).
+                TestAreaWriter.Area.box(38.00, -120.00, 38.10, -119.90,
+                        Map.of("n", "Stanislaus National Forest", "c", "", "src", 3.0, "s", 1.0)),
+                // An OpenStreetMap area that PAD-US does not have: not used in the USA.
+                TestAreaWriter.Area.box(38.30, -120.30, 38.31, -120.29,
+                        Map.of("n", "Map only", "c", "", "src", 2.0, "s", 2.0))), true, List.of("US"));
+        ProtectedData padus = new ProtectedData(new FileRangeSource(us), "protected/tiles/");
+        ProtectedData.Check park = padus.check(37.75, -119.65, "US");
+        assertThat(park.complete()).isTrue();
+        assertThat(park.national()).contains("PAD-US");
+        assertThat(park.inside()).singleElement().satisfies(a -> {
+            assertThat(a.source()).isEqualTo(ProtectedData.Source.COUNTRY);
+            assertThat(a.strict()).isTrue();
+        });
+        ProtectedData.Check forest = padus.check(38.05, -119.95, "US");
+        assertThat(forest.inside()).singleElement().satisfies(a -> assertThat(a.strict()).isFalse());
+        assertThat(forest.strictInside()).isNull();
+        assertThat(padus.check(38.305, -120.295, "US").inside()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("USA without PAD-US in the build: OpenStreetMap counts, and the check may be incomplete")
+    void usWithoutPadUs(@TempDir Path osmOnly) throws Exception {
+        TestAreaWriter.write(osmOnly, List.of(TestAreaWriter.Area.box(38.30, -120.30, 38.31, -120.29,
+                Map.of("n", "Map only", "c", "", "src", 2.0, "s", 2.0))), true, List.of());
+        ProtectedData.Check osm = new ProtectedData(new FileRangeSource(osmOnly), "protected/tiles/")
+                .check(38.305, -120.295, "US");
+        assertThat(osm.complete()).isFalse();
+        assertThat(osm.national()).isNull();
+        assertThat(osm.inside()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("the sources file: the countries listed under \"national\"")
+    void nationalList() {
+        assertThat(ProtectedData.nationals("{\n \"eea\": true,\n \"national\": [\n  \"US\"\n ]\n}".getBytes()))
+                .containsExactly("US");
+        assertThat(ProtectedData.nationals("{\n \"national\": []\n}".getBytes())).isEmpty();
+        assertThat(ProtectedData.nationals("{\"eea\": true}".getBytes())).isEmpty();
+    }
+
+    @Test
     @DisplayName("the sources file: \"eea\": true only when it says so")
     void sourcesFile() {
         assertThat(ProtectedData.hasEea("{\n \"eea\": true,\n \"natura2000\": 27000\n}".getBytes())).isTrue();

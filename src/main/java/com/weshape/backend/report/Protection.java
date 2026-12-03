@@ -121,7 +121,9 @@ final class Protection {
             }
             if (unavailable) return b.toString(); // nothing was checked, so no source to name
             String sources;
-            if (check != null && !check.eea()) { // built without the EEA data (its server was down)
+            if (check != null && check.national() != null) { // official national data (PAD-US...)
+                sources = "Checked against: " + check.national() + ".";
+            } else if (check != null && !check.eea()) { // built without the EEA data (its server was down)
                 sources = "Checked against: " + ProtectedData.SOURCE_OSM + ". This map may miss protected areas: "
                         + "the official European data could not be included this time.";
             } else {
@@ -176,6 +178,7 @@ final class Protection {
             case NATURA_2000 -> "the Natura 2000 site";
             case NATIONAL -> a.strict() ? "the nationally protected area" : "the landscape protection area";
             case OPENSTREETMAP -> a.strict() ? "the protected area" : "the landscape protection area";
+            case COUNTRY -> a.strict() ? "the protected area" : "the partly protected public land";
         };
         String name = a.name() == null ? "" : " “" + a.name() + "”";
         String code = a.code() == null || a.code().isBlank() || a.source() == ProtectedData.Source.OPENSTREETMAP

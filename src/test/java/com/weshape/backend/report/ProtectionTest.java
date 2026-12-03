@@ -111,4 +111,15 @@ class ProtectionTest {
         String complete = Protection.apply(ranking(), new ProtectedData.Check(List.of(), List.of(), true), false).page();
         assertThat(complete).doesNotContain("Ask the environmental authority");
     }
+
+    @Test
+    @DisplayName("USA with PAD-US: the page names PAD-US as the source, and the check is complete (no 'ask' box)")
+    void padUs() {
+        Area forest = new Area("Stanislaus National Forest", "", ProtectedData.Source.COUNTRY, false, true, 0);
+        String page = Protection.apply(ranking(), new ProtectedData.Check(List.of(forest), List.of(), true, true,
+                ProtectedData.NATIONALS.get(0).source()), false).page();
+        assertThat(page).contains("Checked against: Protected Areas Database of the United States (PAD-US) 4.1")
+                .contains("partly protected public land")
+                .doesNotContain("OpenStreetMap").doesNotContain("Ask the environmental authority");
+    }
 }

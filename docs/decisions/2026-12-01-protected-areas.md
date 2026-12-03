@@ -33,3 +33,12 @@ The EEA's servers kept answering 504 Gateway Timeout. Timi decided: the build do
 - Copernicus Land Monitoring Service "N2K" was looked at: free to use, but it is land cover in selected
   grassland-rich Natura 2000 sites (2 km buffer, 2018), not all sites and no national areas; also hosted by the EEA.
 
+## 2026-12-03: official national data outside Europe
+
+- Inside a strict area: the option leaves the ranking; within 1 km (or in a weaker protection): a warning.
+- Where the map may be incomplete (outside full official coverage), a box: "Ask the environmental authority ...
+  before you plan a water turbine, a wind turbine, a borehole or a biogas plant."
+- USA: PAD-US 4.1 (USGS, public domain), source 3. GAP 1-2 strict, GAP 3 (multiple-use public land, e.g. national
+  forests) a warning, GAP 4 and the proclamation boundaries left out. In the USA only PAD-US counts.
+- Next, the same way: Canada (CPCAD), Australia (CAPAD). Not the WDPA.
+

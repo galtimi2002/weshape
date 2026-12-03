@@ -60,6 +60,12 @@ Since then:
    check the EEA field names and counts in its log, then **restart the backend on Render** (it reads the tile
    index once; the first build is picked up by itself within 5 minutes, a rebuild is not). Copernicus "N2K" is
    no substitute: only selected grassland sites, land cover, 2018, and on the EEA's servers too.
+   **Official national data outside Europe** (2026-12-03): USA PAD-US 4.1 is in the build (GAP 1-2 strict, GAP 3
+   warning, GAP 4 and proclamation boundaries out); where the map may be incomplete the report shows an
+   "Ask the environmental authority" box. **Next: Canada (CPCAD, Open Government Licence – Canada), then
+   Australia (CAPAD, CC BY 4.0)**, the same way (`NATIONALS` in `ProtectedData`, a function in the build script).
+   Idea (Timi): show the protected areas on the app's map where the data is official; needs tiles at more zoom
+   levels (more R2 space). Not decided.
 2. **Real installer companies:** Timi calls Romanian installers (Zoom pitch, 2026-12-01). Those who sign the
    listing agreement (`docs/legal/installer-listing-agreement-ro.pdf`, signed by the administrator) go into
    the companies file, with the day they signed as `consent`, logos in `logos/`. On Render: `INSTALLERS_FILE`

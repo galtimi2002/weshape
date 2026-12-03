@@ -2,7 +2,7 @@ name: Build protected areas
 
 # Builds the protected areas the report checks (Timi, 2026-12-01): Natura 2000 end 2024 and the Nationally
 # designated areas of July 2026 (both EEA, CC BY 4.0), and outside Europe the OpenStreetMap protected areas
-# through Overture Maps (ODbL), as vector tiles at zoom 10, and uploads them to R2:
+# through Overture Maps (ODbL); in the USA PAD-US 4.1 (USGS, public domain); as vector tiles at zoom 10, and uploads them to R2:
 # protected/tiles/areas.tiles (all tiles) and protected/tiles/areas.index (where each is).
 # The index goes up last; the backend checks protected areas once it is there.
 # Run from the Actions tab with "Run workflow", about once a year (the EEA publishes once a year).
@@ -112,7 +112,7 @@ jobs:
           # Zoom 10 only: the backend reads the tile at the place and its neighbours; no map draws them.
           tippecanoe -o areas.mbtiles -l areas -Z10 -z10 -P --force \
             --no-feature-limit --no-tile-size-limit --buffer=16 --detect-shared-borders \
-            --attribution='EEA (CC BY 4.0); © OpenStreetMap contributors (ODbL)' areas.geojsons
+            --attribution='EEA (CC BY 4.0); USGS PAD-US (public domain); © OpenStreetMap contributors (ODbL)' areas.geojsons
           rm areas.geojsons
           ls -lh areas.mbtiles
 

@@ -28,8 +28,10 @@ import org.springframework.stereotype.Component;
  * <ul>
  *   <li>Natura 2000, end 2024 (EEA, CC BY 4.0): source 0;</li>
  *   <li>Nationally designated areas (NatDA, formerly CDDA), July 2026 (EEA, CC BY 4.0): source 1;</li>
- *   <li>OpenStreetMap protected areas, through Overture Maps (ODbL): source 2.</li>
+ *   <li>OpenStreetMap protected areas, through Overture Maps (ODbL): source 2;</li>
+ *   <li>official national data outside Europe ({@link #NATIONALS}), e.g. PAD-US in the USA: source 3 on.</li>
  * </ul>
+ * In a country with official national data in the build, only that data counts, and the check is complete.
  * In the countries the EEA data covers in full, only the EEA data counts; elsewhere OpenStreetMap is used too, and
  * the check is marked as possibly incomplete. Each area is strict (s = 2: Natura 2000, national parks, nature
  * reserves...) or a landscape protection (s = 1: IUCN category V or VI, which often allows building).
@@ -61,7 +63,19 @@ public class ProtectedData {
     private static final long RETRY_AFTER_MS = 5 * 60 * 1000;
     private static final double EARTH_CIRCUMFERENCE_M = 40_075_016.686;
 
-    public enum Source { NATURA_2000, NATIONAL, OPENSTREETMAP }
+    public enum Source { NATURA_2000, NATIONAL, OPENSTREETMAP, COUNTRY }
+
+    /**
+     * Official national protected-area data outside Europe (Timi, 2026-12-03): its source number in the tiles, the
+     * country (ISO code) and the source line of the report. Built by tool/protected_build.py; the build lists the
+     * countries it holds in areas.sources.json ("national").
+     */
+    public record National(int src, String country, String source) {
+    }
+
+    public static final List<National> NATIONALS = List.of(
+            new National(3, "US", "Protected Areas Database of the United States (PAD-US) 4.1, "
+                    + "U.S. Geological Survey (public domain)"));
 
     /**
      * One protected area at or near the place.
@@ -79,11 +93,16 @@ public class ProtectedData {
      * @param complete false where the data may miss areas (outside the countries the EEA covers in full, or
      *                 everywhere when the build has no EEA data)
      * @param eea      the EEA data was part of the check
+     * @param national the source line of the official national data used instead (PAD-US...), or null
      */
-    public record Check(List<Area> inside, List<Area> near, boolean complete, boolean eea) {
+    public record Check(List<Area> inside, List<Area> near, boolean complete, boolean eea, String national) {
 
         public Check(List<Area> inside, List<Area> near, boolean complete) {
-            this(inside, near, complete, true);
+            this(inside, near, complete, true, null);
+        }
+
+        public Check(List<Area> inside, List<Area> near, boolean complete, boolean eea) {
+            this(inside, near, complete, eea, null);
         }
 
         /** The place is in a strict protected area. */
@@ -98,6 +117,8 @@ public class ProtectedData {
     private volatile TileIndex index;
     /** The build holds the EEA data (areas.sources.json says "eea": true). */
     private volatile boolean eea;
+    /** The countries whose official national data the build holds (areas.sources.json "national"). */
+    private volatile Set<String> nationalBuilt = Set.of();
     private volatile long checkedAt;
 
     @Autowired
@@ -129,10 +150,13 @@ public class ProtectedData {
         TileIndex idx = require();
         String c = country == null ? "" : country.toUpperCase();
         boolean withEea = eea;
-        boolean eeaOnly = withEea && EEA_FULL.contains(c);
-        boolean complete = eeaOnly;
+        National nat = nationalBuilt.contains(c)
+                ? NATIONALS.stream().filter(x -> x.country().equals(c)).findFirst().orElse(null) : null;
+        boolean eeaOnly = nat == null && withEea && EEA_FULL.contains(c);
+        boolean complete = eeaOnly || nat != null;
+        String natSource = nat == null ? null : nat.source();
         if (Math.abs(lat) > 85) {
-            return new Check(List.of(), List.of(), complete, withEea);
+            return new Check(List.of(), List.of(), complete, withEea, natSource);
         }
         int n = 1 << ZOOM;
         double gx = (lon + 180) / 360 * n;
@@ -158,7 +182,7 @@ public class ProtectedData {
                 boolean placeHere = (int) Math.floor(gx) == tx && (int) Math.floor(gy) == ty;
                 for (AreaTile.Feature f : layer.features()) {
                     int src = (int) f.number("src");
-                    if (eeaOnly && src == 2) {
+                    if (nat != null ? src != nat.src() : eeaOnly && src == 2) {
                         continue;
                     }
                     boolean in = placeHere && inside(f, px, py);
@@ -184,7 +208,8 @@ public class ProtectedData {
             AreaTile.Feature f = what.get(e.getKey());
             boolean in = e.getValue()[0] > 0;
             int src = (int) f.number("src");
-            Source s = src == 0 ? Source.NATURA_2000 : src == 1 ? Source.NATIONAL : Source.OPENSTREETMAP;
+            Source s = src == 0 ? Source.NATURA_2000 : src == 1 ? Source.NATIONAL
+                    : src == 2 ? Source.OPENSTREETMAP : Source.COUNTRY;
             String name = f.text("n");
             Area a = new Area(name == null || name.isBlank() ? null : name, f.text("c"), s, f.number("s") >= 2, in,
                     in ? 0 : (int) Math.round(e.getValue()[1] * tileMeters));
@@ -194,7 +219,18 @@ public class ProtectedData {
                 .thenComparing(a -> a.source().ordinal());
         inside.sort(order);
         near.sort(Comparator.comparingInt(Area::distanceM).thenComparing(order));
-        return new Check(List.copyOf(inside), List.copyOf(near), complete, withEea);
+        return new Check(List.copyOf(inside), List.copyOf(near), complete, withEea, natSource);
+    }
+
+    /** The countries areas.sources.json lists under "national" (e.g. ["US"]). */
+    static Set<String> nationals(byte[] sourcesJson) {
+        var m = java.util.regex.Pattern.compile("\"national\"\\s*:\\s*\\[([^\\]]*)]")
+                .matcher(new String(sourcesJson, java.nio.charset.StandardCharsets.UTF_8));
+        if (!m.find()) return Set.of();
+        Set<String> out = new java.util.HashSet<>();
+        var code = java.util.regex.Pattern.compile("\"([A-Za-z]{2})\"").matcher(m.group(1));
+        while (code.find()) out.add(code.group(1).toUpperCase());
+        return Set.copyOf(out);
     }
 
     /** True when areas.sources.json says the build holds the EEA data; false without the file. */
@@ -310,13 +346,17 @@ public class ProtectedData {
             try {
                 TileIndex parsed = TileIndex.parse(source.readAll(prefix + LAYER + ".index"));
                 try {
-                    eea = hasEea(source.readAll(prefix + LAYER + ".sources.json"));
+                    byte[] sources = source.readAll(prefix + LAYER + ".sources.json");
+                    eea = hasEea(sources);
+                    nationalBuilt = nationals(sources);
                 } catch (FileNotFoundException e) {
                     eea = false;
+                    nationalBuilt = Set.of();
                 }
                 index = parsed;
                 log.info("Protected areas: {} tiles from {}{}", index.size(), source.describe(),
-                        eea ? "" : ", without the EEA data (OpenStreetMap only)");
+                        (eea ? "" : ", without the EEA data (OpenStreetMap only)")
+                                + (nationalBuilt.isEmpty() ? "" : ", official national data: " + nationalBuilt));
             } catch (FileNotFoundException e) {
                 log.info("Protected areas: no tiles yet ({}{}.index)", prefix, LAYER);
             } catch (IOException e) {

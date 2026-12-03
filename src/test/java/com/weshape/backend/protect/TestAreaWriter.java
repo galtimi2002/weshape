@@ -36,6 +36,11 @@ final class TestAreaWriter {
 
     /** @param eea the build held the EEA data (areas.sources.json) */
     static void write(Path dir, List<Area> areas, boolean eea) throws IOException {
+        write(dir, areas, eea, List.of());
+    }
+
+    /** @param national the countries with official national data in the build (areas.sources.json) */
+    static void write(Path dir, List<Area> areas, boolean eea, List<String> national) throws IOException {
         int z = ProtectedData.ZOOM;
         Map<Long, List<Area>> byTile = new TreeMap<>();
         for (Area a : areas) {
@@ -67,7 +72,8 @@ final class TestAreaWriter {
         }
         Files.write(out.resolve("areas.tiles"), pack.toByteArray());
         Files.write(out.resolve("areas.index"), index.toByteArray());
-        Files.writeString(out.resolve("areas.sources.json"), "{\n \"eea\": " + eea + ",\n \"openstreetmap\": {}\n}");
+        Files.writeString(out.resolve("areas.sources.json"), "{\n \"eea\": " + eea + ",\n \"national\": ["
+                + String.join(", ", national.stream().map(c -> "\"" + c + "\"").toList()) + "],\n \"openstreetmap\": {}\n}");
     }
 
     static double gx(double lon, int z) {

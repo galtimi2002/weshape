@@ -21,7 +21,14 @@ Sources
                                                                                   natural monuments; others (protected
                                                                                   landscapes, state parks, "protected")
                                                                                   only warn
+  Protected Areas Database of the United States       public domain, USGS        src 3, GAP 1-2 strict, GAP 3 only
+  (PAD-US) 4.1, U.S. Geological Survey                 (doi 10.5066/P96WBCHS)     warns; GAP 4 and the proclamation
+    https://www.sciencebase.gov/catalog/item/652d4fc5d34e44db0e2ee45e               boundaries are left out
   Not the WDPA (Protected Planet): its terms do not allow commercial use.
+
+Official national data outside Europe (Timi, 2026-12-03): each country whose data was built is listed in
+<out>.json under "national" (e.g. ["US"]); there the backend uses only that country's data. A national source that
+cannot be downloaded is left out with a warning, like the EEA.
 
 Each feature: {"n": name, "c": site code ("" for OpenStreetMap), "src": 0/1/2, "s": 2 strict / 1 landscape}.
 Needs GDAL (ogr2ogr, ogrinfo) and duckdb (pip). Prints the counts; writes <out>.json with them.
@@ -29,6 +36,7 @@ Needs GDAL (ogr2ogr, ogrinfo) and duckdb (pip). Prints the counts; writes <out>.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -37,6 +45,8 @@ import zipfile
 
 NATURA = "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_3035_100_k_natura2000_p_2024_v01_r00/"
 NATDA = "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_4326_100_k_natda-poly_p_2025-2026_v24_r00/"
+PADUS_ITEM = "652d4fc5d34e44db0e2ee45e"  # ScienceBase item of PAD-US 4.1
+SCIENCEBASE = "https://www.sciencebase.gov/catalog/"
 
 OSM_STRICT = {"national_park", "nature_reserve", "strict_nature_reserve", "wilderness_area", "natural_monument",
               "species_management_area"}
@@ -74,15 +84,20 @@ def find(url, want, depth=3):
 
 
 def download(url, folder):
+    return unzipped(fetch(url, folder), folder)
+
+
+def fetch(url, folder, name=None):
+    """Downloads the file into the folder (once) and returns its path."""
     os.makedirs(folder, exist_ok=True)
-    path = os.path.join(folder, url.rsplit("/", 1)[1])
+    path = os.path.join(folder, name or url.rsplit("/", 1)[1])
     if not os.path.exists(path):
         t = time.time()
         subprocess.run(["aria2c", "-x", "8", "-s", "8", "--max-tries=10", "--retry-wait=30", "--connect-timeout=60",
                         "--disable-ipv6=true", "--summary-interval=60",
                         "-d", folder, "-o", os.path.basename(path), url], check=True)
         print(f"downloaded {url} ({os.path.getsize(path) / 1e6:.0f} MB) in {time.time() - t:.0f}s", flush=True)
-    return unzipped(path, folder)
+    return path
 
 
 def unzipped(path, folder):
@@ -116,7 +131,7 @@ def polygon_layer(gpkg, prefer=None):
         name = block.split("\n", 1)[0].strip()
         geom = re.search(r"Geometry: (.+)", block)
         count = re.search(r"Feature Count: (\d+)", block)
-        if not geom or "Polygon" not in geom.group(1) or not count:
+        if not geom or not re.search("Polygon|Surface", geom.group(1)) or not count:
             continue
         if prefer and re.search(prefer, name, re.I):
             return name
@@ -173,6 +188,84 @@ def eea(gpkg, src, out, prefer=None):
             n += 1
     os.remove(tmp)
     print(f"  {n} areas ({strong} strict, {weak} landscape)", flush=True)
+    return n
+
+
+def sciencebase_file(item, want, avoid, depth=2):
+    """(name, url) of the first file of the ScienceBase item, or of its child items, whose name matches want and
+    not avoid; None when there is none."""
+    j = json.loads(subprocess.run(CURL + [f"{SCIENCEBASE}item/{item}?format=json"], capture_output=True, text=True,
+                                  check=True).stdout)
+    for f in j.get("files", []):
+        name = f.get("name", "")
+        if re.search(want, name, re.I) and not re.search(avoid, name, re.I):
+            return name, f.get("downloadUri") or f.get("url")
+    if depth > 0:
+        kids = json.loads(subprocess.run(CURL + [f"{SCIENCEBASE}items?parentId={item}&format=json&max=100"],
+                                         capture_output=True, text=True, check=True).stdout)
+        for kid in kids.get("items", []):
+            hit = sciencebase_file(kid["id"], want, avoid, depth - 1)
+            if hit:
+                return hit
+    return None
+
+
+def padus(work, out):
+    """Writes the PAD-US areas (USA): GAP status 1-2 strict, 3 a warning only; 4 (no protection) and the
+    proclamation boundaries (outer lines of national forests and the like, with private land inside) left out.
+    Returns the count, or None when PAD-US cannot be had."""
+    try:
+        hit = sciencebase_file(PADUS_ITEM, r"PADUS.*Geodatabase.*\.zip$", r"state|region|doi|_raster")
+        if not hit:
+            raise LookupError("PAD-US national geodatabase not found on ScienceBase")
+        name, url = hit
+        print(f"PAD-US: {name}", flush=True)
+        path = fetch(url, os.path.join(work, "padus"), name)
+        folder = os.path.join(work, "padus", "gdb")
+        with zipfile.ZipFile(path) as z:
+            z.extractall(folder)
+        gdbs = [os.path.join(r, d) for r, ds, _ in os.walk(folder) for d in ds if d.lower().endswith(".gdb")]
+        if not gdbs:
+            raise LookupError(f"No .gdb in {name}")
+        gdb = gdbs[0]
+        layer = polygon_layer(gdb, r"combined")
+        tmp = os.path.join(work, "padus", "padus.geojsons")
+        subprocess.run(["ogr2ogr", "-f", "GeoJSONSeq", "-t_srs", "EPSG:4326", "-nlt", "MULTIPOLYGON",
+                        "-lco", "RS=NO", tmp, gdb, layer], check=True)
+        shutil.rmtree(folder)  # room on the runner's disk
+        os.remove(path)
+    except (subprocess.CalledProcessError, LookupError, zipfile.BadZipFile, KeyError, ValueError) as e:
+        print(f"WITHOUT PAD-US: {e}. The USA falls back to OpenStreetMap.", flush=True)
+        return None
+    n = strong = weak = skipped = 0
+    with open(tmp) as f:
+        for line in f:
+            line = line.strip().lstrip("\x1e")
+            if not line:
+                continue
+            feat = json.loads(line)
+            if not feat.get("geometry"):
+                continue
+            p = feat.get("properties") or {}
+            if n + skipped == 0:
+                print(f"  fields: {sorted(p)}", flush=True)
+            gap = pick(p, "GAP_Sts", "GAP_Status", "gap_sts")[:1]
+            category = pick(p, "Category", "FeatClass").lower()
+            if gap not in ("1", "2", "3") or category == "proclamation":
+                skipped += 1
+                continue
+            s = 2 if gap in ("1", "2") else 1
+            if s == 2:
+                strong += 1
+            else:
+                weak += 1
+            out.write(json.dumps({"type": "Feature", "geometry": feat["geometry"],
+                                  "properties": {"n": pick(p, "Unit_Nm", "Loc_Nm", "Des_Nm"), "c": "", "src": 3,
+                                                 "s": s}}, ensure_ascii=False, separators=(",", ":")) + "\n")
+            n += 1
+    os.remove(tmp)
+    print(f"  PAD-US: {n} areas ({strong} strict GAP 1-2, {weak} GAP 3), {skipped} left out (GAP 4, proclamation)",
+          flush=True)
     return n
 
 
@@ -236,13 +329,17 @@ def eea_files(work):
 
 def main(work, release, out_path):
     files = eea_files(work)
-    counts = {"eea": files is not None}
+    counts = {"eea": files is not None, "national": []}
     with open(out_path, "w") as out:
         if files:
             natura, natura_from, natda, natda_from = files
             counts["natura2000"] = eea(unzipped(natura, work), 0, out)
             counts["natda"] = eea(unzipped(natda, work), 1, out)
             counts.update({"natura2000From": natura_from, "natdaFrom": natda_from})
+        us = padus(work, out)
+        if us is not None:
+            counts["national"].append("US")
+            counts["padus"] = us
         counts["openstreetmap"] = overture(release, out)
     counts.update({"overture": release, "built": time.strftime("%Y-%m-%d")})
     with open(out_path + ".json", "w") as f:
