@@ -73,13 +73,8 @@ public final class OtherOptionsPage {
                 case NO_LAND -> "Not shown: a turbine on a " + f.roundLength(Resources.TOWER_M) + " tower needs open land "
                         + "of about " + f.area(Wind.MIN_LAND_M2) + " (an acre), and a spot at least "
                         + f.roundLength(OtherOptions.WIND_SETBACK_M) + " from every side of it.";
-                case NO_ROOM -> "Not shown: no free spot on your plot is " + f.roundLength(OtherOptions.WIND_SETBACK_M)
-                        + " from every side of it. A smaller turbine (about 1" + NBSP + "kW, on a lower tower), for when that "
-                        + "is enough for your home: coming soon.";
-                case SHELTERED -> "Not shown: the turbine on its " + f.roundLength(Resources.TOWER_M) + " tower must stand "
-                        + f.roundLength(Wind.CLEARANCE_M) + " above anything within " + f.roundLength(Wind.CLEARANCE_RADIUS_M)
-                        + ", and every free spot on your plot has a building or tree taller than "
-                        + f.roundLength(Wind.tallestAroundM(Resources.TOWER_M)) + " that close. They slow and stir up the wind.";
+                case NO_ROOM -> "Not shown: " + noRoom(Wind.FIVE_KW) + " " + SMALL_TOO;
+                case SHELTERED -> "Not shown: " + sheltered(Wind.FIVE_KW) + " They slow and stir up the wind. " + SMALL_TOO;
                 case SHOWN -> "";
             });
             countryRules(b, w);
@@ -87,7 +82,11 @@ public final class OtherOptionsPage {
         }
         ReportFormat m = money(w.currency());
         List<String[]> rows = new ArrayList<>();
-        rows.add(new String[]{"Turbine", f.whole(OtherOptions.WIND_KW) + NBSP + "kW on a " + f.roundLength(Resources.TOWER_M)
+        if (w.larger() != null) {
+            box(b, "A 5" + NBSP + "kW turbine does not fit: " + (w.larger() == OtherOptions.WindStatus.SHELTERED
+                    ? sheltered(Wind.FIVE_KW) : noRoom(Wind.FIVE_KW)) + " A smaller 1" + NBSP + "kW one does; it makes less.");
+        }
+        rows.add(new String[]{"Turbine", f.whole(w.turbine().kw()) + NBSP + "kW on a " + len(w.turbine().towerM())
                 + " tower; the wind at the top about " + f.speed(w.hub().speedMs())
                 + (w.hub().verdict() == Wind.Verdict.GOOD ? " (good)" : " (possible: measure for a year first)")});
         rows.add(new String[]{Installers.PRICE + " (our estimate)", m.moneyRange(w.price().low(), w.price().high())});
@@ -106,6 +105,27 @@ public final class OtherOptionsPage {
         countryRules(b, w);
     }
 
+    /** A length as said in the report: "30 m", "16.8 m". */
+    private String len(double m) {
+        return Math.abs(m - Math.rint(m)) < 1e-9 ? f.roundLength(m) : f.length(m);
+    }
+
+    /** "no free spot on your plot is 30 m from every side of it (one and a half times its 20 m tower)." */
+    private String noRoom(Wind.Turbine t) {
+        return "no free spot on your plot is " + len(Wind.setbackM(t.towerM())) + " from every side of it (one and a "
+                + "half times the " + len(t.towerM()) + " tower of a " + f.whole(t.kw()) + NBSP + "kW turbine).";
+    }
+
+    /** "a 5 kW turbine on its 20 m tower must stand 10 m above anything within 150 m, and ..." */
+    private String sheltered(Wind.Turbine t) {
+        return "a " + f.whole(t.kw()) + NBSP + "kW turbine on its " + len(t.towerM()) + " tower must stand "
+                + f.roundLength(Wind.CLEARANCE_M) + " above anything within " + f.roundLength(Wind.CLEARANCE_RADIUS_M)
+                + ", and every free spot on your plot far enough from its sides has a building or tree taller than "
+                + len(Wind.tallestAroundM(t.towerM())) + " that close.";
+    }
+
+    static final String SMALL_TOO = "A smaller 1 kW turbine on its lower tower does not fit either.";
+
     /**
      * How the spot was checked, said under the turbine whenever the land was looked at; each country's and town's own
      * rules (distances from homes, roads and power lines, noise, permits) are coming soon (Gál Timea, 2026-12-04).
@@ -114,20 +134,23 @@ public final class OtherOptionsPage {
         var s = w.status();
         if (s != OtherOptions.WindStatus.SHOWN && s != OtherOptions.WindStatus.NO_LAND
                 && s != OtherOptions.WindStatus.NO_ROOM && s != OtherOptions.WindStatus.SHELTERED) return;
+        Wind.Turbine big = Wind.FIVE_KW, small = Wind.ONE_KW;
         b.append("<p class=\"small\">").append(esc(HOW_CHECKED
-                .replace("{tower}", f.roundLength(Resources.TOWER_M))
-                .replace("{d}", f.roundLength(OtherOptions.WIND_SETBACK_M))
+                .replace("{d5}", len(Wind.setbackM(big.towerM()))).replace("{t5}", len(big.towerM()))
+                .replace("{d1}", len(Wind.setbackM(small.towerM()))).replace("{t1}", len(small.towerM()))
                 .replace("{above}", f.roundLength(Wind.CLEARANCE_M))
                 .replace("{r}", f.roundLength(Wind.CLEARANCE_RADIUS_M))
-                .replace("{tallest}", f.roundLength(Wind.tallestAroundM(Resources.TOWER_M))))).append("</p>");
+                .replace("{h5}", len(Wind.tallestAroundM(big.towerM())))
+                .replace("{h1}", len(Wind.tallestAroundM(small.towerM()))))).append("</p>");
         b.append("<p class=\"small\">").append(esc(COUNTRY_RULES)).append("</p>");
     }
 
-    static final String HOW_CHECKED = "How we checked the place: on the plot you drew, the turbine on its {tower} tower "
-            + "needs a free spot at least {d} from every side of the plot (one and a half times the tower), and it must "
-            + "stand {above} above anything within {r}, so nothing there may be taller than {tallest}: the buildings and "
-            + "trees the map shows, what you marked, and your own house. These are our energy expert's rules, from the US "
-            + "Department of Energy's advice. Without a drawn plot, about an acre of open land.";
+    static final String HOW_CHECKED = "How we checked the place: on the plot you drew, a turbine needs a free spot at "
+            + "least one and a half times its tower from every side of the plot ({d5} for a 5 kW turbine on a {t5} tower, "
+            + "{d1} for a 1 kW one on a {t1} tower), and it must stand {above} above anything within {r}: nothing there "
+            + "taller than {h5} (or {h1} for the 1 kW one), counting the buildings and trees the map shows, what you "
+            + "marked, and your own house. The 5 kW turbine is tried first. These are our energy expert's rules, from the "
+            + "US Department of Energy's advice. Without a drawn plot, the 5 kW one needs about an acre of open land.";
 
     static final String COUNTRY_RULES = "Your country's and town's own rules (distances from homes, roads and power "
             + "lines, noise limits, permits): coming soon. Ask your local authority before buying.";

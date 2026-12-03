@@ -200,13 +200,46 @@ class OtherOptionsTest {
     }
 
     @Test
+    @DisplayName("no room for the 5 kW turbine (30 m from the sides), but for the 1 kW one on its 16.8 m tower (25.2 m): "
+            + "the 1 kW one is shown, and the page says why not the larger")
+    void oneKw() {
+        assertThat(Wind.setbackM(Wind.ONE_KW.towerM())).isCloseTo(25.2, within(1e-9));
+        assertThat(Wind.tallestAroundM(Wind.ONE_KW.towerM())).isCloseTo(6.8, within(1e-9));
+        // 55 × 55 m: 27.5 m in at the middle.
+        ObjectNode a = withPlot(55, 55, "all");
+        assertThat(OtherOptions.roomOnPlot(a, Wind.FIVE_KW)).isEqualTo(OtherOptions.Room.NO_ROOM);
+        assertThat(OtherOptions.roomOnPlot(a, Wind.ONE_KW)).isEqualTo(OtherOptions.Room.FITS);
+        var r = run(a, found(wind(8), null));
+        OtherOptions.WindResult w = r.wind();
+        assertThat(w.status()).isEqualTo(OtherOptions.WindStatus.SHOWN);
+        assertThat(w.turbine()).isEqualTo(Wind.ONE_KW);
+        assertThat(w.larger()).isEqualTo(OtherOptions.WindStatus.NO_ROOM);
+        assertThat(w.kwhYear().typical()).isCloseTo(1 * 8760 * 0.17, within(1e-6));
+        assertThat(w.price().low()).isCloseTo(700 * 1 * RON_PER_USD / 0.93, within(1e-6));
+        var f = new ReportFormat("RO", UnitSystem.METRIC, "RON");
+        String html = new OtherOptionsPage(r, f, new ReportFormat("RO", UnitSystem.METRIC, "USD")).html();
+        assertThat(html).contains("A 5" + ReportFormat.NBSP + "kW turbine does not fit")
+                .contains("1" + ReportFormat.NBSP + "kW on a 16.8" + ReportFormat.NBSP + "m tower")
+                .contains("25.2" + ReportFormat.NBSP + "m for a 1 kW one");
+        // A 7 m house is too tall for the 1 kW turbine's 16.8 m tower (6.8 m), not for the 5 kW one's (10 m).
+        assertThat(OtherOptions.roomOnPlot(withHouse(withPlot(55, 55, "all"), 7), Wind.ONE_KW))
+                .isEqualTo(OtherOptions.Room.SHELTERED);
+        assertThat(OtherOptions.roomOnPlot(withHouse(withPlot(80, 80, "all"), 7), Wind.FIVE_KW))
+                .isEqualTo(OtherOptions.Room.FITS);
+        // The 5 kW one fits: it is the one shown.
+        OtherOptions.WindResult big = run(withPlot(80, 80, "all"), found(wind(8), null)).wind();
+        assertThat(big.turbine()).isEqualTo(Wind.FIVE_KW);
+        assertThat(big.larger()).isNull();
+    }
+
+    @Test
     @DisplayName("the report: NO_ROOM names the distance and a 1 kW turbine coming soon; the country rules are coming soon")
     void windOnPlotPage() {
         var r = run(withPlot(20, 200, "all"), found(wind(8), null));
         var f = new ReportFormat("RO", UnitSystem.METRIC, "RON");
         String html = new OtherOptionsPage(r, f, new ReportFormat("RO", UnitSystem.METRIC, "USD")).html();
         assertThat(html).contains("no free spot on your plot is 30" + ReportFormat.NBSP + "m from every side")
-                .contains("about 1" + ReportFormat.NBSP + "kW").contains("coming soon")
+                .contains("A smaller 1 kW turbine on its lower tower does not fit either").contains("coming soon")
                 .contains("How we checked the place").contains("own rules (distances from homes, roads and power lines, noise limits, permits): coming soon");
     }
 

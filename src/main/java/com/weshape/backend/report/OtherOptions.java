@@ -73,9 +73,13 @@ public final class OtherOptions {
      * @param usedKwh  the turbine's electricity used at home (the rest is worth 0)
      * @param saving   first year's saving; null without an electricity price
      */
+    /**
+     * @param turbine the turbine shown (the 5 kW one when nothing is shown)
+     * @param larger  when the 1 kW turbine is shown: why the 5 kW one is not (NO_ROOM or SHELTERED); else null
+     */
     public record WindResult(WindStatus status, Resources.Hub hub, Range kwhYear, Range usedKwh, Double elecPrice,
                              Range price, String currency, String region, Range saving, Range paybackYears,
-                             Double netCash20, double co2SavedKg) {
+                             Double netCash20, double co2SavedKg, Wind.Turbine turbine, WindStatus larger) {
     }
 
     // ------------------------------------------------------------------ water
@@ -147,31 +151,43 @@ public final class OtherOptions {
     static WindResult wind(JsonNode a, boolean owner, Resources.Found found, double homeKwh, Double elecPrice,
                            double gPerKwh, String country, CountryTable.Income income, String currency, CountryTable table) {
         if (!owner) return emptyWind(WindStatus.NOT_OWNER, null);
-        Resources.Hub hub = Resources.windHub(a, found);
+        Wind.Turbine big = Wind.FIVE_KW, small = Wind.ONE_KW;
+        Resources.Hub hub = Resources.windHub(a, found, big.towerM());
         if (hub == null) return emptyWind(WindStatus.NO_WIND_DATA, null);
         if (hub.verdict() == Wind.Verdict.TOO_LOW) return emptyWind(WindStatus.TOO_LITTLE_WIND, hub);
-        Room room = roomOnPlot(a);
-        if (room != Room.FITS && !enoughLand(a)) {
-            return emptyWind(room == null ? WindStatus.NO_LAND
-                    : room == Room.SHELTERED ? WindStatus.SHELTERED : WindStatus.NO_ROOM, hub);
+        Room room = roomOnPlot(a, big);
+        if (room == Room.FITS || enoughLand(a)) {
+            return shown(big, hub, null, homeKwh, elecPrice, gPerKwh, income, currency, table);
         }
+        if (room == null) return emptyWind(WindStatus.NO_LAND, hub);
+        WindStatus why = room == Room.SHELTERED ? WindStatus.SHELTERED : WindStatus.NO_ROOM;
+        // No place for the 5 kW turbine on the plot drawn: the 1 kW one on its lower tower (Gál Timea, 2026-12-04).
+        Resources.Hub smallHub = Resources.windHub(a, found, small.towerM());
+        if (smallHub.verdict() != Wind.Verdict.TOO_LOW && roomOnPlot(a, small) == Room.FITS) {
+            return shown(small, smallHub, why, homeKwh, elecPrice, gPerKwh, income, currency, table);
+        }
+        return emptyWind(why, hub);
+    }
 
-        Range kwh = Wind.annualKwh(WIND_KW);
+    private static WindResult shown(Wind.Turbine t, Resources.Hub hub, WindStatus larger, double homeKwh, Double elecPrice,
+                                    double gPerKwh, CountryTable.Income income, String currency, CountryTable table) {
+        Range kwh = Wind.annualKwh(t.kw());
         Range used = homeKwh > 0 ? SelfConsumption.share(kwh.typical() / homeKwh, 0).times(kwh.typical())
                 : Range.exactly(0);
         Band band = windBand(income);
-        Range eur = band.price().times(WIND_KW);
+        Range eur = band.price().times(t.kw());
         Optional<Range> local = InstalledPrice.convert(eur, "EUR", currency, table);
         String in = local.isPresent() ? currency : "USD";
         Range price = local.orElseGet(() -> InstalledPrice.convert(eur, "EUR", "USD", table).orElse(eur));
         double co2 = used.typical() * gPerKwh / 1000;
         if (elecPrice == null || elecPrice <= 0) {
-            return new WindResult(WindStatus.SHOWN, hub, kwh, used, null, price, in, band.region(), null, null, null, co2);
+            return new WindResult(WindStatus.SHOWN, hub, kwh, used, null, price, in, band.region(), null, null, null, co2,
+                    t, larger);
         }
         Range saving = used.times(elecPrice);
         Money m = money(price, saving, local.isPresent());
         return new WindResult(WindStatus.SHOWN, hub, kwh, used, elecPrice, price, in, band.region(), saving, m.payback(),
-                m.net(), co2);
+                m.net(), co2, t, larger);
     }
 
     /**
@@ -194,7 +210,7 @@ public final class OtherOptions {
     }
 
     /** How far the 5 kW turbine stands from every side of the plot, m: 1.5 × its 20 m tower = 30 m [expert, S17]. */
-    public static final double WIND_SETBACK_M = Wind.setbackM(Resources.TOWER_M);
+    public static final double WIND_SETBACK_M = Wind.setbackM(Wind.FIVE_KW.towerM());
 
     /** Whether the turbine has a spot on the plot drawn. */
     enum Room { FITS, NO_ROOM, SHELTERED }
@@ -208,7 +224,13 @@ public final class OtherOptions {
      * decide.
      */
     static Room roomOnPlot(JsonNode a) {
+        return roomOnPlot(a, Wind.FIVE_KW);
+    }
+
+    /** As {@link #roomOnPlot(JsonNode)}, for this turbine: 1.5 × its tower from the sides, its tower less 10 m around. */
+    static Room roomOnPlot(JsonNode a, Wind.Turbine t) {
         if (!plotDrawn(a)) return null;
+        double setback = Wind.setbackM(t.towerM());
         List<double[]> plot = corners(a.path("plot"));
         String free = a.path("gardenFree").asText("");
         if (free.equals("none")) return Room.NO_ROOM;
@@ -225,10 +247,10 @@ public final class OtherOptions {
                 if (p.isArray() && p.size() >= 2) house.add(new double[]{p.get(1).asDouble(), p.get(0).asDouble()});
             }
         }
-        if (TurbineSpot.farthestFromSides(plot, parts, house) < WIND_SETBACK_M) return Room.NO_ROOM;
-        TurbineSpot.Check clear = clearOfObstacles(a);
+        if (TurbineSpot.farthestFromSides(plot, parts, house) < setback) return Room.NO_ROOM;
+        TurbineSpot.Check clear = clearOfObstacles(a, t.towerM());
         if (clear == null) return Room.FITS;
-        return TurbineSpot.farthestFromSides(plot, parts, house, clear) >= WIND_SETBACK_M ? Room.FITS : Room.SHELTERED;
+        return TurbineSpot.farthestFromSides(plot, parts, house, clear) >= setback ? Room.FITS : Room.SHELTERED;
     }
 
     /** A garden on a plot drawn in the app, with the free part said. */
@@ -238,11 +260,11 @@ public final class OtherOptions {
     }
 
     /** Whether nothing within 150 m of a spot is taller than the tower allows; null when nothing around is known. */
-    static TurbineSpot.Check clearOfObstacles(JsonNode a) {
+    static TurbineSpot.Check clearOfObstacles(JsonNode a, double towerM) {
         DrawnScene scene = DrawnScene.of(a);
         DrawnScene.Local at = DrawnScene.localOf(a);
         if (scene == null || at == null) return null;
-        double tallest = Wind.tallestAroundM(Resources.TOWER_M);
+        double tallest = Wind.tallestAroundM(towerM);
         List<Shading.Obstacle> tall = new ArrayList<>();
         for (Shading.Obstacle o : scene.obstacles()) {
             if (o.top() > tallest) tall.add(o);
@@ -289,7 +311,7 @@ public final class OtherOptions {
     }
 
     private static WindResult emptyWind(WindStatus s, Resources.Hub hub) {
-        return new WindResult(s, hub, null, null, null, null, null, null, null, null, null, 0);
+        return new WindResult(s, hub, null, null, null, null, null, null, null, null, null, 0, Wind.FIVE_KW, null);
     }
 
     // ------------------------------------------------------------------ water

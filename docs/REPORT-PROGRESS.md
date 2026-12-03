@@ -133,10 +133,10 @@ Since then:
      free spot 1.5 × the tower, 30 m, from every side of the plot (the expert's rule [S17], 2026-12-04);
      the plot's shape is looked at, not its m² (`calc/TurbineSpot.java`, docs/drawing-calculations.md §7).
      Without a drawn plot, 4,000 m² as before. The wind limits stay the expert's (4.5 / 5.5 m/s at the hub,
-     after the surroundings' factor), which already cover trees and buildings nearby. Coming soon, and said
-     so in the report: each country's distance rule, and a smaller turbine (about 1 kW on a lower tower)
-     for plots without room, when that is enough for the home. Still to ask the engineer: which 1 kW turbine
-     and tower. The expert's "blades at least 10 m above anything within 150 m" [S17] is used too (2026-12-04):
+     after the surroundings' factor), which already cover trees and buildings nearby. When the 5 kW one has
+     no place, the 1 kW one (Bergey Excel 1, 16.8 m tower, from Gál Timea's turbine table) is tried with the
+     same rules for its own tower (25.2 m from the sides, nothing over 6.8 m within 150 m), 2026-12-04.
+     Coming soon, and said so in the report: each country's distance rule. The expert's "blades at least 10 m above anything within 150 m" [S17] is used too (2026-12-04):
      nothing taller than 10 m within 150 m of the spot, or the report says the plot is too sheltered.
      The report says how the place was checked (both rules, what counts as an obstacle), and that each
      country's and town's own rules (distances from homes, roads and power lines, noise, permits) are coming

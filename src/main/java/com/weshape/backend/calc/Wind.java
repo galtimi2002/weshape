@@ -59,6 +59,21 @@ public final class Wind {
 
     public enum Verdict { TOO_LOW, POSSIBLE, GOOD }
 
+    /** A home turbine: its power, kW, its tower and its rotor across, m. */
+    public record Turbine(double kw, double towerM, double rotorM) {
+    }
+
+    /**
+     * The 5 kW turbine on a 20 m tower: the expert's case (expert input v2, section 9; "tower often 18–30 m" [S17]),
+     * tried first. Rotor 5.6 m [turbine table, Gál Timea, 2026-12-03].
+     */
+    public static final Turbine FIVE_KW = new Turbine(5, 20, 5.6);
+    /**
+     * A 1 kW turbine on a 16.8 m tower, rotor 2.5 m (Bergey Excel 1) [turbine table, Gál Timea, 2026-12-03]: offered
+     * when the 5 kW one has no place on the plot (Gál Timea, 2026-12-04).
+     */
+    public static final Turbine ONE_KW = new Turbine(1, 16.8, 2.5);
+
     private Wind() {
     }
 

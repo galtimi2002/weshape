@@ -119,6 +119,11 @@ public final class Resources {
 
     /** The wind at the hub, as in the resource table; null without wind data at the place. */
     static Hub windHub(JsonNode answers, Found found) {
+        return windHub(answers, found, TOWER_M);
+    }
+
+    /** The wind at the hub of a turbine on a tower of this height; null without wind data at the place. */
+    static Hub windHub(JsonNode answers, Found found, double towerM) {
         if (found == null || found.wind() == null) return null;
         WindPoint w = found.wind();
         int mapHeight = 100;
@@ -129,7 +134,7 @@ public final class Resources {
                 mapSpeed = s.speed();
             }
         }
-        double hub = Wind.hubSpeed(mapSpeed, mapHeight, TOWER_M, new Resources(answers, null, 0, found).terrain());
+        double hub = Wind.hubSpeed(mapSpeed, mapHeight, towerM, new Resources(answers, null, 0, found).terrain());
         return new Hub(hub, Wind.verdict(hub));
     }
 

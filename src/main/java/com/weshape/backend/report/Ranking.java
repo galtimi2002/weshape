@@ -255,7 +255,7 @@ public final class Ranking {
                     candidates.add(new Candidate(name, w.price(), central(w.paybackYears()), w.saving().typical(),
                             share(w.usedKwh().typical(), homeKwh), w.co2SavedKg(), MAINT_WIND, HOURS_WIND, site,
                             w.netCash20(), w.saving(), w.paybackYears(), Cash.NONE,
-                            PerUnit.of(w.price(), OtherOptions.WIND_KW, "kW")));
+                            PerUnit.of(w.price(), w.turbine().kw(), "kW")));
                 }
             }
             if (o.other().hydro().status() == OtherOptions.HydroStatus.SHOWN) {
@@ -383,7 +383,8 @@ public final class Ranking {
     }
 
     static final String WATER_NAME = "Solar water heater";
-    static final String WIND_NAME = "Small wind turbine (" + one(OtherOptions.WIND_KW) + " kW)";
+    /** One name for either turbine (5 kW, or 1 kW where only that fits); its page says which. */
+    static final String WIND_NAME = "Small wind turbine";
 
     private static String one(double v) {
         return v == Math.rint(v) ? String.valueOf((long) v) : String.format(java.util.Locale.ROOT, "%.1f", v);
