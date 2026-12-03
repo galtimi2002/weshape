@@ -162,13 +162,21 @@ public final class OtherOptions {
                 m.net(), co2);
     }
 
-    /** Open land "large, like a field", or at least the expert's 4,000 m² when the area was typed. */
+    /**
+     * Open land "large, like a field", or at least the expert's 4,000 m² when the area was typed. From
+     * 2026-12-03 the app no longer asks about open land (land elsewhere, marked on the map, is coming
+     * soon): the free part of the garden counts the same way (Gál Timea).
+     */
     static boolean enoughLand(JsonNode a) {
-        if (!texts(a, "spaces").contains("land")) return false;
-        JsonNode land = a.path("sizes").path("land");
-        JsonNode m2 = land.get("m2");
-        if (m2 != null && m2.isNumber()) return m2.asDouble() >= Wind.MIN_LAND_M2;
-        return "large".equals(land.path("size").asText(""));
+        var spaces = texts(a, "spaces");
+        for (String space : new String[]{"land", "garden"}) {
+            if (!spaces.contains(space)) continue;
+            JsonNode size = a.path("sizes").path(space);
+            JsonNode m2 = size.get("m2");
+            if (m2 != null && m2.isNumber() && m2.asDouble() >= Wind.MIN_LAND_M2) return true;
+            if (m2 == null && space.equals("land") && "large".equals(size.path("size").asText(""))) return true;
+        }
+        return false;
     }
 
     record Band(Range price, String region) {

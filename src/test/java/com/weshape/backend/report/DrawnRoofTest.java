@@ -62,6 +62,25 @@ class DrawnRoofTest {
     }
 
     @Test
+    @DisplayName("\"Your situation\": the garden's free part drawn on the plot, or all of it free")
+    void gardenFree() {
+        ObjectNode a = SampleAnswers.answers();
+        a.set("spaces", F.arrayNode().add("garden"));
+        a.set("sizes", F.objectNode().set("garden", F.objectNode().put("m2", 300)));
+        a.put("gardenFree", "part");
+        assertThat(free(a)).isEqualTo("Garden or yard: about 300\u00a0m² free, drawn on the plot");
+        a.put("gardenFree", "all");
+        assertThat(free(a)).isEqualTo("Garden or yard about 300\u00a0m² (the plot less the house), all of it free");
+        a.remove("gardenFree");
+        assertThat(free(a)).isEqualTo("Garden or yard about 300\u00a0m²");
+    }
+
+    private static String free(ObjectNode a) {
+        return Situation.of(a, new ReportFormat("RO", UnitSystem.METRIC, "RON")).stream()
+                .filter(f -> f.label().equals("FREE SPACE")).map(Situation.Fact::value).findFirst().orElse("");
+    }
+
+    @Test
     @DisplayName("\"Your situation\" says the roof as drawn, not the sizes and the compass")
     void situation() {
         ObjectNode a = withBuilding("gambrel");

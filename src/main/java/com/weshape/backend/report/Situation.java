@@ -283,6 +283,19 @@ public final class Situation {
 
     private String ground(String space, String name) {
         Double m2 = exactM2(space);
+        // A house's garden from its plot: how much of it the person said is free (Gál Timea, 2026-12-03).
+        if (space.equals("garden") && m2 != null) {
+            switch (text("gardenFree")) {
+                case "all" -> {
+                    return name + " about " + f.area(m2) + " (the plot less the house), all of it free";
+                }
+                case "part" -> {
+                    return name + ": about " + f.area(m2) + " free, drawn on the plot";
+                }
+                default -> {
+                }
+            }
+        }
         if (m2 != null) return name + " about " + f.area(m2);
         return switch (sizeName(space)) {
             case "small" -> name + " small, like a garage roof (about " + f.area(20) + ")";

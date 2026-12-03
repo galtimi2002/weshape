@@ -105,16 +105,28 @@ Since then:
 6. Possibly a red banner in the app when an old report is opened.
 
 7. **Free room on the ground, from the drawing (decided with Gál Timea, 2026-12-03):**
-   - *Garden or yard* (a house with a plot; not asked in a block): its area is the plot less the house. Ask
-     how much of it is free: "All of it", "Only part of it: I'll draw it" (drawn on the plot, several parts
-     possible, the m² shown), "None". The garden's "keep free" question then goes; the roof's stays.
-   - *Land of their own elsewhere* (a field, say): "Do you have land of your own elsewhere?" → drawn on the map,
+   - *Garden or yard* — **done 2026-12-03** (app `free_area.dart`, `_GardenFree`, `_GardenDrawStep`): a house
+     with a plot gets its garden as the plot less the house, and "All of it" / "Only part of it: I'll draw it"
+     (rectangles dragged on the plot, several possible, counted only on the plot and off the house) / "None".
+     The free m² goes into `sizes.garden`, so the report works as before; `gardenFree` and `gardenParts` are
+     sent too. The garden's "keep free" parts are no longer asked then; the roof's are.
+   - *Land of their own elsewhere* — **postponed (Gál Timea, 2026-12-03):** for now the places question shows
+     "Land of your own elsewhere: mark it on the map" as *coming soon*, and "On open land" is no longer offered
+     (still shown for older answers that had it). A free garden of 4,000 m² or more counts as land for a turbine
+     (`OtherOptions.enoughLand`). Remote land and the grid: a far plot needs its own connection; whether its
+     production counts for the home depends on the country (Romania: the surplus's value may pay the bills of
+     the prosumer's other places with the same supplier and distributor, ANRE, Nov 2026; France: collective
+     self-consumption within 2 km, 10/20 km by derogation; Spain: up to 5 km since RDL 7/2026). When built:
+     (a field, say): "Do you have land of your own elsewhere?" → drawn on the map,
      its area worked out by the app. It must be empty: buildings and trees the map shows on it are named one by
      one with "Already gone (pulled down / cut)", "It's there, the rest is free" (its area taken off) and
      "I drew it wrong, I'll draw it again" (back to the drawing step, the map where it was, the outline gone,
      the answers about what was on it cleared). The wind, the sun and protected areas are then looked up at
      that land, not at the home. Still to ask the engineer: up to how far from the home the land counts as the
      home's (beyond that it needs its own grid connection, and the saving is not worked out).
+     In the report it is its own line, never the garden (the garden is only the plot round the home), with
+     how far it is: "Land elsewhere: about 4,200 m², 3.2 km from the home, drawn on the map"; one line each
+     when there are several (Gál Timea, 2026-12-03).
    - Small wind stays at `Wind.MIN_LAND_M2`, 4,000 m² (an acre: US DOE Small Wind Guidebook). A turbine on
      the roof is never offered; the report says why.
 

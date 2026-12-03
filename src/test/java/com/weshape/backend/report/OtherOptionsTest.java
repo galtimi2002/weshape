@@ -41,6 +41,22 @@ class OtherOptionsTest {
         return a;
     }
 
+    @org.junit.jupiter.api.Test
+    @DisplayName("enough land for a turbine: open land of a field, or a free garden of at least 4,000 m²")
+    void enoughLand() {
+        ObjectNode a = SampleAnswers.answers();
+        assertThat(OtherOptions.enoughLand(a)).isFalse();
+        ((ArrayNode) a.get("spaces")).add("garden");
+        ((ObjectNode) a.get("sizes")).putObject("garden").put("m2", 3_900);
+        assertThat(OtherOptions.enoughLand(a)).isFalse();
+        ((ObjectNode) a.get("sizes")).putObject("garden").put("m2", 4_200);
+        assertThat(OtherOptions.enoughLand(a)).isTrue();
+        // A garden picked as "large" is not a field: only typed or drawn m² count for it.
+        ((ObjectNode) a.get("sizes")).putObject("garden").put("size", "large");
+        assertThat(OtherOptions.enoughLand(a)).isFalse();
+        assertThat(OtherOptions.enoughLand(withField())).isTrue();
+    }
+
     static Baseline.Line electricity(ObjectNode a) {
         return Baseline.of(a, "RO", BaselineTest.CLUJ).lines().stream()
                 .filter(l -> l.energy() == Baseline.Energy.ELECTRICITY).findFirst().orElseThrow();
