@@ -1,5 +1,5 @@
 -- Finished assessments, one row each. Every one is kept, with its own report number
--- (decided with Gál Timea, 2026-11-21: sent at the end with one button; all of them kept).
+-- (decided with Timi, 2026-11-21: sent at the end with one button; all of them kept).
 
 CREATE TABLE assessments (
     id              UUID          PRIMARY KEY,
