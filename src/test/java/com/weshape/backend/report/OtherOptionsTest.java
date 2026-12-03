@@ -57,6 +57,109 @@ class OtherOptionsTest {
         assertThat(OtherOptions.enoughLand(withField())).isTrue();
     }
 
+    /** The sample house with its plot drawn (w × h m) and its garden free as said. */
+    static ObjectNode withPlot(double w, double h, String free) {
+        ObjectNode a = SampleAnswers.answers();
+        ((ArrayNode) a.get("spaces")).add("garden");
+        ArrayNode plot = a.putArray("plot");
+        for (double[] c : com.weshape.backend.calc.TurbineSpotTest.rect(0, 0, w, h)) plot.addArray().add(c[0]).add(c[1]);
+        a.put("gardenFree", free);
+        ((ObjectNode) a.get("sizes")).putObject("garden").put("m2", w * h);
+        a.put("wind", "open");
+        return a;
+    }
+
+    @Test
+    @DisplayName("a drawn plot: the turbine needs a free spot 34.2 m from every side, not just 4,000 m²")
+    void roomOnPlot() {
+        assertThat(OtherOptions.roomOnPlot(withPlot(80, 80, "all"))).isTrue();
+        // 4,000 m², long and narrow: the m² no longer decide.
+        ObjectNode narrow = withPlot(20, 200, "all");
+        assertThat(OtherOptions.roomOnPlot(narrow)).isFalse();
+        assertThat(OtherOptions.enoughLand(narrow)).isFalse();
+        assertThat(OtherOptions.roomOnPlot(withPlot(80, 80, "none"))).isFalse();
+        // Only part free, nothing drawn: no spot.
+        assertThat(OtherOptions.roomOnPlot(withPlot(80, 80, "part"))).isFalse();
+        // No plot, or the free part not said (an older assessment): the m² decide.
+        ObjectNode old = withPlot(80, 80, "all");
+        old.remove("gardenFree");
+        assertThat(OtherOptions.roomOnPlot(old)).isNull();
+        assertThat(OtherOptions.roomOnPlot(SampleAnswers.answers())).isNull();
+        assertThat(OtherOptions.WIND_SETBACK_M).isCloseTo(34.2, within(1e-9));
+    }
+
+    @Test
+    @DisplayName("wind on a drawn plot: shown on a square 80 m plot, NO_ROOM on a narrow one")
+    void windOnPlot() {
+        assertThat(run(withPlot(80, 80, "all"), found(wind(8), null)).wind().status())
+                .isEqualTo(OtherOptions.WindStatus.SHOWN);
+        assertThat(run(withPlot(20, 200, "all"), found(wind(8), null)).wind().status())
+                .isEqualTo(OtherOptions.WindStatus.NO_ROOM);
+    }
+
+    /** The free parts drawn on the plot: rectangles x, y, w, h m from its south-west corner. */
+    static ObjectNode withParts(ObjectNode a, double[]... parts) {
+        ArrayNode list = a.putArray("gardenParts");
+        for (double[] p : parts) {
+            ArrayNode part = list.addArray();
+            for (double[] c : com.weshape.backend.calc.TurbineSpotTest.rect(p[0], p[1], p[2], p[3])) part.addArray().add(c[0]).add(c[1]);
+        }
+        return a;
+    }
+
+    @Test
+    @DisplayName("only part of the garden free: a free part in the middle fits, strips along the edges do not, "
+            + "and one good part among several is enough")
+    void partsFree() {
+        // 120 × 120 m plot, its middle 40 × 40 m free: 60 m from the sides.
+        assertThat(OtherOptions.roomOnPlot(withParts(withPlot(120, 120, "part"), new double[]{40, 40, 40, 40}))).isTrue();
+        // Two strips 20 m wide along the south and the west side: at most 20 m in.
+        assertThat(OtherOptions.roomOnPlot(withParts(withPlot(120, 120, "part"),
+                new double[]{0, 0, 120, 20}, new double[]{0, 0, 20, 120}))).isFalse();
+        // The same strips and the middle too: the middle is enough.
+        ObjectNode both = withParts(withPlot(120, 120, "part"),
+                new double[]{0, 0, 120, 20}, new double[]{0, 0, 20, 120}, new double[]{40, 40, 40, 40});
+        assertThat(OtherOptions.roomOnPlot(both)).isTrue();
+        assertThat(run(both, found(wind(8), null)).wind().status()).isEqualTo(OtherOptions.WindStatus.SHOWN);
+        // "All free" ignores parts left over from before.
+        assertThat(OtherOptions.roomOnPlot(withParts(withPlot(80, 80, "all"), new double[]{0, 0, 10, 10}))).isTrue();
+    }
+
+    @Test
+    @DisplayName("the other checks come first, and open land of a field still counts beside a narrow plot")
+    void windOnPlotCombinations() {
+        // A large plot does not help without the wind, or for tenants.
+        assertThat(run(withPlot(80, 80, "all"), found(wind(4), null)).wind().status())
+                .isEqualTo(OtherOptions.WindStatus.TOO_LITTLE_WIND);
+        ObjectNode rented = withPlot(80, 80, "all");
+        rented.put("ownership", "rent");
+        assertThat(run(rented, found(wind(8), null)).wind().status()).isEqualTo(OtherOptions.WindStatus.NOT_OWNER);
+        assertThat(run(withPlot(80, 80, "all"), found(null, null)).wind().status())
+                .isEqualTo(OtherOptions.WindStatus.NO_WIND_DATA);
+        // A narrow plot, but a field as well (an older assessment's open land): the field counts.
+        ObjectNode field = withPlot(20, 200, "all");
+        ((ArrayNode) field.get("spaces")).add("land");
+        ((ObjectNode) field.get("sizes")).putObject("land").put("size", "large");
+        assertThat(OtherOptions.roomOnPlot(field)).isFalse();
+        assertThat(run(field, found(wind(8), null)).wind().status()).isEqualTo(OtherOptions.WindStatus.SHOWN);
+        // A plot that is "no plot of my own": the m² decide again, and 6,400 m² are enough.
+        ObjectNode noPlot = withPlot(80, 80, "all");
+        noPlot.put("noPlot", true);
+        assertThat(OtherOptions.roomOnPlot(noPlot)).isNull();
+        assertThat(OtherOptions.enoughLand(noPlot)).isTrue();
+    }
+
+    @Test
+    @DisplayName("the report: NO_ROOM names the distance and a 1 kW turbine coming soon; the country rules are coming soon")
+    void windOnPlotPage() {
+        var r = run(withPlot(20, 200, "all"), found(wind(8), null));
+        var f = new ReportFormat("RO", UnitSystem.METRIC, "RON");
+        String html = new OtherOptionsPage(r, f, new ReportFormat("RO", UnitSystem.METRIC, "USD")).html();
+        assertThat(html).contains("no free spot on your plot is 34" + ReportFormat.NBSP + "m from every side")
+                .contains("about 1" + ReportFormat.NBSP + "kW").contains("coming soon")
+                .contains("Distance rules for each country: coming soon");
+    }
+
     static Baseline.Line electricity(ObjectNode a) {
         return Baseline.of(a, "RO", BaselineTest.CLUJ).lines().stream()
                 .filter(l -> l.energy() == Baseline.Energy.ELECTRICITY).findFirst().orElseThrow();

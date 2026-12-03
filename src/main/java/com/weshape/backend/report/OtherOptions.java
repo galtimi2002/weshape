@@ -11,13 +11,16 @@ import com.weshape.backend.calc.Hydro;
 import com.weshape.backend.calc.Payback;
 import com.weshape.backend.calc.Range;
 import com.weshape.backend.calc.SelfConsumption;
+import com.weshape.backend.calc.TurbineSpot;
 import com.weshape.backend.calc.Wind;
 import com.weshape.backend.prices.CountryTable;
 import com.weshape.backend.prices.InstalledPrice;
 import com.weshape.backend.report.Baseline.Energy;
 import com.weshape.backend.report.Baseline.Line;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -59,7 +62,8 @@ public final class OtherOptions {
 
     // ------------------------------------------------------------------ wind
 
-    public enum WindStatus { SHOWN, NOT_OWNER, NO_WIND_DATA, TOO_LITTLE_WIND, NO_LAND }
+    /** {@code NO_ROOM}: the plot is drawn, but no free spot on it is far enough from its sides. */
+    public enum WindStatus { SHOWN, NOT_OWNER, NO_WIND_DATA, TOO_LITTLE_WIND, NO_LAND, NO_ROOM }
 
     /**
      * @param usedKwh  the turbine's electricity used at home (the rest is worth 0)
@@ -142,7 +146,10 @@ public final class OtherOptions {
         Resources.Hub hub = Resources.windHub(a, found);
         if (hub == null) return emptyWind(WindStatus.NO_WIND_DATA, null);
         if (hub.verdict() == Wind.Verdict.TOO_LOW) return emptyWind(WindStatus.TOO_LITTLE_WIND, hub);
-        if (!enoughLand(a)) return emptyWind(WindStatus.NO_LAND, hub);
+        Boolean room = roomOnPlot(a);
+        if (!Boolean.TRUE.equals(room) && !enoughLand(a)) {
+            return emptyWind(room == null ? WindStatus.NO_LAND : WindStatus.NO_ROOM, hub);
+        }
 
         Range kwh = Wind.annualKwh(WIND_KW);
         Range used = homeKwh > 0 ? SelfConsumption.share(kwh.typical() / homeKwh, 0).times(kwh.typical())
@@ -165,18 +172,61 @@ public final class OtherOptions {
     /**
      * Open land "large, like a field", or at least the expert's 4,000 m² when the area was typed. From
      * 2026-12-03 the app no longer asks about open land (land elsewhere, marked on the map, is coming
-     * soon): the free part of the garden counts the same way (Gál Timea).
+     * soon): the free part of the garden counts the same way (Gál Timea). A garden on a drawn plot is
+     * looked at by {@link #roomOnPlot} instead: its m² alone does not say that a turbine fits.
      */
     static boolean enoughLand(JsonNode a) {
         var spaces = texts(a, "spaces");
+        boolean plotDrawn = roomOnPlot(a) != null;
         for (String space : new String[]{"land", "garden"}) {
-            if (!spaces.contains(space)) continue;
+            if (!spaces.contains(space) || (plotDrawn && space.equals("garden"))) continue;
             JsonNode size = a.path("sizes").path(space);
             JsonNode m2 = size.get("m2");
             if (m2 != null && m2.isNumber() && m2.asDouble() >= Wind.MIN_LAND_M2) return true;
             if (m2 == null && space.equals("land") && "large".equals(size.path("size").asText(""))) return true;
         }
         return false;
+    }
+
+    /** How far the 5 kW turbine stands from every side of the plot, m (1.5 × 22.8 m to the blade tip). */
+    public static final double WIND_SETBACK_M = Wind.setbackM(Resources.TOWER_M, Wind.ROTOR_M);
+
+    /**
+     * Whether the 5 kW turbine has a spot on the plot drawn, {@link #WIND_SETBACK_M} from every side, on the free
+     * part of the garden and not on the house (Gál Timea, 2026-12-03); null when the app gave no plot with its
+     * garden's free part (a block of flats, no garden, an older assessment): then the m² decide.
+     */
+    static Boolean roomOnPlot(JsonNode a) {
+        if (a.path("noPlot").asBoolean(false) || !texts(a, "spaces").contains("garden")) return null;
+        List<double[]> plot = corners(a.path("plot"));
+        String free = a.path("gardenFree").asText("");
+        if (plot.size() < 3 || free.isEmpty()) return null;
+        if (free.equals("none")) return false;
+        List<List<double[]>> parts = null;
+        if (free.equals("part")) {
+            parts = new ArrayList<>();
+            for (JsonNode part : a.path("gardenParts")) parts.add(corners(part));
+        }
+        List<double[]> house = new ArrayList<>();
+        for (JsonNode b : a.path("around")) {
+            if (!b.path("main").asBoolean(false)) continue;
+            // The map gives the building's outline as [lon, lat].
+            for (JsonNode p : b.path("outline")) {
+                if (p.isArray() && p.size() >= 2) house.add(new double[]{p.get(1).asDouble(), p.get(0).asDouble()});
+            }
+        }
+        return TurbineSpot.farthestFromSides(plot, parts, house) >= WIND_SETBACK_M;
+    }
+
+    /** [latitude, longitude] corners. */
+    private static List<double[]> corners(JsonNode list) {
+        List<double[]> out = new ArrayList<>();
+        for (JsonNode c : list) {
+            if (c.isArray() && c.size() >= 2 && c.get(0).isNumber() && c.get(1).isNumber()) {
+                out.add(new double[]{c.get(0).asDouble(), c.get(1).asDouble()});
+            }
+        }
+        return out;
     }
 
     record Band(Range price, String region) {

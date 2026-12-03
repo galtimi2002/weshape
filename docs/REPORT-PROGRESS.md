@@ -127,15 +127,16 @@ Since then:
      In the report it is its own line, never the garden (the garden is only the plot round the home), with
      how far it is: "Land elsewhere: about 4,200 m², 3.2 km from the home, drawn on the map"; one line each
      when there are several (Gál Timea, 2026-12-03).
-   - Small wind stays at `Wind.MIN_LAND_M2`, 4,000 m² (an acre: US DOE Small Wind Guidebook). A turbine on
-     the roof is never offered; the report says why.
-   - Small wind, decided by Gál Timea (2026-12-03), not built yet: a turbine only where the yearly average
-     wind is at least 4.0 m/s (US DOE Energy Saver, "Installing and maintaining a small wind electric system":
-     4.0 m/s / 9 mph for grid-connected homes). Two bands by free land: 2,000–4,000 m² a small turbine
-     (about 1.5 kW; US DOE: 1.5 kW covers 300 kWh a month at 6.26 m/s), over 4,000 m² a larger one (5–15 kW,
-     DOE's range for a typical home). The report gives its yearly kWh from the local wind and the share of
-     the home's use it covers, and says to have it checked on site. Still to ask the engineer: the reduction
-     for turbulence from nearby trees and buildings.
+   - Small wind without a drawn plot stays at `Wind.MIN_LAND_M2`, 4,000 m² (an acre: US DOE Small Wind
+     Guidebook). A turbine on the roof is never offered; the report says why.
+   - Small wind on a drawn plot (Gál Timea, 2026-12-03, built): the 5 kW turbine (22.8 m to the blade tip)
+     needs a free spot 1.5 × that, 34.2 m, from every side of the plot (New York State towns' usual rule);
+     the plot's shape is looked at, not its m² (`calc/TurbineSpot.java`, docs/drawing-calculations.md §7).
+     Without a drawn plot, 4,000 m² as before. The wind limits stay the expert's (4.5 / 5.5 m/s at the hub,
+     after the surroundings' factor), which already cover trees and buildings nearby. Coming soon, and said
+     so in the report: each country's distance rule, and a smaller turbine (about 1 kW on a lower tower)
+     for plots without room, when that is enough for the home. Still to ask the engineer: the setback from
+     the tower height or the total height, and which 1 kW turbine and tower.
 
 ## Open items
 

@@ -71,10 +71,14 @@ public final class OtherOptionsPage {
                 case TOO_LITTLE_WIND -> "Not recommended: about " + f.speed(w.hub().speedMs()) + " at a "
                         + f.roundLength(Resources.TOWER_M) + " tower here, below " + f.speed(Wind.POSSIBLE_MS) + ".";
                 case NO_LAND -> "Not shown: a turbine on a " + f.roundLength(Resources.TOWER_M) + " tower needs open land "
-                        + "of about " + f.area(Wind.MIN_LAND_M2) + " (an acre), and at least "
-                        + f.roundLength(Wind.SETBACK_PER_TOWER_HEIGHT * Resources.TOWER_M) + " to the boundary.";
+                        + "of about " + f.area(Wind.MIN_LAND_M2) + " (an acre), and a spot at least "
+                        + f.roundLength(OtherOptions.WIND_SETBACK_M) + " from every side of it.";
+                case NO_ROOM -> "Not shown: no free spot on your plot is " + f.roundLength(OtherOptions.WIND_SETBACK_M)
+                        + " from every side of it. A smaller turbine (about 1" + NBSP + "kW, on a lower tower), for when that "
+                        + "is enough for your home: coming soon.";
                 case SHOWN -> "";
             });
+            countryRules(b, w);
             return;
         }
         ReportFormat m = money(w.currency());
@@ -95,7 +99,24 @@ public final class OtherOptionsPage {
         rows.add(new String[]{"Your work", "a yearly check of the blades, bolts and brake; a permit and the neighbours "
                 + "(noise) first"});
         table(b, rows);
+        countryRules(b, w);
     }
+
+    /**
+     * How far from the plot's sides, where the land was looked at. Each country's own rule is coming soon; until
+     * then New York State towns' usual 1.5 × the height to the blade tip (Gál Timea, 2026-12-03).
+     */
+    private void countryRules(StringBuilder b, WindResult w) {
+        var s = w.status();
+        if (s != OtherOptions.WindStatus.SHOWN && s != OtherOptions.WindStatus.NO_LAND
+                && s != OtherOptions.WindStatus.NO_ROOM) return;
+        b.append("<p class=\"small\">").append(esc(COUNTRY_RULES.replace("{d}", f.roundLength(OtherOptions.WIND_SETBACK_M))
+                .replace("{h}", f.roundLength(Wind.totalHeightM(Resources.TOWER_M, Wind.ROTOR_M))))).append("</p>");
+    }
+
+    static final String COUNTRY_RULES = "Distance rules for each country: coming soon. Until then the turbine is kept at "
+            + "least {d} from every side of the plot, one and a half times its height to the blade tip ({h}), the usual "
+            + "rule in New York State towns. Your local rules decide: ask before buying.";
 
     /**
      * Why no turbine on the roof of the house, said every time, as people often ask (Gál Timea,

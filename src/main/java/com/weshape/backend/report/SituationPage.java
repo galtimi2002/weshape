@@ -160,7 +160,8 @@ public final class SituationPage {
                 + f.roundLength(Resources.TOWER_M) + " tower by the usual height law and the expert’s factor for the "
                 + "surroundings (wide open 1.00, some trees or buildings 0.89, lots 0.65). Limits: below "
                 + f.speed(Wind.POSSIBLE_MS) + " ruled out, up to " + f.speed(Wind.GOOD_MS) + " possible, above it good. "
-                + "A turbine also needs about " + f.area(Wind.MIN_LAND_M2) + " of open land, checked with the options. "
+                + "A turbine also needs a free spot on the plot " + f.roundLength(OtherOptions.WIND_SETBACK_M) + " from every side "
+                + "(or about " + f.area(Wind.MIN_LAND_M2) + " of open land without a drawn plot), checked with the options. "
                 + "Confidence medium: trees and buildings close by change the wind a lot."));
         out.add(esc("Hydro: RiverATLAS (HydroSHEDS), the nearest river reach and its monthly flows; "
                 + f.whole(HydroData.ECOLOGICAL_SHARE * 100) + "% of the flow stays in the river for nature. "

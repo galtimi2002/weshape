@@ -22,6 +22,15 @@ public final class Wind {
     public static final double MIN_LAND_M2 = 4000.0;
     /** Setback from the plot boundary, × tower height [S17]. */
     public static final double SETBACK_PER_TOWER_HEIGHT = 1.5;
+    /**
+     * Kept from every side of the plot, × the turbine's total height (ground to the blade tip at the top): the usual
+     * rule in New York State towns' small wind laws (e.g. "set back from all property lines a minimum of 1.5 times
+     * the total height", ecode360.com/27415949; 1.1 × only for farms in some towns). Stricter than the expert's
+     * 1.5 × the tower [S17]. Each country's own rule is coming soon (Gál Timea, 2026-12-03).
+     */
+    public static final double SETBACK_PER_TOTAL_HEIGHT = 1.5;
+    /** The rotor of the 5 kW turbine, m across (5.6 m) [Turbine table, Gál Timea, 2026-12-03]. */
+    public static final double ROTOR_M = 5.6;
     /** Blade tips at least this far above anything within 150 m, m [S17]. */
     public static final double CLEARANCE_M = 10.0;
     public static final double CLEARANCE_RADIUS_M = 150.0;
@@ -75,6 +84,16 @@ public final class Wind {
     /** Energy in a year from a turbine of the rated power, kWh. */
     public static Range annualKwh(double ratedKw) {
         return CAPACITY_FACTOR.times(ratedKw * 8760.0);
+    }
+
+    /** Height to the blade tip at the top: the tower plus half the rotor, m. */
+    public static double totalHeightM(double towerM, double rotorM) {
+        return towerM + rotorM / 2;
+    }
+
+    /** How far the turbine stands from every side of the plot, m ({@link #SETBACK_PER_TOTAL_HEIGHT} × its total height). */
+    public static double setbackM(double towerM, double rotorM) {
+        return SETBACK_PER_TOTAL_HEIGHT * totalHeightM(towerM, rotorM);
     }
 
     /** Whether the open land is large enough and the turbine can stand back far enough from the boundary. */
