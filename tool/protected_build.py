@@ -406,8 +406,10 @@ def capad_item(strict=False):
     an error instead)."""
     try:
         best = None
-        for pkg in curl_json(CAPAD_SEARCH)["result"]["results"]:
-            m = re.search(r"CAPAD\)\s*(\d{4})\s*-\s*Terrestrial", pkg.get("title", ""))
+        results = curl_json(CAPAD_SEARCH)["result"]["results"]
+        for pkg in results:
+            # "Collaborative Australian Protected Areas Database (CAPAD) 2024 - Terrestrial" (any dash, any spacing)
+            m = re.search(r"CAPAD\W*(20\d\d)\W.*terrestrial", pkg.get("title", ""), re.I)
             if not m or "not current" in pkg["title"].lower():
                 continue
             for r in pkg.get("resources", []):
@@ -418,6 +420,8 @@ def capad_item(strict=False):
             print(f"CAPAD: {best[0]} terrestrial ({best[1]})", flush=True)
             CAPAD_YEAR[best[1]] = best[0]
             return best[1]
+        print(f"CAPAD search: no current terrestrial release among {[p.get('title') for p in results][:30]}",
+              flush=True)
     except NATIONAL_ERRORS + (json.JSONDecodeError,) as e:
         if strict:
             raise
