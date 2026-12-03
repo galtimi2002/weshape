@@ -68,8 +68,13 @@ Since then:
    when there is one (about monthly, Overture), into `protected/builds/<time>/`; `protected/current.json` points the
    backend at it (it looks every 6 hours: no restart). A worse build (a source missing, a count down by over a
    quarter) is not uploaded; the run turns red and GitHub e-mails. The old `protected/tiles/` folder can be deleted
-   from R2 once the first build with a pointer is up. Still to do from the agreed table: Global Wind Atlas into
-   "Watch map data sources", the climate table once a year (February) with the backend picking it up itself.
+   from R2 once the first build with a pointer is up.
+   **The other data (agreed 2026-12-03):** the climate table moves its 10 years on by itself (checked on the 10th
+   of every month, last year taken from April on, when ERA5's final data is out; each year's means kept in `climate/years/`, so only the new year is computed; the backend
+   rereads it within 6 hours). "Watch map data sources" also watches the Global Wind Atlas (monthly e-mail; wind,
+   rivers, geothermal and biomass are still built by hand, then the backend is restarted). Buildings index weekly,
+   PVGIS monthly and the CO2 table yearly were already automatic. The repository is private: 2,000 free minutes a
+   month; CI on every push is probably the biggest user.
    Idea (Gál Timea): show the protected areas on the app's map where the data is official; needs tiles at more zoom
    levels (more R2 space). Not decided.
 2. **Real installer companies:** Gál Timea calls Romanian installers (Zoom pitch, 2026-12-01). Those who sign the

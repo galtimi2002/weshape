@@ -76,8 +76,8 @@ class ClimateGridTest {
 
             @Override
             public byte[] readAll(String key) throws IOException {
-                reads[0]++;
                 if (!key.equals("climate/t2m-monthly.bin.gz")) throw new FileNotFoundException(key);
+                reads[0]++;
                 return file;
             }
 
@@ -94,5 +94,49 @@ class ClimateGridTest {
         ClimateData missing = new ClimateData(source, "elsewhere/");
         assertThat(missing.monthlyMeanC(46.77, 23.59)).isNull();
         assertThat(new ClimateData(null, "climate/").monthlyMeanC(0, 0)).isNull();
+    }
+
+    @Test
+    @DisplayName("a rebuilt table is read again when its description says so, and the report names its years")
+    void rebuilt() throws IOException {
+        java.util.Map<String, byte[]> files = new java.util.HashMap<>();
+        files.put("climate/t2m-monthly.bin.gz", sample(false));
+        files.put("climate/t2m-monthly.json",
+                "{\"years\": [2016, 2025], \"built\": \"2026-11-22T10:00Z\"}".getBytes());
+        int[] reads = {0};
+        RangeSource source = new RangeSource() {
+            @Override
+            public byte[] read(String key, long offset, int length) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public byte[] readAll(String key) throws IOException {
+                byte[] b = files.get(key);
+                if (b == null) throw new FileNotFoundException(key);
+                if (key.endsWith(".gz")) reads[0]++;
+                return b;
+            }
+
+            @Override
+            public String describe() {
+                return "test";
+            }
+        };
+        ClimateData data = new ClimateData(source, "climate/");
+        assertThat(data.monthlyMeanC(46.77, 23.59)[0]).isEqualTo(0.4);
+        assertThat(ClimateData.source()).contains("2016–2025");
+        data.refreshNow();
+        data.monthlyMeanC(46.77, 23.59);
+        assertThat(reads[0]).isEqualTo(1); // same "built": not read again
+
+        files.put("climate/t2m-monthly.bin.gz", sample(true));
+        files.put("climate/t2m-monthly.json",
+                "{\"years\": [2017, 2026], \"built\": \"2027-03-10T06:00Z\"}".getBytes());
+        assertThat(data.monthlyMeanC(46.77, 23.59)).isNotNull(); // not looked yet
+        data.refreshNow();
+        assertThat(data.monthlyMeanC(46.77, 23.59)).isNull(); // the new table has a hole there
+        assertThat(reads[0]).isEqualTo(2);
+        assertThat(ClimateData.source()).contains("2017–2026");
     }
 }

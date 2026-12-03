@@ -1,4 +1,5 @@
-"""Checks whether the map data sources have published something newer than what we built from.
+"""Checks whether the map data sources have published something newer than what we built from (also the Global Wind
+Atlas since 2026-12-03).
 
 Usage: python3 tool/data_watch.py <state.json> [--acknowledge]
 
@@ -78,12 +79,24 @@ def river_atlas():
     return f"{len(versions)} version(s)"
 
 
+def global_wind_atlas():
+    """Global Wind Atlas (wind): where the atlas' 100 m wind speed file is stored and how big it is. The atlas
+    redirects to the stored file, so a new release shows as a new place or size (Gál Timea, 2026-12-03)."""
+    req = urllib.request.Request("https://globalwindatlas.info/api/gis/global/wind-speed/100",
+                                 headers={**UA, "Range": "bytes=0-0"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        stored = r.geturl().split("?", 1)[0]
+        size = (r.headers.get("Content-Range") or "").rsplit("/", 1)[-1] or r.headers.get("Content-Length", "?")
+    return f"{'/'.join(stored.rsplit('/', 2)[-2:])} ({size} bytes)"
+
+
 CHECKS = {
     "ESA CCI Biomass (biomass: forest)": esa_biomass,
     "MapSPAM (biomass: crops)": mapspam,
     "Global Heat Flow Database (geothermal)": heat_flow,
     "SoilTemp (geothermal)": soil_temperature,
     "RiverATLAS (hydro)": river_atlas,
+    "Global Wind Atlas (wind)": global_wind_atlas,
 }
 
 WHAT_TO_DO = {
@@ -93,6 +106,8 @@ WHAT_TO_DO = {
     "Global Heat Flow Database (geothermal)": "update the DOI / IHFC link in tool/geo_fetch_heatflow.py, run 'Build geothermal map data'",
     "SoilTemp (geothermal)": "update SOIL_URL in geo-build.yml, run 'Build geothermal map data'",
     "RiverATLAS (hydro)": "check the new version, update tool/hydro_build_rivers.py, run 'Build hydro map data'",
+    "Global Wind Atlas (wind)": "check the atlas' release notes, run 'Build wind map data', then 'Build wind map "
+                                "tiles', then restart the backend",
 }
 
 

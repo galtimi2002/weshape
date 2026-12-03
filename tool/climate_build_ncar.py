@@ -11,8 +11,9 @@ Source
 Usage
   python3 tool/climate_build_ncar.py year <YYYY> <out.npz>   the 12 monthly means of one year
   python3 tool/climate_build_ncar.py merge <folder of .npz> <out folder>
-                                                              the means of 2016-2025, written as
-                                                              climate_build.py writes them
+                                                              the means of the 10 years up to
+                                                              CLIMATE_LAST_YEAR (2016-2025 without it),
+                                                              written as climate_build.py writes them
 """
 import glob
 import os

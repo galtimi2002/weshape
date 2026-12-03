@@ -24,6 +24,7 @@ worked out from these temperatures there, so the formula can change without a ne
 """
 import gzip
 import json
+import os
 import struct
 import sys
 from datetime import datetime, timezone
@@ -31,7 +32,10 @@ from datetime import datetime, timezone
 import numpy as np
 from netCDF4 import Dataset, num2date
 
-YEARS = range(2016, 2026)
+# The 10 years averaged: up to CLIMATE_LAST_YEAR (the workflow sets it to the newest complete year; Gál Timea,
+# 2026-12-03), 2016-2025 without it.
+LAST_YEAR = int(os.environ.get("CLIMATE_LAST_YEAR") or 2025)
+YEARS = range(LAST_YEAR - 9, LAST_YEAR + 1)
 MAGIC = b"WSCLIM1\0"
 NO_DATA = -32768
 

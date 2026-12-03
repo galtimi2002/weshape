@@ -2,19 +2,33 @@ name: Build climate data (NCAR, no account)
 
 # The same climate table as "Build climate data" (climate/t2m-monthly.bin.gz and .json in R2), built from
 # the public NCAR copy of ERA5 on AWS, which needs no account: hourly 2 m temperature, averaged per month,
-# 2016-2025. One job per year in parallel, then a job that averages the years and uploads.
-# See tool/climate_build_ncar.py. Run from the Actions tab with "Run workflow".
+# over the 10 newest complete years. One job per year in parallel, then a job that averages the years and uploads.
+# See tool/climate_build_ncar.py.
+#
+# Automatic (Gál Timea, 2026-12-03): on the 10th of every month it looks whether last year can be taken: from April
+# on (ERA5's final, checked data comes 2-3 months after the month; before that only the preliminary ERA5T) and once
+# the NCAR copy has its December. When it can and the table in R2 ends earlier, it moves the 10 years on by one and
+# rebuilds; otherwise it stops within a minute. So a late NCAR copy is picked up whenever it arrives.
+# The monthly means of each year are kept in R2 (climate/years/<year>.npz), so only the new year is computed;
+# years that fall out of the 10 are deleted. The backend reads the new table by itself within 6 hours.
+# By hand ("Run workflow") it always builds, up to "last year" or the newest complete one.
 #
 # Needs only the repository secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET
 # (already there for the map data). With "upload" off it only builds and reports.
 
 on:
+  schedule:
+    - cron: "17 6 10 * *"   # the 10th of every month, 06:17 UTC
   workflow_dispatch:
     inputs:
       upload:
         description: "Upload to R2 (off: only build and report)"
         type: boolean
         default: true
+      last_year:
+        description: "Last year of the 10 (empty: the newest complete one)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -23,29 +37,83 @@ concurrency:
   group: climate-build
   cancel-in-progress: false
 
+env:
+  AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+  AWS_DEFAULT_REGION: auto
+  ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+  BUCKET: ${{ secrets.R2_BUCKET }}
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      last: ${{ steps.plan.outputs.last }}
+      years: ${{ steps.plan.outputs.years }}
+    steps:
+      - name: Which 10 years, and is a build due?
+        id: plan
+        run: |
+          last="${{ inputs.last_year }}"
+          if [ -z "$last" ]; then
+            y=$(( $(date -u +%Y) - 1 ))
+            if [ "$(date -u +%-m)" -ge 4 ] && aws s3 ls --no-sign-request --region us-west-2 "s3://nsf-ncar-era5/e5.oper.an.sfc/${y}12/" | grep -q '_2t\..*\.nc'; then
+              last=$y
+            else
+              last=$(( y - 1 ))
+            fi
+          fi
+          current=$(aws s3 cp "s3://$BUCKET/climate/t2m-monthly.json" - --endpoint-url "$ENDPOINT" 2>/dev/null \
+            | python3 -c "import json, sys; print(json.load(sys.stdin)['years'][1])" 2>/dev/null || echo 0)
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$current" -ge "$last" ]; then build=false; fi
+          years=$(python3 -c "import json; print(json.dumps(list(range($last - 9, $last + 1))))")
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+          echo "years=$years" >> "$GITHUB_OUTPUT"
+          echo "### Climate: the table in R2 ends in $current; the newest complete year is $last; build: $build" \
+            >> "$GITHUB_STEP_SUMMARY"
+
   year:
+    needs: plan
+    if: ${{ needs.plan.outputs.build == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
       fail-fast: true
       max-parallel: 5
       matrix:
-        year: [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025]
+        year: ${{ fromJson(needs.plan.outputs.years) }}
     steps:
       - uses: actions/checkout@v4
 
+      - name: Kept from an earlier build?
+        id: kept
+        run: |
+          mkdir -p part
+          if aws s3 cp "s3://$BUCKET/climate/years/${{ matrix.year }}.npz" part/${{ matrix.year }}.npz \
+              --endpoint-url "$ENDPOINT" --only-show-errors; then
+            echo "found=true" >> "$GITHUB_OUTPUT"; echo "${{ matrix.year }}: kept from an earlier build"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Install Python packages
+        if: ${{ steps.kept.outputs.found != 'true' }}
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq python3-numpy python3-netcdf4 > /dev/null
 
       - name: The 12 monthly means of ${{ matrix.year }}
+        if: ${{ steps.kept.outputs.found != 'true' }}
         env:
           PYTHONUNBUFFERED: "1"
         run: |
-          mkdir -p part
           python3 tool/climate_build_ncar.py year ${{ matrix.year }} part/${{ matrix.year }}.npz
+          aws s3 cp part/${{ matrix.year }}.npz "s3://$BUCKET/climate/years/${{ matrix.year }}.npz" \
+            --endpoint-url "$ENDPOINT" --only-show-errors || echo "could not keep ${{ matrix.year }} in R2"
           ls -lh part
 
       - uses: actions/upload-artifact@v4
@@ -55,15 +123,11 @@ jobs:
           retention-days: 3
 
   merge:
-    needs: year
+    needs: [plan, year]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-      AWS_DEFAULT_REGION: auto
-      ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
-      BUCKET: ${{ secrets.R2_BUCKET }}
+      CLIMATE_LAST_YEAR: ${{ needs.plan.outputs.last }}
     steps:
       - uses: actions/checkout@v4
 
@@ -77,7 +141,7 @@ jobs:
           pattern: climate-*
           path: parts
 
-      - name: Average 2016-2025
+      - name: Average the 10 years
         run: python3 tool/climate_build_ncar.py merge parts out
 
       - name: Report
@@ -91,7 +155,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload to R2
-        if: ${{ inputs.upload }}
+        if: ${{ github.event_name == 'schedule' || inputs.upload }}
         run: |
           up() {
             for attempt in 1 2 3 4 5; do
@@ -103,3 +167,11 @@ jobs:
           up out/t2m-monthly.bin.gz climate/t2m-monthly.bin.gz
           up out/t2m-monthly.json climate/t2m-monthly.json
           echo "Uploaded to R2: climate/" >> "$GITHUB_STEP_SUMMARY"
+          # Years that fell out of the 10 are not needed any more.
+          first=$(( CLIMATE_LAST_YEAR - 9 ))
+          aws s3 ls "s3://$BUCKET/climate/years/" --endpoint-url "$ENDPOINT" | awk '{print $4}' | while read -r f; do
+            y=${f%.npz}
+            if [ -n "$y" ] && [ "$y" -lt "$first" ] 2>/dev/null; then
+              aws s3 rm "s3://$BUCKET/climate/years/$f" --endpoint-url "$ENDPOINT" --only-show-errors && echo "deleted $f"
+            fi
+          done

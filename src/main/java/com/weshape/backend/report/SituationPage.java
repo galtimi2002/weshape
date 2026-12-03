@@ -408,7 +408,7 @@ public final class SituationPage {
             case HOT_HUMID -> "a hot climate with hardly any heating";
             default -> "";
         };
-        return days + ", " + zone + ". Climate data: " + ClimateData.SOURCE;
+        return days + ", " + zone + ". Climate data: " + ClimateData.source();
     }
 
     // ------------------------------------------------------------------ prices

@@ -1,7 +1,7 @@
 name: Watch map data sources
 
 # Once a month: checks whether the sources of the map data (ESA CCI Biomass, MapSPAM, the Global
-# Heat Flow Database, SoilTemp, RiverATLAS) have published something newer than what the maps
+# Heat Flow Database, SoilTemp, RiverATLAS, the Global Wind Atlas) have published something newer than what the maps
 # were built from. If so, the run fails, GitHub e-mails you, and the run summary says what is new
 # and which build workflow to run. It keeps failing every month until you run it by hand with
 # "acknowledge" ticked. See tool/data_watch.py.
