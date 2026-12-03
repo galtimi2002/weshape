@@ -299,20 +299,24 @@ a consumer-advice statement without a method, so treat it as an upper bound.
 
 `calc/TurbineSpot.java`, used by `report/OtherOptions.roomOnPlot`. Decided with Gál Timea.
 
-1. The turbine is the 5 kW one on a 20 m tower (the expert's case), its rotor 5.6 m across, so its total
-   height, ground to the blade tip at the top, is 20 + 5.6 / 2 = **22.8 m**.
-2. It is kept **1.5 × the total height = 34.2 m** from every side of the plot: the usual rule in New York
-   State towns' small wind laws (for example "set back from all property lines a minimum of 1.5 times the
-   total height", ecode360.com/27415949; some towns allow 1.1 × for farms). This is stricter than the
-   expert's 1.5 × the tower height [S17]. Each country's own rule is **coming soon**; the report says so.
+1. The turbine is the expert's 5 kW one on a 20 m tower.
+2. It is kept **1.5 × the tower height = 30 m** from every side of the plot: the expert's rule, "setback about
+   1.5× tower height" [S17] (expert input v2, sections 5 and 10). Each country's own rule is **coming soon**;
+   the report says so.
 3. Spots on a grid over the drawn plot are tried (a 400th of the plot's longer side, at least 0.25 m): inside
    the plot, on the free part of the garden (all of it, or only the parts drawn as free), not on the house.
-   For each, the distance to the nearest side; the turbine fits when the farthest one is at least 34.2 m.
+   For each, the distance to the nearest side; the turbine fits when the farthest one is at least 30 m.
    So the plot's shape counts, not only its m²: a 20 × 200 m plot (4,000 m²) gives only 10 m, while an
    80 × 80 m plot gives about 40 m.
-4. Without a drawn plot and its free part (a block of flats, an older assessment), the earlier rule stays:
+4. The spot must also be clear: nothing within **150 m** taller than the tower less **10 m** (10 m for the 20 m
+   tower), the expert's "blades at least 10 m above any obstacle within 150 m" [S17] (US DOE Energy Saver: the
+   turbine "30 feet above anything within 300 feet"). Counted: the buildings and trees the map shows that are
+   still there (with the heights the person gave), what they marked new, and their own building; for a tree,
+   from its crown. When every spot far enough from the sides fails this, the report says the plot is too
+   sheltered. Only what the map shows round the home is known; the report asks to check on site.
+5. Without a drawn plot and its free part (a block of flats, an older assessment), the earlier rule stays:
    about 4,000 m² of open land (US DOE Small Wind Guidebook: at least 1 acre).
-5. When the plot has no such spot, the report says how far the turbine must stand and that a smaller
+6. When the plot has no such spot, the report says how far the turbine must stand and that a smaller
    turbine (about 1 kW, on a lower tower), for when that is enough for the home, is **coming soon**.
 
 The wind itself is unchanged: the expert's 4.5 m/s ("possible") and 5.5 m/s ("good") at a 20 m tower, after

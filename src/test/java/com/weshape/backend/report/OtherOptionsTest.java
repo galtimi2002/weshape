@@ -70,22 +70,22 @@ class OtherOptionsTest {
     }
 
     @Test
-    @DisplayName("a drawn plot: the turbine needs a free spot 34.2 m from every side, not just 4,000 m²")
+    @DisplayName("a drawn plot: the turbine needs a free spot 30 m from every side, not just 4,000 m²")
     void roomOnPlot() {
-        assertThat(OtherOptions.roomOnPlot(withPlot(80, 80, "all"))).isTrue();
+        assertThat(OtherOptions.roomOnPlot(withPlot(80, 80, "all"))).isEqualTo(OtherOptions.Room.FITS);
         // 4,000 m², long and narrow: the m² no longer decide.
         ObjectNode narrow = withPlot(20, 200, "all");
-        assertThat(OtherOptions.roomOnPlot(narrow)).isFalse();
+        assertThat(OtherOptions.roomOnPlot(narrow)).isEqualTo(OtherOptions.Room.NO_ROOM);
         assertThat(OtherOptions.enoughLand(narrow)).isFalse();
-        assertThat(OtherOptions.roomOnPlot(withPlot(80, 80, "none"))).isFalse();
+        assertThat(OtherOptions.roomOnPlot(withPlot(80, 80, "none"))).isEqualTo(OtherOptions.Room.NO_ROOM);
         // Only part free, nothing drawn: no spot.
-        assertThat(OtherOptions.roomOnPlot(withPlot(80, 80, "part"))).isFalse();
+        assertThat(OtherOptions.roomOnPlot(withPlot(80, 80, "part"))).isEqualTo(OtherOptions.Room.NO_ROOM);
         // No plot, or the free part not said (an older assessment): the m² decide.
         ObjectNode old = withPlot(80, 80, "all");
         old.remove("gardenFree");
         assertThat(OtherOptions.roomOnPlot(old)).isNull();
         assertThat(OtherOptions.roomOnPlot(SampleAnswers.answers())).isNull();
-        assertThat(OtherOptions.WIND_SETBACK_M).isCloseTo(34.2, within(1e-9));
+        assertThat(OtherOptions.WIND_SETBACK_M).isCloseTo(30, within(1e-9));
     }
 
     @Test
@@ -112,17 +112,17 @@ class OtherOptionsTest {
             + "and one good part among several is enough")
     void partsFree() {
         // 120 × 120 m plot, its middle 40 × 40 m free: 60 m from the sides.
-        assertThat(OtherOptions.roomOnPlot(withParts(withPlot(120, 120, "part"), new double[]{40, 40, 40, 40}))).isTrue();
+        assertThat(OtherOptions.roomOnPlot(withParts(withPlot(120, 120, "part"), new double[]{40, 40, 40, 40}))).isEqualTo(OtherOptions.Room.FITS);
         // Two strips 20 m wide along the south and the west side: at most 20 m in.
         assertThat(OtherOptions.roomOnPlot(withParts(withPlot(120, 120, "part"),
-                new double[]{0, 0, 120, 20}, new double[]{0, 0, 20, 120}))).isFalse();
+                new double[]{0, 0, 120, 20}, new double[]{0, 0, 20, 120}))).isEqualTo(OtherOptions.Room.NO_ROOM);
         // The same strips and the middle too: the middle is enough.
         ObjectNode both = withParts(withPlot(120, 120, "part"),
                 new double[]{0, 0, 120, 20}, new double[]{0, 0, 20, 120}, new double[]{40, 40, 40, 40});
-        assertThat(OtherOptions.roomOnPlot(both)).isTrue();
+        assertThat(OtherOptions.roomOnPlot(both)).isEqualTo(OtherOptions.Room.FITS);
         assertThat(run(both, found(wind(8), null)).wind().status()).isEqualTo(OtherOptions.WindStatus.SHOWN);
         // "All free" ignores parts left over from before.
-        assertThat(OtherOptions.roomOnPlot(withParts(withPlot(80, 80, "all"), new double[]{0, 0, 10, 10}))).isTrue();
+        assertThat(OtherOptions.roomOnPlot(withParts(withPlot(80, 80, "all"), new double[]{0, 0, 10, 10}))).isEqualTo(OtherOptions.Room.FITS);
     }
 
     @Test
@@ -140,7 +140,7 @@ class OtherOptionsTest {
         ObjectNode field = withPlot(20, 200, "all");
         ((ArrayNode) field.get("spaces")).add("land");
         ((ObjectNode) field.get("sizes")).putObject("land").put("size", "large");
-        assertThat(OtherOptions.roomOnPlot(field)).isFalse();
+        assertThat(OtherOptions.roomOnPlot(field)).isEqualTo(OtherOptions.Room.NO_ROOM);
         assertThat(run(field, found(wind(8), null)).wind().status()).isEqualTo(OtherOptions.WindStatus.SHOWN);
         // A plot that is "no plot of my own": the m² decide again, and 6,400 m² are enough.
         ObjectNode noPlot = withPlot(80, 80, "all");
@@ -149,13 +149,63 @@ class OtherOptionsTest {
         assertThat(OtherOptions.enoughLand(noPlot)).isTrue();
     }
 
+    /** Their house (a 10 × 10 m block in the plot's south-west corner, h m tall) as the map gives it: [lon, lat]. */
+    static ObjectNode withHouse(ObjectNode a, double h) {
+        ArrayNode around = a.putArray("around");
+        ObjectNode house = around.addObject().put("main", true).put("id", "home").put("heightM", h);
+        ArrayNode outline = house.putArray("outline");
+        for (double[] c : com.weshape.backend.calc.TurbineSpotTest.rect(0, 0, 10, 10)) outline.addArray().add(c[1]).add(c[0]);
+        return a;
+    }
+
+    /** A tree of the map x, y m from the plot's south-west corner. */
+    static ObjectNode tree(ObjectNode a, double x, double y, double h, boolean gone) {
+        double[] c = com.weshape.backend.calc.TurbineSpotTest.rect(x, y, 1, 1).get(0);
+        ((ArrayNode) a.get("around")).addObject().put("kind", "tree").put("lat", c[0]).put("lon", c[1])
+                .put("heightM", h).put("gone", gone);
+        return a;
+    }
+
+    @Test
+    @DisplayName("the expert's 10 m above anything within 150 m: a 15 m tree in the middle shelters the plot, "
+            + "far away or gone it does not")
+    void sheltered() {
+        assertThat(OtherOptions.roomOnPlot(withHouse(withPlot(80, 80, "all"), 7))).isEqualTo(OtherOptions.Room.FITS);
+        ObjectNode middle = tree(withHouse(withPlot(80, 80, "all"), 7), 40, 40, 15, false);
+        assertThat(OtherOptions.roomOnPlot(middle)).isEqualTo(OtherOptions.Room.SHELTERED);
+        assertThat(run(middle, found(wind(8), null)).wind().status()).isEqualTo(OtherOptions.WindStatus.SHELTERED);
+        // A 10 m tree is allowed (20 m tower − 10 m).
+        assertThat(OtherOptions.roomOnPlot(tree(withHouse(withPlot(80, 80, "all"), 7), 40, 40, 10, false)))
+                .isEqualTo(OtherOptions.Room.FITS);
+        // 300 m away, or cut down: no matter.
+        assertThat(OtherOptions.roomOnPlot(tree(withHouse(withPlot(80, 80, "all"), 7), 340, 40, 15, false)))
+                .isEqualTo(OtherOptions.Room.FITS);
+        assertThat(OtherOptions.roomOnPlot(tree(withHouse(withPlot(80, 80, "all"), 7), 40, 40, 15, true)))
+                .isEqualTo(OtherOptions.Room.FITS);
+        // Their own house counts too: 12 m is taller than 10 m.
+        assertThat(OtherOptions.roomOnPlot(withHouse(withPlot(80, 80, "all"), 12))).isEqualTo(OtherOptions.Room.SHELTERED);
+        // Not far enough from the sides comes first.
+        assertThat(OtherOptions.roomOnPlot(tree(withHouse(withPlot(20, 200, "all"), 7), 10, 100, 15, false)))
+                .isEqualTo(OtherOptions.Room.NO_ROOM);
+    }
+
+    @Test
+    @DisplayName("the report says why when sheltered, and the summary names it")
+    void shelteredPage() {
+        var r = run(tree(withHouse(withPlot(80, 80, "all"), 7), 40, 40, 15, false), found(wind(8), null));
+        var f = new ReportFormat("RO", UnitSystem.METRIC, "RON");
+        String html = new OtherOptionsPage(r, f, new ReportFormat("RO", UnitSystem.METRIC, "USD")).html();
+        assertThat(html).contains("must stand 10" + ReportFormat.NBSP + "m above anything within 150" + ReportFormat.NBSP + "m")
+                .contains("taller than 10" + ReportFormat.NBSP + "m").contains("Distance rules for each country: coming soon");
+    }
+
     @Test
     @DisplayName("the report: NO_ROOM names the distance and a 1 kW turbine coming soon; the country rules are coming soon")
     void windOnPlotPage() {
         var r = run(withPlot(20, 200, "all"), found(wind(8), null));
         var f = new ReportFormat("RO", UnitSystem.METRIC, "RON");
         String html = new OtherOptionsPage(r, f, new ReportFormat("RO", UnitSystem.METRIC, "USD")).html();
-        assertThat(html).contains("no free spot on your plot is 34" + ReportFormat.NBSP + "m from every side")
+        assertThat(html).contains("no free spot on your plot is 30" + ReportFormat.NBSP + "m from every side")
                 .contains("about 1" + ReportFormat.NBSP + "kW").contains("coming soon")
                 .contains("Distance rules for each country: coming soon");
     }

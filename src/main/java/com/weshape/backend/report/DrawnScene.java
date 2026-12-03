@@ -31,14 +31,7 @@ public record DrawnScene(List<double[]> ring, double heightM, String mainId, Lis
         if (main == null) return null;
         List<double[]> lonLat = lonLat(main.path("outline"));
         if (lonLat.size() < 3) return null;
-        double lon0 = 0, lat0 = 0;
-        for (double[] p : lonLat) {
-            lon0 += p[0];
-            lat0 += p[1];
-        }
-        lon0 /= lonLat.size();
-        lat0 /= lonLat.size();
-        Local at = new Local(lon0, lat0);
+        Local at = Local.of(lonLat);
         List<double[]> ring = RoofPlanes.metres(lonLat);
         double height = main.path("heightM").asDouble(BUILDING_M);
 
@@ -155,8 +148,27 @@ public record DrawnScene(List<double[]> ring, double heightM, String mainId, Lis
         return out;
     }
 
+    /** The scene's metres from degrees, as {@link #of} places it: round the middle of their building's corners. */
+    static Local localOf(JsonNode a) {
+        for (JsonNode b : a.path("around")) {
+            if (!b.path("main").asBoolean(false)) continue;
+            List<double[]> lonLat = lonLat(b.path("outline"));
+            return lonLat.size() < 3 ? null : Local.of(lonLat);
+        }
+        return null;
+    }
+
     /** Degrees to metres round one point. */
     record Local(double lon0, double lat0) {
+        static Local of(List<double[]> lonLat) {
+            double lon0 = 0, lat0 = 0;
+            for (double[] p : lonLat) {
+                lon0 += p[0];
+                lat0 += p[1];
+            }
+            return new Local(lon0 / lonLat.size(), lat0 / lonLat.size());
+        }
+
         double[] xy(double lat, double lon) {
             return new double[] {(lon - lon0) * M_PER_DEG * Math.cos(Math.toRadians(lat0)), (lat - lat0) * M_PER_DEG};
         }

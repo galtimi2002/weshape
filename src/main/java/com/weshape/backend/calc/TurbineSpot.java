@@ -31,6 +31,20 @@ public final class TurbineSpot {
      * @param house     the house's corners, [latitude, longitude], or null / empty without one
      */
     public static double farthestFromSides(List<double[]> plot, List<List<double[]>> freeParts, List<double[]> house) {
+        return farthestFromSides(plot, freeParts, house, null);
+    }
+
+    /** A further test of a spot, at [latitude, longitude]. */
+    public interface Check {
+        boolean ok(double lat, double lon);
+    }
+
+    /**
+     * As {@link #farthestFromSides(List, List, List)}, counting only the spots that also pass [check] (null: all of
+     * them). The check is asked only for spots farther from the sides than the best one so far.
+     */
+    public static double farthestFromSides(List<double[]> plot, List<List<double[]>> freeParts, List<double[]> house,
+                                           Check check) {
         if (plot == null || plot.size() < 3) return 0;
         double lat0 = 0, lon0 = 0;
         for (double[] p : plot) {
@@ -65,7 +79,10 @@ public final class TurbineSpot {
                 if (!inside(ring, x, y)) continue;
                 if (home != null && inside(home, x, y)) continue;
                 if (parts != null && !insideAny(parts, x, y)) continue;
-                best = Math.max(best, toSides(ring, x, y));
+                double d = toSides(ring, x, y);
+                if (d <= best) continue;
+                if (check != null && !check.ok(lat0 + y / RoofPlanes.M_PER_DEG, lon0 + x / (RoofPlanes.M_PER_DEG * k))) continue;
+                best = d;
             }
         }
         return best;
@@ -88,7 +105,7 @@ public final class TurbineSpot {
     }
 
     /** Whether (x, y) is inside the ring (even-odd rule). */
-    static boolean inside(List<double[]> ring, double x, double y) {
+    public static boolean inside(List<double[]> ring, double x, double y) {
         boolean in = false;
         for (int i = 0, j = ring.size() - 1; i < ring.size(); j = i++) {
             double[] a = ring.get(i);
@@ -99,7 +116,7 @@ public final class TurbineSpot {
     }
 
     /** Distance from (x, y) to the nearest side of the ring, m. */
-    static double toSides(List<double[]> ring, double x, double y) {
+    public static double toSides(List<double[]> ring, double x, double y) {
         double best = Double.MAX_VALUE;
         for (int i = 0, j = ring.size() - 1; i < ring.size(); j = i++) {
             double[] a = ring.get(j);

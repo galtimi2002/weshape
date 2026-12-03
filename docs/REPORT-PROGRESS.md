@@ -129,14 +129,15 @@ Since then:
      when there are several (Gál Timea, 2026-12-03).
    - Small wind without a drawn plot stays at `Wind.MIN_LAND_M2`, 4,000 m² (an acre: US DOE Small Wind
      Guidebook). A turbine on the roof is never offered; the report says why.
-   - Small wind on a drawn plot (Gál Timea, 2026-12-03, built): the 5 kW turbine (22.8 m to the blade tip)
-     needs a free spot 1.5 × that, 34.2 m, from every side of the plot (New York State towns' usual rule);
+   - Small wind on a drawn plot (Gál Timea, 2026-12-03, built): the 5 kW turbine on its 20 m tower needs a
+     free spot 1.5 × the tower, 30 m, from every side of the plot (the expert's rule [S17], 2026-12-04);
      the plot's shape is looked at, not its m² (`calc/TurbineSpot.java`, docs/drawing-calculations.md §7).
      Without a drawn plot, 4,000 m² as before. The wind limits stay the expert's (4.5 / 5.5 m/s at the hub,
      after the surroundings' factor), which already cover trees and buildings nearby. Coming soon, and said
      so in the report: each country's distance rule, and a smaller turbine (about 1 kW on a lower tower)
-     for plots without room, when that is enough for the home. Still to ask the engineer: the setback from
-     the tower height or the total height, and which 1 kW turbine and tower.
+     for plots without room, when that is enough for the home. Still to ask the engineer: which 1 kW turbine
+     and tower. The expert's "blades at least 10 m above anything within 150 m" [S17] is used too (2026-12-04):
+     nothing taller than 10 m within 150 m of the spot, or the report says the plot is too sheltered.
 
 ## Open items
 

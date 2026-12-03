@@ -29,18 +29,18 @@ public class TurbineSpotTest {
     }
 
     @Test
-    @DisplayName("a long, narrow plot of 4,000 m² (20 × 200 m): only 10 m, far short of the 34.2 m a 5 kW turbine needs")
+    @DisplayName("a long, narrow plot of 4,000 m² (20 × 200 m): only 10 m, far short of the 30 m a 5 kW turbine needs")
     void narrow() {
         double d = TurbineSpot.farthestFromSides(rect(0, 0, 20, 200), null, null);
         assertThat(d).isCloseTo(10, within(0.5));
-        assertThat(d).isLessThan(Wind.setbackM(20, Wind.ROTOR_M));
+        assertThat(d).isLessThan(Wind.setbackM(20));
     }
 
     @Test
-    @DisplayName("the 5 kW turbine: 20 m tower and half of a 5.6 m rotor = 22.8 m, × 1.5 = 34.2 m from every side")
+    @DisplayName("the 5 kW turbine on its 20 m tower: × 1.5 = 30 m from every side (the expert's rule)")
     void setback() {
-        assertThat(Wind.totalHeightM(20, Wind.ROTOR_M)).isCloseTo(22.8, within(1e-9));
-        assertThat(Wind.setbackM(20, Wind.ROTOR_M)).isCloseTo(34.2, within(1e-9));
+        assertThat(Wind.setbackM(20)).isCloseTo(30, within(1e-9));
+        assertThat(Wind.setbackM(30)).isCloseTo(45, within(1e-9));
     }
 
     @Test
@@ -62,6 +62,17 @@ public class TurbineSpotTest {
     void freeMiddle() {
         double d = TurbineSpot.farthestFromSides(rect(0, 0, 120, 120), List.of(rect(40, 40, 40, 40)), null);
         assertThat(d).isCloseTo(60, within(0.5));
+    }
+
+    @Test
+    @DisplayName("a further check (the trees and buildings around): only the spots that pass it count")
+    void check() {
+        double k = RoofPlanes.M_PER_DEG * Math.cos(Math.toRadians(LAT));
+        // Only spots within 20 m of the west side pass: the best of them is 20 m in.
+        TurbineSpot.Check west = (lat, lon) -> (lon - LON) * k <= 20;
+        assertThat(TurbineSpot.farthestFromSides(rect(0, 0, 100, 100), null, null, west)).isCloseTo(20, within(0.5));
+        assertThat(TurbineSpot.farthestFromSides(rect(0, 0, 100, 100), null, null, (lat, lon) -> false)).isZero();
+        assertThat(TurbineSpot.farthestFromSides(rect(0, 0, 100, 100), null, null, null)).isCloseTo(50, within(0.5));
     }
 
     @Test

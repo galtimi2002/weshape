@@ -76,6 +76,10 @@ public final class OtherOptionsPage {
                 case NO_ROOM -> "Not shown: no free spot on your plot is " + f.roundLength(OtherOptions.WIND_SETBACK_M)
                         + " from every side of it. A smaller turbine (about 1" + NBSP + "kW, on a lower tower), for when that "
                         + "is enough for your home: coming soon.";
+                case SHELTERED -> "Not shown: the turbine on its " + f.roundLength(Resources.TOWER_M) + " tower must stand "
+                        + f.roundLength(Wind.CLEARANCE_M) + " above anything within " + f.roundLength(Wind.CLEARANCE_RADIUS_M)
+                        + ", and every free spot on your plot has a building or tree taller than "
+                        + f.roundLength(Wind.tallestAroundM(Resources.TOWER_M)) + " that close. They slow and stir up the wind.";
                 case SHOWN -> "";
             });
             countryRules(b, w);
@@ -104,19 +108,19 @@ public final class OtherOptionsPage {
 
     /**
      * How far from the plot's sides, where the land was looked at. Each country's own rule is coming soon; until
-     * then New York State towns' usual 1.5 × the height to the blade tip (Gál Timea, 2026-12-03).
+     * then the expert's 1.5 × the tower height [S17] (Gál Timea, 2026-12-04).
      */
     private void countryRules(StringBuilder b, WindResult w) {
         var s = w.status();
         if (s != OtherOptions.WindStatus.SHOWN && s != OtherOptions.WindStatus.NO_LAND
-                && s != OtherOptions.WindStatus.NO_ROOM) return;
+                && s != OtherOptions.WindStatus.NO_ROOM && s != OtherOptions.WindStatus.SHELTERED) return;
         b.append("<p class=\"small\">").append(esc(COUNTRY_RULES.replace("{d}", f.roundLength(OtherOptions.WIND_SETBACK_M))
-                .replace("{h}", f.roundLength(Wind.totalHeightM(Resources.TOWER_M, Wind.ROTOR_M))))).append("</p>");
+                .replace("{h}", f.roundLength(Resources.TOWER_M)))).append("</p>");
     }
 
     static final String COUNTRY_RULES = "Distance rules for each country: coming soon. Until then the turbine is kept at "
-            + "least {d} from every side of the plot, one and a half times its height to the blade tip ({h}), the usual "
-            + "rule in New York State towns. Your local rules decide: ask before buying.";
+            + "least {d} from every side of the plot, one and a half times its {h} tower, a common rule. Your local "
+            + "rules decide: ask before buying.";
 
     /**
      * Why no turbine on the roof of the house, said every time, as people often ask (Gál Timea,

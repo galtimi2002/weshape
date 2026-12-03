@@ -11,6 +11,7 @@ import com.weshape.backend.calc.Hydro;
 import com.weshape.backend.calc.Payback;
 import com.weshape.backend.calc.Range;
 import com.weshape.backend.calc.SelfConsumption;
+import com.weshape.backend.calc.Shading;
 import com.weshape.backend.calc.TurbineSpot;
 import com.weshape.backend.calc.Wind;
 import com.weshape.backend.prices.CountryTable;
@@ -62,8 +63,11 @@ public final class OtherOptions {
 
     // ------------------------------------------------------------------ wind
 
-    /** {@code NO_ROOM}: the plot is drawn, but no free spot on it is far enough from its sides. */
-    public enum WindStatus { SHOWN, NOT_OWNER, NO_WIND_DATA, TOO_LITTLE_WIND, NO_LAND, NO_ROOM }
+    /**
+     * {@code NO_ROOM}: the plot is drawn, but no free spot on it is far enough from its sides; {@code SHELTERED}: there
+     * are such spots, but something within 150 m of each is too tall for the tower.
+     */
+    public enum WindStatus { SHOWN, NOT_OWNER, NO_WIND_DATA, TOO_LITTLE_WIND, NO_LAND, NO_ROOM, SHELTERED }
 
     /**
      * @param usedKwh  the turbine's electricity used at home (the rest is worth 0)
@@ -146,9 +150,10 @@ public final class OtherOptions {
         Resources.Hub hub = Resources.windHub(a, found);
         if (hub == null) return emptyWind(WindStatus.NO_WIND_DATA, null);
         if (hub.verdict() == Wind.Verdict.TOO_LOW) return emptyWind(WindStatus.TOO_LITTLE_WIND, hub);
-        Boolean room = roomOnPlot(a);
-        if (!Boolean.TRUE.equals(room) && !enoughLand(a)) {
-            return emptyWind(room == null ? WindStatus.NO_LAND : WindStatus.NO_ROOM, hub);
+        Room room = roomOnPlot(a);
+        if (room != Room.FITS && !enoughLand(a)) {
+            return emptyWind(room == null ? WindStatus.NO_LAND
+                    : room == Room.SHELTERED ? WindStatus.SHELTERED : WindStatus.NO_ROOM, hub);
         }
 
         Range kwh = Wind.annualKwh(WIND_KW);
@@ -177,7 +182,7 @@ public final class OtherOptions {
      */
     static boolean enoughLand(JsonNode a) {
         var spaces = texts(a, "spaces");
-        boolean plotDrawn = roomOnPlot(a) != null;
+        boolean plotDrawn = plotDrawn(a);
         for (String space : new String[]{"land", "garden"}) {
             if (!spaces.contains(space) || (plotDrawn && space.equals("garden"))) continue;
             JsonNode size = a.path("sizes").path(space);
@@ -188,20 +193,25 @@ public final class OtherOptions {
         return false;
     }
 
-    /** How far the 5 kW turbine stands from every side of the plot, m (1.5 × 22.8 m to the blade tip). */
-    public static final double WIND_SETBACK_M = Wind.setbackM(Resources.TOWER_M, Wind.ROTOR_M);
+    /** How far the 5 kW turbine stands from every side of the plot, m: 1.5 × its 20 m tower = 30 m [expert, S17]. */
+    public static final double WIND_SETBACK_M = Wind.setbackM(Resources.TOWER_M);
+
+    /** Whether the turbine has a spot on the plot drawn. */
+    enum Room { FITS, NO_ROOM, SHELTERED }
 
     /**
-     * Whether the 5 kW turbine has a spot on the plot drawn, {@link #WIND_SETBACK_M} from every side, on the free
-     * part of the garden and not on the house (Gál Timea, 2026-12-03); null when the app gave no plot with its
-     * garden's free part (a block of flats, no garden, an older assessment): then the m² decide.
+     * Whether the 5 kW turbine has a spot on the plot drawn (Gál Timea, 2026-12-03/04, the expert's rules [S17]): on the
+     * free part of the garden, not on the house, {@link #WIND_SETBACK_M} from every side of the plot, and with nothing
+     * taller than {@link Wind#tallestAroundM} (10 m below the top of the tower) within 150 m: the buildings and trees
+     * the map shows (with the heights the person gave), what they marked new, and their own building. Null when the
+     * app gave no plot with its garden's free part (a block of flats, no garden, an older assessment): then the m²
+     * decide.
      */
-    static Boolean roomOnPlot(JsonNode a) {
-        if (a.path("noPlot").asBoolean(false) || !texts(a, "spaces").contains("garden")) return null;
+    static Room roomOnPlot(JsonNode a) {
+        if (!plotDrawn(a)) return null;
         List<double[]> plot = corners(a.path("plot"));
         String free = a.path("gardenFree").asText("");
-        if (plot.size() < 3 || free.isEmpty()) return null;
-        if (free.equals("none")) return false;
+        if (free.equals("none")) return Room.NO_ROOM;
         List<List<double[]>> parts = null;
         if (free.equals("part")) {
             parts = new ArrayList<>();
@@ -215,7 +225,43 @@ public final class OtherOptions {
                 if (p.isArray() && p.size() >= 2) house.add(new double[]{p.get(1).asDouble(), p.get(0).asDouble()});
             }
         }
-        return TurbineSpot.farthestFromSides(plot, parts, house) >= WIND_SETBACK_M;
+        if (TurbineSpot.farthestFromSides(plot, parts, house) < WIND_SETBACK_M) return Room.NO_ROOM;
+        TurbineSpot.Check clear = clearOfObstacles(a);
+        if (clear == null) return Room.FITS;
+        return TurbineSpot.farthestFromSides(plot, parts, house, clear) >= WIND_SETBACK_M ? Room.FITS : Room.SHELTERED;
+    }
+
+    /** A garden on a plot drawn in the app, with the free part said. */
+    static boolean plotDrawn(JsonNode a) {
+        return !a.path("noPlot").asBoolean(false) && texts(a, "spaces").contains("garden")
+                && corners(a.path("plot")).size() >= 3 && !a.path("gardenFree").asText("").isEmpty();
+    }
+
+    /** Whether nothing within 150 m of a spot is taller than the tower allows; null when nothing around is known. */
+    static TurbineSpot.Check clearOfObstacles(JsonNode a) {
+        DrawnScene scene = DrawnScene.of(a);
+        DrawnScene.Local at = DrawnScene.localOf(a);
+        if (scene == null || at == null) return null;
+        double tallest = Wind.tallestAroundM(Resources.TOWER_M);
+        List<Shading.Obstacle> tall = new ArrayList<>();
+        for (Shading.Obstacle o : scene.obstacles()) {
+            if (o.top() > tallest) tall.add(o);
+        }
+        if (scene.own().top() > tallest) tall.add(scene.own());
+        if (tall.isEmpty()) return (lat, lon) -> true;
+        return (lat, lon) -> {
+            double[] p = at.xy(lat, lon);
+            for (Shading.Obstacle o : tall) {
+                if (distance(o, p[0], p[1]) <= Wind.CLEARANCE_RADIUS_M) return false;
+            }
+            return true;
+        };
+    }
+
+    /** From (x, y) to the obstacle, m: to a block's nearest side (0 inside it), to a tree's crown. */
+    static double distance(Shading.Obstacle o, double x, double y) {
+        if (o.ring() == null) return Math.max(0, Math.hypot(x - o.cx(), y - o.cy()) - o.radius());
+        return TurbineSpot.inside(o.ring(), x, y) ? 0 : TurbineSpot.toSides(o.ring(), x, y);
     }
 
     /** [latitude, longitude] corners. */

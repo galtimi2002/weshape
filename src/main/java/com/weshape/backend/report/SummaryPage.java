@@ -262,6 +262,7 @@ public final class SummaryPage {
                 case TOO_LITTLE_WIND -> "too little wind at a 20 m tower here";
                 case NO_LAND -> "it needs open land of about an acre";
                 case NO_ROOM -> "no free spot on the plot is far enough from its sides; a smaller turbine is coming soon";
+                case SHELTERED -> "buildings or trees within 150 m are too tall for a 20 m tower";
                 case SHOWN -> null;
             };
             if (wind != null) out.add(new Left("Small wind turbine", wind));
