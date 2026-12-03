@@ -161,7 +161,7 @@ public final class SummaryPage {
         for (Scored s : all) {
             Candidate c = s.candidate();
             boolean addOn = r.addOns().contains(s);
-            // Add-ons go on counting: the option pages carry the same numbers (Timi, 2026-11-22).
+            // Add-ons go on counting: the option pages carry the same numbers (Gál Timea, 2026-11-22).
             b.append("<tr><td>").append(++i).append("</td><td>").append(esc(c.name()));
             if (addOn) b.append(" <span class=\"why\">(add-on)</span>");
             b.append("</td><td class=\"r\">").append(esc(f.moneyRange(c.price().low(), c.price().high())))

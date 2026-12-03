@@ -1,6 +1,6 @@
 # How precise the payback can be
 
-**Date:** 14 November 2026. **Agreed with:** Timi.
+**Date:** 14 November 2026. **Agreed with:** Gál Timea.
 
 ## Problem
 

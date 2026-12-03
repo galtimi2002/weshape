@@ -1,6 +1,6 @@
 # Decision: firewood questions and missing data (12 November 2026)
 
-Agreed with Timi.
+Agreed with Gál Timea.
 
 ## Questions
 
@@ -50,7 +50,7 @@ List exactly what was missing, so the person sees whether it was one thing or ma
 
 ## Status
 
-**Built in the app (13 November 2026), agreed with Timi:**
+**Built in the app (13 November 2026), agreed with Gál Timea:**
 - the m³ note under the amount; "What wood do you burn?" and "How much does 1 m³ of firewood
   cost?" (with the currency picker), shown once an amount is entered;
 - no separate why-note: the step's own note already says it ("Ebből számoljuk ki, mennyi hőt kapsz

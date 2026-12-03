@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * The planes of a home's roof, from its outline on the map and the roof the person drew in the
- * app's 3D step (Timi, 2026-11-30): how large each plane is and which way it faces, so the
+ * app's 3D step (Gál Timea, 2026-11-30): how large each plane is and which way it faces, so the
  * rooftop solar no longer stands on the "small / medium / large" buttons and a compass answer.
  *
  * <p>The roof is taken over the whole outline, its ridge along the longer side of the smallest

@@ -1,7 +1,7 @@
 package com.weshape.backend.calc;
 
 /**
- * Wood pellets as people buy them (decided with Timi, 2026-11-21): mostly in bags (15 kg in Europe,
+ * Wood pellets as people buy them (decided with Gál Timea, 2026-11-21): mostly in bags (15 kg in Europe,
  * 40 lb in the US, other sizes typed by the person), or by weight in kg, tonnes, or US short tons
  * (907 kg). Everything is turned into kg; the energy uses {@link Boiler#PELLETS_KWH_PER_TONNE}.
  */

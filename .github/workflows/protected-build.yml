@@ -1,6 +1,6 @@
 name: Build protected areas
 
-# Builds the protected areas the report checks (Timi, 2026-12-01): Natura 2000 end 2024 and the Nationally
+# Builds the protected areas the report checks (Gál Timea, 2026-12-01): Natura 2000 end 2024 and the Nationally
 # designated areas of July 2026 (both EEA, CC BY 4.0), and outside Europe the OpenStreetMap protected areas
 # through Overture Maps (ODbL); in the USA PAD-US 4.1 (USGS, public
 # domain), in Canada CPCAD (Open Government Licence - Canada), in Australia CAPAD (CC BY 4.0); as vector tiles at zoom 10, and uploads them to R2:

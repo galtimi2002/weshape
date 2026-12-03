@@ -4,7 +4,7 @@ import java.util.Map;
 
 /**
  * Biogas from the person's animals and food waste. The app asks only the kind of animal and how many
- * (decided with Timi, docs/decisions/2026-11-19-question-changes.md); the manure is worked out here.
+ * (decided with Gál Timea, docs/decisions/2026-11-19-question-changes.md); the manure is worked out here.
  *
  * <p>Manure that can be collected, kg a day per animal, and biogas per kg of fresh manure, m³: the low
  * ends are those of small household digesters [S22] (20 kg a day ≈ 3–5 stabled cattle, 8–12 pigs or

@@ -21,7 +21,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Log (wood gasification) and pellet boilers, decided with Timi on 2026-11-22
+ * Log (wood gasification) and pellet boilers, decided with Gál Timea on 2026-11-22
  * (docs/decisions/2026-11-22-boilers.md):
  *
  * <ul>

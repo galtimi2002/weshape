@@ -1,6 +1,6 @@
 # Options, step 7: small wind, micro-hydro, biogas, clean cooking
 
-Date: 2026-11-22. With Timi, in one round of questions. One page, a part for each; where one does not
+Date: 2026-11-22. With Gál Timea, in one round of questions. One page, a part for each; where one does not
 apply, a line says why. Code: `report/OtherOptions`, `report/OtherOptionsPage`.
 
 - **Small wind:** a **5 kW turbine on a 20 m tower** (the tower is the resource table's, part of the

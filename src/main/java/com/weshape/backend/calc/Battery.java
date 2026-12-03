@@ -75,7 +75,7 @@ public final class Battery {
     }
 
     /**
-     * Advice from the app's answers (decided with Timi, docs/decisions/2026-11-14-power-cuts-back.md),
+     * Advice from the app's answers (decided with Gál Timea, docs/decisions/2026-11-14-power-cuts-back.md),
      * row by row from the expert's table (section 4):
      * <ul>
      *   <li>no grid → off-grid; wants full independence → off-grid where {@link #offGridPossible} allows it;</li>
@@ -109,7 +109,7 @@ public final class Battery {
     }
 
     /**
-     * Whether full independence of the grid can be offered (decided with Timi,
+     * Whether full independence of the grid can be offered (decided with Gál Timea,
      * docs/decisions/2026-11-19-question-changes.md): yes, unless the power goes out most days for hours or
      * longer; "most days, under an hour" is the worst case still allowed. The app does not ask "fully
      * independent?" when this is false.

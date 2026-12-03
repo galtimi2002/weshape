@@ -114,7 +114,7 @@ weshape:
   trees:
     overpass:
       # Single trees mapped in OpenStreetMap. Off: the public Overpass server does not allow
-      # commercial use (Timi, 2026-11-29: only what is allowed). Turn on only with a server whose
+      # commercial use (Gál Timea, 2026-11-29: only what is allowed). Turn on only with a server whose
       # terms allow it (OVERPASS_URL), e.g. our own or a paid one.
       enabled: ${TREES_ENABLED:false}
       url: ${OVERPASS_URL:https://overpass-api.de/api/interpreter}

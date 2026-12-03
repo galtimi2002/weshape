@@ -1,6 +1,6 @@
 # The last pages, and the day the answers were started
 
-Decided with Timi, 2026-11-22.
+Decided with Gál Timea, 2026-11-22.
 
 ## Two pages at the end (after the sensitivity page)
 

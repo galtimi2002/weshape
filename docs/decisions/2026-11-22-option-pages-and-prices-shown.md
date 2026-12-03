@@ -1,6 +1,6 @@
 # Option pages only for ranked options; how prices are shown
 
-Decided with Timi, 2026-11-22.
+Decided with Gál Timea, 2026-11-22.
 
 ## Option pages
 

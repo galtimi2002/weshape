@@ -1,8 +1,8 @@
 # The report, step 2: resource data at the address
 
-Date: 2026-11-22. With Timi, question by question. The table comes after "Your situation"; under it, a
+Date: 2026-11-22. With Gál Timea, question by question. The table comes after "Your situation"; under it, a
 short note for each resource says where the value comes from, which limits were used and how far it
-can be trusted, so the reader sees how carefully it was worked out (Timi's wish).
+can be trusted, so the reader sees how carefully it was worked out (Gál Timea's wish).
 
 | | Value | Limits and result | Confidence |
 |---|---|---|---|

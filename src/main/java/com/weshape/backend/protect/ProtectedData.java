@@ -22,7 +22,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * Protected areas around a place (Timi, 2026-12-01): is it inside one, or within {@value #NEAR_M} m of one?
+ * Protected areas around a place (Gál Timea, 2026-12-01): is it inside one, or within {@value #NEAR_M} m of one?
  * The areas are vector tiles at zoom {@value #ZOOM} built by the "Build protected areas" workflow
  * (tool/protected_build.py) and kept in the same R2 bucket as the wind data under protected/tiles/:
  * <ul>
@@ -66,7 +66,7 @@ public class ProtectedData {
     public enum Source { NATURA_2000, NATIONAL, OPENSTREETMAP, COUNTRY }
 
     /**
-     * Official national protected-area data outside Europe (Timi, 2026-12-03): its source number in the tiles, the
+     * Official national protected-area data outside Europe (Gál Timea, 2026-12-03): its source number in the tiles, the
      * country (ISO code) and the source line of the report. Built by tool/protected_build.py; the build lists the
      * countries it holds in areas.sources.json ("national").
      */

@@ -21,7 +21,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Heat pumps (air-to-water; ground-source where there is a garden or land), decided with Timi on 2026-11-22
+ * Heat pumps (air-to-water; ground-source where there is a garden or land), decided with Gál Timea on 2026-11-22
  * (docs/decisions/2026-11-22-heat-pump.md):
  *
  * <ul>

@@ -1,7 +1,7 @@
 package com.weshape.backend.calc;
 
 /**
- * Payback and the cash of the years, decided with Timi (docs/decisions/2026-11-14-payback-precision.md,
+ * Payback and the cash of the years, decided with Gál Timea (docs/decisions/2026-11-14-payback-precision.md,
  * docs/decisions/2026-11-22-rooftop-solar.md):
  *
  * <ul>
@@ -14,7 +14,7 @@ package com.weshape.backend.calc;
  */
 public final class Payback {
 
-    /** The energy price rises this much a year [Decided with Timi, 2026-11-22]. */
+    /** The energy price rises this much a year [Decided with Gál Timea, 2026-11-22]. */
     public static final double PRICE_GROWTH = 0.03;
     /** Solar panels make about 0.5% less each year [expert input, section 11: 0.5–0.8%]. */
     public static final double PV_DEGRADATION = 0.005;

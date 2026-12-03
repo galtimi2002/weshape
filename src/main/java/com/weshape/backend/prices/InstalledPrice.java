@@ -8,7 +8,7 @@ import java.util.Set;
 
 /**
  * Equipment prices (the equipment with its mounting and cables, taxes included, before grants; no
- * installation work), decided with Timi on 2026-11-22 (docs/decisions/2026-11-22-equipment-prices.md):
+ * installation work), decided with Gál Timea on 2026-11-22 (docs/decisions/2026-11-22-equipment-prices.md):
  * European shop prices, November 2026 (docs/research/equipment-prices.md), converted with the World Bank
  * exchange rates ({@link CountryTable}) for every country; a currency without a rate stays in euros converted
  * to US dollars, and says so. Installation is not included: quotes from partner installers come later.
@@ -63,7 +63,7 @@ public final class InstalledPrice {
     /**
      * Rooftop PV equipment per watt (panels, inverter, mounting, cables), the same for every country: European shops,
      * November 2026, €450–900 per kWp (docs/research/equipment-prices.md: E1, E2). Installation is not included
-     * (Timi, 2026-11-22: quotes from partner installers come later).
+     * (Gál Timea, 2026-11-22: quotes from partner installers come later).
      */
     static Band rooftopBand(String country, CountryTable.Income income) {
         return new Band(Range.of(0.45, 0.90), "EUR", EUROPEAN_SHOPS);
@@ -83,7 +83,7 @@ public final class InstalledPrice {
     }
 
     /**
-     * A home battery, installed, per kWh of capacity, in {@code currency} (decided with Timi, 2026-11-22,
+     * A home battery, installed, per kWh of capacity, in {@code currency} (decided with Gál Timea, 2026-11-22,
      * docs/decisions/2026-11-22-battery.md): South Africa the expert's example (about R8,500/kWh, taken as
      * R7,500–9,500); elsewhere the expert's band by income group: low and lower-middle income $200–300
      * ("under $300", from $200 [Judgement]), every other country $300–600; income not known $200–600.

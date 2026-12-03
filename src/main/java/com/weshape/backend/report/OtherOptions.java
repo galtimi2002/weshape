@@ -24,7 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Small wind, micro-hydro, biogas and clean cooking, decided with Timi on 2026-11-22
+ * Small wind, micro-hydro, biogas and clean cooking, decided with Gál Timea on 2026-11-22
  * (docs/decisions/2026-11-22-wind-water-biogas-cooking.md). The resource table ({@link Resources}) already
  * says where wind, water and biogas can apply; these work out what they would give.
  *
@@ -50,7 +50,7 @@ import java.util.Set;
  */
 public final class OtherOptions {
 
-    /** The turbine, kW, and its tower, m [Decided with Timi]. */
+    /** The turbine, kW, and its tower, m [Decided with Gál Timea]. */
     public static final double WIND_KW = 5;
     /** Small wind and biogas: nothing is bought again within the 20 years [expert §11: about 20 years]. */
     public static final int LIFETIME_YEARS = 20;

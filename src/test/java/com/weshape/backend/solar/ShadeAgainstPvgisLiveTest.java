@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 /**
- * Our shade against PVGIS's own (Timi, 2026-11-30): the same buildings and trees given to PVGIS as a
+ * Our shade against PVGIS's own (Gál Timea, 2026-11-30): the same buildings and trees given to PVGIS as a
  * horizon of its own ("userhorizon"), and the PV output compared with an open horizon. Asks PVGIS over
  * the internet, so it runs only when asked: {@code PVGIS_LIVE=1 mvn test -Dtest=ShadeAgainstPvgisLiveTest}.
  * Prints both numbers.

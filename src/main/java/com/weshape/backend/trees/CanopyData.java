@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
  * CC BY 4.0), an open bucket of cloud-optimised GeoTIFFs, one per zoom-10 map square
  * ({@code chm/<quadkey>.tif}, Web Mercator, 8-bit, metres). Only the few 512-pixel blocks around
  * a place are read. The tops of the trees (the highest point of each crown) become single
- * trees with their heights (Timi, 2026-11-29): trees the map has not been told about.
+ * trees with their heights (Gál Timea, 2026-11-29): trees the map has not been told about.
  */
 @Service
 public class CanopyData {
@@ -34,7 +34,7 @@ public class CanopyData {
     public static final String ATTRIBUTION = "Tree heights: <a href=\"https://registry.opendata.aws/dataforgood-fb-forestsv2/\" "
             + "target=\"_blank\" rel=\"noopener\">Meta and WRI canopy height maps</a> (CC BY 4.0)";
 
-    /** At most 3 m is a hedge or a bush, not a tree that shades (Timi, 2026-11-29: only taller than 3 m). */
+    /** At most 3 m is a hedge or a bush, not a tree that shades (Gál Timea, 2026-11-29: only taller than 3 m). */
     public static final int MIN_TREE_M = 4;
     /** A crown's top is the highest point within this, m. */
     static final double TOP_RADIUS_M = 2.0;

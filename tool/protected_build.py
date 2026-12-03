@@ -1,4 +1,4 @@
-"""Builds the protected areas for the report (Timi, 2026-12-01): one newline-delimited GeoJSON of every protected
+"""Builds the protected areas for the report (Gál Timea, 2026-12-01): one newline-delimited GeoJSON of every protected
 area polygon, with what the backend needs (ProtectedData.java), for tippecanoe.
 
 Usage: python3 tool/protected_build.py <work folder> <Overture release, e.g. 2026-11-19.0> <out.geojsons>
@@ -8,7 +8,7 @@ The two EEA files are taken from the work folder when they are there: a .gpkg (o
 (for when the EEA data server cannot be reached; see the workflow). Without them the script downloads them from the
 EEA server itself. When that fails too (on 2026-12-01..03 the EEA's systems were down), the build goes on with
 OpenStreetMap only and writes "eea": false in <out>.json; the backend then uses OpenStreetMap everywhere and says the
-check may be incomplete (Timi, 2026-12-03). Run the workflow again once the EEA is back.
+check may be incomplete (Gál Timea, 2026-12-03). Run the workflow again once the EEA is back.
 
 Sources
   Natura 2000 (vector), version end 2024, EEA          CC BY 4.0, DG ENV          src 0, all strict
@@ -33,7 +33,7 @@ Sources
                                                         Australia
   Not the WDPA (Protected Planet): its terms do not allow commercial use.
 
-Official national data outside Europe (Timi, 2026-12-03): each country whose data was built is listed in
+Official national data outside Europe (Gál Timea, 2026-12-03): each country whose data was built is listed in
 <out>.json under "national" (e.g. ["US"]); there the backend uses only that country's data. A national source that
 cannot be downloaded is left out with a warning, like the EEA.
 

@@ -1,6 +1,6 @@
 # What the home uses and pays today (the baseline)
 
-**Date:** 21 November 2026. **Agreed with:** Timi. Step 2 of building the report (page 2 of the
+**Date:** 21 November 2026. **Agreed with:** Gál Timea. Step 2 of building the report (page 2 of the
 sample, "Energy baseline" and "Price assumptions"). Everything else (savings, payback, CO₂ saved) is
 measured against this. Status: decided; the climate data is being prepared, the calculation is next.
 

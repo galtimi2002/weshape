@@ -1,7 +1,7 @@
 package com.weshape.backend.calc;
 
 /**
- * District heating from the bill (decided with Timi, 2026-11-21): the heat a month in the unit on the
+ * District heating from the bill (decided with Gál Timea, 2026-11-21): the heat a month in the unit on the
  * bill, Gcal in Romania, GJ in Hungary, MWh or kWh elsewhere, turned into kWh. Where the bill does not
  * say (paid by m² or a flat fee), only the amount paid is known.
  */

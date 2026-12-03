@@ -13,7 +13,7 @@ package com.weshape.backend.calc;
  * Smaller systems, without a battery: measured in 144 households (JRC, Huld, Ruf and Heilscher 2014
  * [P5]): a system making 1/3 of the year's use 60–90% used at home, 1/2 of it 40–60%, all of it 20–40%.
  * Between these points the share is taken on a straight line; below 1/3 it stays at the 1/3 value
- * (on the safe side). Decided with Timi, 2026-11-22.
+ * (on the safe side). Decided with Gál Timea, 2026-11-22.
  * <p>A larger system [Judgement, WeShape] does not raise the kWh used at home, so the share falls as
  * 1 ÷ ratio (on the safe side). Never more than {@link #MAX_SHARE}.
  */

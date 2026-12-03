@@ -13,7 +13,7 @@ import java.util.Optional;
 
 /**
  * Exchange rates and income groups by country, from the World Bank (built by
- * {@link CountryTableBuilder}, decided with Timi on 2026-11-22: docs/decisions/2026-11-22-rooftop-solar.md).
+ * {@link CountryTableBuilder}, decided with Gál Timea on 2026-11-22: docs/decisions/2026-11-22-rooftop-solar.md).
  *
  * <pre>
  * # source: World Bank WDI PA.NUS.FCRF (LCU per US$, period average); income groups ...

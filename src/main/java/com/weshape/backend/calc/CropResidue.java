@@ -5,7 +5,7 @@ import java.util.Map;
 /**
  * What stays on the person's own fields after the harvest (maize stalks and cobs, straw, sunflower
  * stalks, prunings) and the heat it holds. The app asks the crop and the area in hectares or acres
- * (decided with Timi, docs/decisions/2026-11-19-question-changes.md).
+ * (decided with Gál Timea, docs/decisions/2026-11-19-question-changes.md).
  *
  * <p>Residue, tonnes of dry matter a hectare [Reference, crop residue ratios]: maize 5–8, wheat or barley
  * 3–5, sunflower 3–5, rapeseed 3–5, vineyard or orchard prunings 1.5–3. Not all of it should be

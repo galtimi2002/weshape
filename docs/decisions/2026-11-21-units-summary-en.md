@@ -137,4 +137,4 @@ material tell how much load the roof can take. Insulation and windows stay with 
 
 ## Still to discuss (not built)
 
-- The report and sending the answers to the backend: Timi sends what the report must look like.
+- The report and sending the answers to the backend: Gál Timea sends what the report must look like.

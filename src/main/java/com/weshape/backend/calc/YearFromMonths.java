@@ -2,7 +2,7 @@ package com.weshape.backend.calc;
 
 /**
  * A year of use from the bills of three months, by the season of those months and the climate of
- * the place (decided with Timi, 2026-11-21: docs/decisions/2026-11-21-baseline-today.md).
+ * the place (decided with Gál Timea, 2026-11-21: docs/decisions/2026-11-21-baseline-today.md).
  *
  * <p>Each month's share of the year is a part that is the same every month and parts that follow
  * the month's heating or cooling need (its share of the year's degree days, {@link DegreeDays}).

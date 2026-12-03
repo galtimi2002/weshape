@@ -1,4 +1,4 @@
-# Units that differ by country (decided with Timi, 2026-11-21)
+# Units that differ by country (decided with Gál Timea, 2026-11-21)
 
 ## Decided and built
 
@@ -29,29 +29,29 @@
   fields. Fields of crops start on acres in US units, 亩 in China, hectares elsewhere. Backend
   `CropResidue.AreaUnit`.
 
-- **Pellets** (Timi, 14:11): bags (15 kg; 40 lb in US units; the bag's weight can be typed), kg,
+- **Pellets** (Gál Timea, 14:11): bags (15 kg; 40 lb in US units; the bag's weight can be typed), kg,
   tonnes, and in US units the US ton (907 kg). Backend `Pellets`, about 5 kWh/kg. (It was tonnes only
   before because the backend calculation used tonnes, not because people buy them that way.)
 
-## Agreed (Timi, 13:53) and built
+## Agreed (Gál Timea, 13:53) and built
 
 - Dot or comma typed is the decimal mark, shown the language's way (comma in Hungarian, dot in
   English); the "did you mean 1200?" note only where a thousands separator was likely meant (amounts
   that are normally large, like kWh or m³ a month).
 - Units follow only the person's choice, not the country (the Romanian litre default goes); the report
   is exported in the units it was filled in.
-- The gas bill unit starts on m³ and the person switches to what their bill says (Timi, 14:43); it is
+- The gas bill unit starts on m³ and the person switches to what their bill says (Gál Timea, 14:43); it is
   not a metric/US question, so the country and the unit system do not pick it.
-- Pellets are a source of their own beside "firewood or charcoal" (Timi, 14:43), so nobody types 0 for
+- Pellets are a source of their own beside "firewood or charcoal" (Gál Timea, 14:43), so nobody types 0 for
   the one they do not use; old saves with pellets typed get the pellets source.
-- "Next" stays off until everything on a page is answered (Timi, 14:41), also on the gas page (the
+- "Next" stays off until everything on a page is answered (Gál Timea, 14:41), also on the gas page (the
   unit, then each month) and the fuels page (firewood, pellets, bottles, district heating). This
   replaces 2026-11-12-firewood-and-missing-data ("continue after a warning"). "I don't know" for the
   kind of wood counts as an answer.
 - Switching units with a report under way: a red warning that the report must start again; only if
   accepted.
 
-## Assessing another place (Timi, 14:50)
+## Assessing another place (Gál Timea, 14:50)
 
 "Assess this place" on the map with an assessment of another place under way asks first: finish the
 started one (back to where it stopped; the new place is left out) or start a new one here (the old one
@@ -59,14 +59,14 @@ is deleted, it cannot be brought back). Closing the question stays on the map. I
 nothing is started yet, for the same place, or when the assessment itself sent the person to the map
 to pick its place.
 
-## Roof load (Timi, 15:05)
+## Roof load (Gál Timea, 15:05)
 
 The building's type, age, material and renovation are asked of everyone for whom the roof is in play
 (roof picked as a free space, or "not sure"), not only of those who heat: after the sizes, with notes
 saying they are for the roof's load. Insulation and windows stay with heating.
 
 Electricity under 50 kWh in a month gets a note ("very little for a home, is this right?"); it does
-not stop the person, as an empty or holiday home can use that little (Timi, 15:13).
+not stop the person, as an empty or holiday home can use that little (Gál Timea, 15:13).
 
 ## Gas values: how they were worked out, what is uncertain
 
@@ -77,7 +77,7 @@ is ours (Slovakia's from a finance site). Ukraine and Russia: billed by volume, 
 worked back from the net 8,000–8,250 kcal/m³ and the GOST 5542 minimum. Every country's source is in the
 English summary and above each row of GasBill.KWH_PER_M3.
 
-## Bills and calendars (Timi, 16:05)
+## Bills and calendars (Gál Timea, 16:05)
 
 - **Bills that are not monthly** (two months in Italy, Portugal, parts of the US): a link "My bill is not
   monthly: I'll give the yearly total" on the electricity and gas pages; then the last 12 months' kWh
@@ -96,4 +96,4 @@ English summary and above each row of GasBill.KWH_PER_M3.
 
 ## Still to discuss (not built)
 
-- The report and sending the answers to the backend: Timi sends what the report must look like.
+- The report and sending the answers to the backend: Gál Timea sends what the report must look like.

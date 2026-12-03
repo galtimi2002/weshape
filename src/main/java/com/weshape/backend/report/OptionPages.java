@@ -10,7 +10,7 @@ import java.util.function.Function;
 import static com.weshape.backend.report.ReportFormat.esc;
 
 /**
- * The option pages (Timi, 2026-11-22): only the options in the ranked options table get a page, best first, and the
+ * The option pages (Gál Timea, 2026-11-22): only the options in the ranked options table get a page, best first, and the
  * page's title carries the option's number from that table ("2. Air-to-water heat pump"); where one page holds
  * several ranked variants (rooftop solar with and without a battery), each column is numbered too and the title
  * gives all the numbers ("1. and 3. Rooftop solar"). Options that do not suit the home, or that wait for a price,

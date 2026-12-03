@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 class RoofSafetyTest {
 
     @Test
-    @DisplayName("Timi's examples: a 1960 concrete house is safe, a 1960 or older wooden one with an old roof is not")
+    @DisplayName("Gál Timea's examples: a 1960 concrete house is safe, a 1960 or older wooden one with an old roof is not")
     void examples() {
         assertThat(RoofSafety.roof(CONCRETE, BEFORE_1960, false)).isEqualTo(SAFE);
         assertThat(RoofSafety.roof(WOOD, BEFORE_1960, false)).isEqualTo(UNSAFE);

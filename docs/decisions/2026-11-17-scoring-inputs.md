@@ -1,6 +1,6 @@
 # Scoring inputs from the expert; five priorities; only what the user wants to replace
 
-Date: 2026-11-17. Agreed by Timi with the energy expert.
+Date: 2026-11-17. Agreed by Gál Timea with the energy expert.
 
 ## What the expert gave
 

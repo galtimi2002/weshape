@@ -15,7 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * A solar water heater, decided with Timi on 2026-11-22 (docs/decisions/2026-11-22-solar-water-heater.md):
+ * A solar water heater, decided with Gál Timea on 2026-11-22 (docs/decisions/2026-11-22-solar-water-heater.md):
  *
  * <ul>
  *   <li>hot water: {@link #KWH_PER_PERSON} kWh of heat a person a year (expert, 40 L a day at 60 °C);</li>

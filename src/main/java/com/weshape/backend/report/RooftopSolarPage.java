@@ -17,7 +17,7 @@ import static com.weshape.backend.report.ReportFormat.esc;
 
 /**
  * The rooftop solar page: the roof, the two sizes side by side, the monthly production and how it was
- * worked out. Decided with Timi on 2026-11-22 (docs/decisions/2026-11-22-rooftop-solar.md): one page,
+ * worked out. Decided with Gál Timea on 2026-11-22 (docs/decisions/2026-11-22-rooftop-solar.md): one page,
  * "Small system: what you use in the day" and "Larger system: a year's electricity".
  */
 public final class RooftopSolarPage {

@@ -23,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * A second example for a look (Timi, 2026-11-22): a terraced house in Amsterdam, heated by gas, bills in euros.
+ * A second example for a look (Gál Timea, 2026-11-22): a terraced house in Amsterdam, heated by gas, bills in euros.
  * The sun comes from the bundled PVGIS grid; the climate is about Amsterdam's long-term monthly means; wind,
  * biomass and ground are made-up demonstration values. Written to target/report-amsterdam.pdf.
  */

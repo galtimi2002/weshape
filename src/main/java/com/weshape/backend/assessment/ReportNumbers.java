@@ -4,7 +4,7 @@ import java.time.LocalDate;
 
 /**
  * Report numbers: WSE-year-month-number, the number counting up within the month from 00001
- * (decided with Timi, 2026-11-21), e.g. WSE-2026-11-00417. Five digits: up to 99,999 reports a month
+ * (decided with Gál Timea, 2026-11-21), e.g. WSE-2026-11-00417. Five digits: up to 99,999 reports a month
  * (the highest so far is found by sorting the numbers as text, which needs them all the same length).
  */
 public final class ReportNumbers {

@@ -2,7 +2,7 @@ package com.weshape.backend.calc;
 
 /**
  * How much heating and cooling each month of the year needs at a place: degree days, from the
- * average temperature of each month (decided with Timi, 2026-11-21:
+ * average temperature of each month (decided with Gál Timea, 2026-11-21:
  * docs/decisions/2026-11-21-baseline-today.md).
  *
  * <p>With only the monthly average known, Hitchin's formula gives the degree days a month has when

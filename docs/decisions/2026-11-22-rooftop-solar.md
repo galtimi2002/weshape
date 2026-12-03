@@ -1,6 +1,6 @@
 # Options, step 1: rooftop solar; prices for every country
 
-Date: 2026-11-22. With Timi, question by question. The options are built one by one (rooftop solar,
+Date: 2026-11-22. With Gál Timea, question by question. The options are built one by one (rooftop solar,
 balcony solar, battery, solar water heater, heat pumps, boilers, wind / hydro / biogas), then ranked.
 
 ## Prices, for every country
@@ -17,7 +17,7 @@ balcony solar, battery, solar water heater, heat pumps, boilers, wind / hydro / 
 - **A smaller system** costs more per kWp: 30% of a 5 kWp system's price is fixed (inverter, call-out,
   connection, paperwork), 70% follows the size [Judgement, WeShape; for the expert to confirm].
 - **Exchange rates:** World Bank, official rate, period average, the latest year
-  (`calc/countries.csv`, built by `CountryTableBuilder` on Timi's computer, yearly). A currency
+  (`calc/countries.csv`, built by `CountryTableBuilder` on Gál Timea's computer, yearly). A currency
   without a rate: the report shows US dollars and says why. Taxes and import duties are inside the
   expert's installed prices, so no separate VAT or duty table is needed.
 
@@ -59,7 +59,7 @@ after the chimney, about 4.3 kWp):
 | Installed price (Central and Eastern Europe band) | about 9,500–14,300 lei | about 16,500–24,700 lei |
 | Payback | about 7 years (5–9) | about 10 years (7–16) |
 
-## The page (2026-11-22, with Timi)
+## The page (2026-11-22, with Gál Timea)
 
 One page, "Rooftop solar": the roof (what was taken off, how much fits, the yield of a kWp), then the
 two sizes side by side, called **"Small system: what you use in the day"** and **"Larger system: a

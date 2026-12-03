@@ -1,6 +1,6 @@
 # Options, step 4: the solar water heater
 
-Date: 2026-11-22. With Timi, question by question.
+Date: 2026-11-22. With Gál Timea, question by question.
 
 - **Hot water:** 800 kWh of heat a person a year (expert: about 40 L a day at 60 °C, the flat figure in
   German rules [S2]), for everyone alike, whatever heats the water now.

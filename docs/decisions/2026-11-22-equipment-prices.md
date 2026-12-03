@@ -1,6 +1,6 @@
 # Equipment prices only, installation coming soon
 
-Decided with Timi, 2026-11-22.
+Decided with Gál Timea, 2026-11-22.
 
 ## Decision
 
@@ -18,7 +18,7 @@ Decided with Timi, 2026-11-22.
 - Work that is not equipment is **coming soon** too, so no payback or 20-year money is worked out for
   it: the boreholes of a ground-source heat pump and a biogas digester (the saving is still shown).
   These go to "Needs a price" in the ranking. Micro-hydro was already "depends on the site".
-- **No estimate of our own for these** (Timi, 2026-11-22), and the report says why: the cost of
+- **No estimate of our own for these** (Gál Timea, 2026-11-22), and the report says why: the cost of
   boreholes or a digester depends on the ground, the size, local firms, materials and wages (and for
   a digester, how much the person builds), and can differ several times over, so a guess could
   mislead the decision. The same "coming soon on our website" sentence follows.
@@ -43,7 +43,7 @@ The installed bands by region and income group in `2026-11-22-rooftop-solar.md`,
 `-heat-pump.md`, `-solar-water-heater.md`, `-boilers.md` and `-wind-water-biogas-cooking.md`. Those
 files stay as the record of what was decided before.
 
-## Typical prices, not guaranteed (Juliana and Timi, 2026-11-22)
+## Typical prices, not guaranteed (Juliana and Gál Timea, 2026-11-22)
 
 Prices differ between sellers, so the report cannot promise the price of one product. The price row
 is called **"Typical price"** ("Typical price for this size" for rooftop solar), and every price note

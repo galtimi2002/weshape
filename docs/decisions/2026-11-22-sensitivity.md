@@ -1,6 +1,6 @@
 # Sensitivity: how robust are the results
 
-Decided with Timi, 2026-11-22. A page after the option pages, as page 8 of the sample report.
+Decided with Gál Timea, 2026-11-22. A page after the option pages, as page 8 of the sample report.
 
 ## What the page shows
 

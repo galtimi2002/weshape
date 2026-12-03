@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The installing companies page. The list needs a signed-in user; the logos are public pictures, so the app
- * can show them as plain images. Nothing about the user goes to the companies (Timi, 2026-11-30): the page
+ * can show them as plain images. Nothing about the user goes to the companies (Gál Timea, 2026-11-30): the page
  * only shows their website and phone.
  */
 @RestController

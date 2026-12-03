@@ -12,7 +12,7 @@ import java.util.Set;
 import static com.weshape.backend.report.ReportFormat.esc;
 
 /**
- * Protected areas in the report (Timi, 2026-12-01). For a small water turbine, a small wind turbine, a ground-source
+ * Protected areas in the report (Gál Timea, 2026-12-01). For a small water turbine, a small wind turbine, a ground-source
  * heat pump and biogas:
  * <ul>
  *   <li>the home inside a strict protected area (Natura 2000, a national park, a nature reserve...): the option is left
@@ -103,7 +103,7 @@ final class Protection {
                     b.append("<div class=\"box\">").append(esc("We found no protected area at your home or within "
                             + Math.round(ProtectedData.NEAR_M / 1000) + " km of it.")).append("</div>");
                 }
-                if (check != null && !check.complete()) { // outside full official coverage (Timi, 2026-12-03)
+                if (check != null && !check.complete()) { // outside full official coverage (Gál Timea, 2026-12-03)
                     b.append("<div class=\"box\"><b>").append(esc("Ask the environmental authority"))
                             .append("</b><p>").append(esc("Where your home is, our map of protected areas may be "
                             + "incomplete. The official answer comes from the environmental authority: ask them "

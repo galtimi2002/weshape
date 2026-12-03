@@ -17,7 +17,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
 /**
- * Tells the team by email when something needs them (Timi, 2026-11-29: e.g. "Address search
+ * Tells the team by email when something needs them (Gál Timea, 2026-11-29: e.g. "Address search
  * limit reached"). Each kind of incident is sent at most once every few hours, so a busy day
  * gives one email, not thousands. Without mail settings it is only logged.
  */

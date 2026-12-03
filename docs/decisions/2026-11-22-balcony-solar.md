@@ -1,6 +1,6 @@
 # Options, step 2: balcony (plug-in) solar
 
-Date: 2026-11-22. With Timi, question by question.
+Date: 2026-11-22. With Gál Timea, question by question.
 
 - **Size:** a small balcony or wall (1–2 m wide) takes **one panel**, a large one (3 m or more) **two**;
   a panel of today is about 430 W [Judgement], two behind an inverter of at most 800 W (the plug-in

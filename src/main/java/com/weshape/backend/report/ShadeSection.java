@@ -6,7 +6,7 @@ import static com.weshape.backend.report.ReportFormat.NBSP;
 import static com.weshape.backend.report.ReportFormat.esc;
 
 /**
- * The shade on the panels, for the rooftop and balcony pages (Timi, 2026-11-30): what is lost over
+ * The shade on the panels, for the rooftop and balcony pages (Gál Timea, 2026-11-30): what is lost over
  * the year, what causes most of it, and month by month the share of the direct sunlight shaded and
  * the hours a day the panels stand in shade, as bars (no SVG in the PDF).
  */

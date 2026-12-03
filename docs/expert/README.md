@@ -41,7 +41,7 @@ source, and `ExpertNumbersTest` checks the code against the expert's own worked 
 | 4 Power cuts | Power cuts, how long, full independence | Stay on the grid or not; battery advice and size | `Battery.plan`, `Battery.kwh` |
 | 5 Space | Spaces, sizes, roof facing | kWp on the roof, orientation, dust | `SolarPv` |
 | 6 Ownership | Ownership | Tenants: only options without landlord works | `Eligibility.filter` |
-| 7 Upkeep | Hands-on | Not used: the app no longer asks it (Timi, 2026-11-22); upkeep is described and counted per option in the report | – |
+| 7 Upkeep | Hands-on | Not used: the app no longer asks it (Gál Timea, 2026-11-22); upkeep is described and counted per option in the report | – |
 | 8 Profile weights | Priority | Reference values, weights and exclusion limits for **five** answers ("reliable supply" is back) | `Scoring`, read from `calc/scoring.xlsx` (edit there); scoring each option to do |
 | 9 River, wind, animals, biomass | Follow-ups, maps | Hydro, wind, biogas, boiler rules | `Hydro`, `Wind`, `Eligibility` |
 | 10 Areas to keep free | Exclude question | Roof edge strips (0.5 m, 1 m around windows) | to do |
@@ -61,7 +61,7 @@ What the expert input does not cover, researched by us with sources, in `docs/re
 | CO₂ per kWh: electricity in 212 countries; gas, oil, coal, wood | `docs/research/co2.md` | `Co2` |
 | Equipment prices without installation (for the report) | `docs/research/equipment-prices.md` | to do |
 
-Decisions agreed with Timi are in `docs/decisions/`. Data that changes over time is refreshed from R2 without a new
+Decisions agreed with Gál Timea are in `docs/decisions/`. Data that changes over time is refreshed from R2 without a new
 release (`docs/decisions/2026-11-13-data-refresh.md`).
 
 ## Our own choices that an expert must confirm

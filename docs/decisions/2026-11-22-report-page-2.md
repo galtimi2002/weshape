@@ -1,12 +1,12 @@
 # The report, step 1: the PDF and page 2 ("Your situation and energy today")
 
-Date: 2026-11-22. With Timi. The report is built step by step, page by page; this is the first step.
+Date: 2026-11-22. With Gál Timea. The report is built step by step, page by page; this is the first step.
 
 ## The PDF
 
 - Made in the backend with **openhtmltopdf 1.0.10** (pure Java on PDFBox 2; no browser, fits the
   512 MB server). The pages are XHTML + CSS 2.1: tables instead of flex or grid.
-- **English only** for now (Timi). The numbers and dates are English as written in the person's
+- **English only** for now (Gál Timea). The numbers and dates are English as written in the person's
   country where Java knows that (en-DE: 1.234,5; en-US: November 22, 2026), and international English
   otherwise (22 November 2026, 1,234.5).
 - The **units** are the ones the assessment was answered in, fixed when it was sent (metric or US:

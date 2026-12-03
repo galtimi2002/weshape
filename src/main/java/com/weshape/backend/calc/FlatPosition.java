@@ -2,7 +2,7 @@ package com.weshape.backend.calc;
 
 /**
  * How much of a detached house's heat loss a flat in a block has, by where it is in the block
- * (Timi, 2026-11-30, from the flat drawn in the app's 3D step). The heating classes of
+ * (Gál Timea, 2026-11-30, from the flat drawn in the app's 3D step). The heating classes of
  * {@link HeatDemand} are measured on single-family houses [S2], which lose heat through all
  * their walls, the roof and the floor; a flat loses it only where it meets the outside.
  *

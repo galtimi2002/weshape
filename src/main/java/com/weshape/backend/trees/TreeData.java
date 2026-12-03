@@ -29,7 +29,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * The single trees mapped around a place, from OpenStreetMap through the Overpass API (free, no
- * key, fair use). They cast shade like the buildings (Timi, 2026-11-29). When Overpass cannot be
+ * key, fair use). They cast shade like the buildings (Gál Timea, 2026-11-29). When Overpass cannot be
  * reached the answer is simply no trees: the person can still mark them.
  */
 @Service

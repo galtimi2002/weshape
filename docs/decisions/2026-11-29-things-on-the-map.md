@@ -1,6 +1,6 @@
 # Things the map does not show: asked first, several of them
 
-Decided with Timi, 2026-11-29. First step towards measuring the plot and a 3D house.
+Decided with Gál Timea, 2026-11-29. First step towards measuring the plot and a 3D house.
 
 - **Order:** "Is there something new at your place that isn't on the map yet?" now comes right
   after the place, over its map, before every other question (it was the last).

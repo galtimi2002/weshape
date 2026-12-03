@@ -3,7 +3,7 @@ package com.weshape.backend.calc;
 import java.util.List;
 
 /**
- * A part of the roof or yard the person wants kept free (decided with Timi,
+ * A part of the roof or yard the person wants kept free (decided with Gál Timea,
  * docs/decisions/2026-11-19-question-changes.md):
  * <ul>
  *   <li>something is there (a chimney, a window, something else): only that thing and a margin around it

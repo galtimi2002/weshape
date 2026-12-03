@@ -14,7 +14,7 @@ import static com.weshape.backend.report.ReportFormat.esc;
 /**
  * The last two pages (docs/decisions/2026-11-22-last-pages.md), as page 9 of the sample report split in two:
  * "Assumptions and sources", then "Limitations and about WeShape Energy" with the logo and, at the very end, the
- * red notice "How old is this report?" (Timi, 2026-11-22; wording to be checked by a lawyer,
+ * red notice "How old is this report?" (Gál Timea, 2026-11-22; wording to be checked by a lawyer,
  * docs/legal/questions-for-the-lawyer.md, question 4).
  */
 public final class ClosingPages {

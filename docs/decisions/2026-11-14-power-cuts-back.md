@@ -1,6 +1,6 @@
 # The power cuts question is back, with what it is used for
 
-**Date:** 14 November 2026. **Agreed with:** Timi. Reverses section 3 of
+**Date:** 14 November 2026. **Agreed with:** Gál Timea. Reverses section 3 of
 `2026-11-12-question-notes-and-climate-grid.md` (question removed on 12 November).
 
 ## Why

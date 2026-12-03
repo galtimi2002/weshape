@@ -2,7 +2,7 @@ package com.weshape.backend.calc;
 
 /**
  * Whether the roof can carry panels or a solar water heater, from what the building is made of, when it
- * was built and whether the roof was renovated (decided with Timi,
+ * was built and whether the roof was renovated (decided with Gál Timea,
  * docs/decisions/2026-11-19-question-changes.md; [Judgement, WeShape], for the expert to confirm).
  * Panels add about 15–25 kg a m² to the roof.
  */

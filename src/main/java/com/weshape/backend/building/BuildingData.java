@@ -39,7 +39,7 @@ public class BuildingData {
     /** At most this many neighbours in an answer within {@link #NEARBY_M}. */
     static final int MAX_NEARBY = 60;
     /**
-     * Farther buildings count where their shadow can reach (Timi, 2026-11-29): with the sun
+     * Farther buildings count where their shadow can reach (Gál Timea, 2026-11-29): with the sun
      * 15 degrees high (lower, panels hardly produce) a building's shadow is its height / tan 15°,
      * about 3.7 times its height long. A 7 m house: 26 m; a 200 m tower: 750 m.
      */

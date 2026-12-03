@@ -3,12 +3,12 @@
 Read this first in a new conversation, instead of the old chats. It covers the backend (`weshape`) and the
 app (`weshape-app`). The decisions behind each part are in `docs/decisions/`.
 
-## How we work (Timi)
+## How we work (Gál Timea)
 
-- Answer in Hungarian; explain so Timi understands without reading code.
+- Answer in Hungarian; explain so Gál Timea understands without reading code.
 - Each step: ask the decisions as short multiple-choice questions with a recommended option, build it with
-  tests, then **Timi runs the tests** (backend `./mvnw test` or `install` in IntelliJ; app `flutter analyze`,
-  `flutter test`). Commit only after green tests. **Never push**: Timi pushes.
+  tests, then **Gál Timea runs the tests** (backend `./mvnw test` or `install` in IntelliJ; app `flutter analyze`,
+  `flutter test`). Commit only after green tests. **Never push**: Gál Timea pushes.
 - Commits as `galtimea2002 <timea.gal1@stud.ubbcluj.ro>`, with the Co-Authored-By / Claude-Session lines.
 - **New files must be `git add`-ed**: a commit of tracked files only (IntelliJ, `git commit -a`) leaves them
   out and the Render build fails (2026-12-01, `beckon.dart`).
@@ -65,9 +65,9 @@ Since then:
    "Ask the environmental authority" box. Canada (CPCAD, src 4) and Australia (CAPAD terrestrial, src 5) too:
    strict unless IUCN V/VI, Canada's OECMs only warn. The build takes the newest CPCAD and CAPAD by itself.
    **Next: automatic refresh** of the map data (daily check, build only when a source has something new).
-   Idea (Timi): show the protected areas on the app's map where the data is official; needs tiles at more zoom
+   Idea (Gál Timea): show the protected areas on the app's map where the data is official; needs tiles at more zoom
    levels (more R2 space). Not decided.
-2. **Real installer companies:** Timi calls Romanian installers (Zoom pitch, 2026-12-01). Those who sign the
+2. **Real installer companies:** Gál Timea calls Romanian installers (Zoom pitch, 2026-12-01). Those who sign the
    listing agreement (`docs/legal/installer-listing-agreement-ro.pdf`, signed by the administrator) go into
    the companies file, with the day they signed as `consent`, logos in `logos/`. On Render: `INSTALLERS_FILE`
    pointing at the file (it is re-read when it changes). Locally `application-local.yml` points at

@@ -30,7 +30,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * The report of a saved assessment. Built step by step with Timi: so far "Your situation and energy
+ * The report of a saved assessment. Built step by step with Gál Timea: so far "Your situation and energy
  * today" with the resources at the address, and the rooftop solar page; the others follow once each is agreed.
  */
 @Service
@@ -161,7 +161,7 @@ public class ReportService {
                 table);
         Scoring scoring = Scoring.bundled();
         Ranking.Options options = new Ranking.Options(roof, balconyResult, water, heat, boilers, other);
-        // A water or wind turbine, a borehole or biogas in a protected area is left out of the ranking (Timi, 2026-12-01).
+        // A water or wind turbine, a borehole or biogas in a protected area is left out of the ranking (Gál Timea, 2026-12-01).
         Protection.Effect protection = Protection.apply(Ranking.of(answers, a.getCurrency(), baseline, options, scoring,
                 table), protectedAreas, protectedUnavailable);
         Ranking.Result ranking = protection.ranking();
@@ -171,7 +171,7 @@ public class ReportService {
         pages.add(new SummaryPage(ranking, options, answers, baseline, f, found, monthlyMeanC).html());
         pages.add(page2);
         pages.add(new RankingPage(ranking, scoring, f, table).html() + protection.rankingNote());
-        // Then a page for each ranked option only, numbered as in the ranked options table, best first (Timi,
+        // Then a page for each ranked option only, numbered as in the ranked options table, best first (Gál Timea,
         // 2026-11-22); options that do not suit the home are named with the reason on page 1, without a page.
         String country = new java.util.Locale.Builder().setRegion(a.getCountry()).build().getDisplayCountry(java.util.Locale.ENGLISH);
         pages.addAll(OptionPages.of(ranking, f, usd, table, roof, found == null || found.solar() == null ? null
@@ -181,7 +181,7 @@ public class ReportService {
         // What was left out, or is close to, a protected area, and the drilling note.
         String protectedPage = protection.page();
         if (protectedPage != null) pages.add(protectedPage);
-        // The last two pages; the red notice only on the very last one (Timi, 2026-11-22).
+        // The last two pages; the red notice only on the very last one (Gál Timea, 2026-11-22).
         ClosingPages closing = new ClosingPages(f, a.getCountry(), a.getCurrency(), table, new ClosingPages.Dates(
                 a.getStartedOn(), a.getMadeOn(), a.getValidUntil(), com.weshape.backend.assessment.ReportDates.todayUtc()));
         pages.add(closing.assumptions());

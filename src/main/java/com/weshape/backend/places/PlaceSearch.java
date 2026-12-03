@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Address search and place names through Geoapify (OpenStreetMap data; its free plan allows
- * commercial use with credit: Timi, 2026-11-29, only what is allowed). The key stays here, never
+ * commercial use with credit: Gál Timea, 2026-11-29, only what is allowed). The key stays here, never
  * in the browser. Answers come back in the shape the app already reads (GeoJSON features with
  * name, street, housenumber, district, city, county, state, country, countrycode, extent), so the
  * app does not depend on the provider.
@@ -43,7 +43,7 @@ public class PlaceSearch {
     /** Where to raise the daily limit (Geoapify's dashboard). */
     static final String PLANS = "https://myprojects.geoapify.com";
 
-    /** One subject for every incident, Timi's pick (2026-11-29); the text says what happened. */
+    /** One subject for every incident, Gál Timea's pick (2026-11-29); the text says what happened. */
     static final String SUBJECT = "Geoapify: nem érhető el, nem működik a címkereső az appban";
 
     private final String key;
@@ -106,7 +106,7 @@ public class PlaceSearch {
             if (status == 429) {
                 // The day's requests are used up (or too many at once): people see a notice,
                 // the team gets an email.
-                // The emails go to Timi, in Hungarian (2026-11-29).
+                // The emails go to Gál Timea, in Hungarian (2026-11-29).
                 alerts.report("geoapify-limit", SUBJECT,
                         "A Geoapify nem válaszol a címkeresésekre (HTTP 429): elfogyott a csomag napi kerete, "
                                 + "vagy túl sok keresés jött egyszerre.\n\n"

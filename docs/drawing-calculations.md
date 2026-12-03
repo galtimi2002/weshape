@@ -1,6 +1,6 @@
 # A rajzból számolt értékek – hogyan számolunk
 
-Munkapéldány a végén elkészülő rövid PDF-hez (Timi, 2026-11-30). Csak azok a számítások
+Munkapéldány a végén elkészülő rövid PDF-hez (Gál Timea, 2026-11-30). Csak azok a számítások
 vannak benne, amelyek a felmérés 3D-s rajzából (az épület, a lakás, a tető, az ablakok,
 az erkélyek és a környék) jönnek. Minden olyan szám, amely a mi becslésünk, [Becslés]
 jelölést kap: ezeket mérnöknek kell jóváhagynia.
@@ -125,7 +125,7 @@ PVGIS-ből: `PvgisClient.fetchDiffuseShare` (MRcalc, Kd).
 
 Az épület a körvonalán felhúzott függőleges hasáb. A fa koronája henger: sugara a magasság
 negyede (1,5–4 m), a magasság 35%-ától a tetejéig [Becslés]. A fákat egész évben teljes
-árnyékkal számoljuk (Timi döntése: a térképen nem látszik, lombhullató-e).
+árnyékkal számoljuk (Gál Timea döntése: a térképen nem látszik, lombhullató-e).
 250 m-nél távolabbit nem nézünk; a távoli horizontot a PVGIS már számolja.
 
 **Hol mérjük:** a kiválasztott tetősíkokon kb. méterenként (legfeljebb kb. 40 pont), a

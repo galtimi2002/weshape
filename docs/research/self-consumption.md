@@ -20,7 +20,7 @@ usually paid much less (or nothing). So the saving depends strongly on this shar
 
 - **Larger system (ratio above 1):** the kWh used at home stay the same, so the share falls as
   1 ÷ ratio. In reality the kWh used at home still grow a little [P2]; we are on the safe side.
-- **Smaller system (ratio below 1)** (changed 2026-11-22, with Timi): measured in 144 households [P5]:
+- **Smaller system (ratio below 1)** (changed 2026-11-22, with Gál Timea): measured in 144 households [P5]:
   ratio 1/3 → 60–90% (75% used), 1/2 → 40–60% (50%), 1 → 20–40%; a straight line between the points,
   not more below 1/3. With a battery the gain is added; never above 95% [Judgement].
 - **Never above 95%** [Judgement].

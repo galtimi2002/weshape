@@ -29,7 +29,7 @@ public final class Eligibility {
     }
 
     /**
-     * The options left after the household's own limits. Upkeep is not asked (Timi, 2026-11-22): every
+     * The options left after the household's own limits. Upkeep is not asked (Gál Timea, 2026-11-22): every
      * option's upkeep is described, and counted, in the report instead.
      */
     public static Set<Option> filter(Set<Option> candidates, boolean tenant) {

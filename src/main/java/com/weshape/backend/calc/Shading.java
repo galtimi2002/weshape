@@ -4,14 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Shade on the panels from the buildings and trees around (Timi, 2026-11-30): the sun's path at
+ * Shade on the panels from the buildings and trees around (Gál Timea, 2026-11-30): the sun's path at
  * the place, every hour of every day of a year, and for points on the panels' surface whether a
  * building or a tree stands between them and the sun.
  *
  * <ul>
  *   <li>Buildings (and what the person marked) are upright blocks of their outline and height;
  *       trees a crown of radius {@link #crownM} from {@link #CROWN_FROM} of their height to the top,
- *       shading the whole year (decided with Timi: the map does not say whether they lose their
+ *       shading the whole year (decided with Gál Timea: the map does not say whether they lose their
  *       leaves).</li>
  *   <li>Each hour counts by the direct sunlight a clear sky gives then ({@link SunPath#clearBeam})
  *       times how squarely it falls on the panel; shade takes that hour's direct light away from

@@ -1,6 +1,6 @@
 # Question changes: power cuts, gas bottles, animals and crops, parts kept free, people, building material
 
-Date: 2026-11-19. Decided by Timi.
+Date: 2026-11-19. Decided by Gál Timea.
 
 ## Removed
 

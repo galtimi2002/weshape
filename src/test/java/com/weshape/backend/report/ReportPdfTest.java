@@ -69,7 +69,7 @@ class ReportPdfTest {
         assertThat(t).contains("Valid until: 31 October 2027");
         assertThat(t).contains("Page 1 of " + pages).contains("Page " + pages + " of " + pages);
         assertThat(t).contains("Rooftop solar").contains("Your options on the roof");
-        // Only ranked options get a page, numbered as in the ranked options table (Timi, 2026-11-22).
+        // Only ranked options get a page, numbered as in the ranked options table (Gál Timea, 2026-11-22).
         assertThat(t).contains("1., 2. and 3. Rooftop solar").doesNotContain("Wind, water, biogas and cooking");
         assertThat(t).contains("Resource data at the address").contains("1,220 kWh/kWp");
         assertThat(t).contains("Your situation and energy today");

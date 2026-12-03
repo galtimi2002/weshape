@@ -1,6 +1,6 @@
 # Prices: partner companies, otherwise a range
 
-**Date:** 12 November 2026. **Agreed with:** Timi.
+**Date:** 12 November 2026. **Agreed with:** Gál Timea.
 
 ## Decision
 

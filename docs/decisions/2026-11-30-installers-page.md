@@ -1,6 +1,6 @@
 # The installers page
 
-Decided with Timi, 2026-11-30 and 2026-12-01.
+Decided with Gál Timea, 2026-11-30 and 2026-12-01.
 
 - **Where:** a tab of its own ("Telepítő cégek", on phones "Telepítők"), never at the end of the report. The
   person's report is not sent to companies, and nothing about the person goes to them.

@@ -2,7 +2,7 @@ package com.weshape.backend.calc;
 
 /**
  * Bottled gas (LPG: propane, butane or a mix): how many bottles and how big, the size in the unit the
- * person chose (decided with Timi, docs/decisions/2026-11-19-question-changes.md):
+ * person chose (decided with Gál Timea, docs/decisions/2026-11-19-question-changes.md):
  * <ul>
  *   <li>kilograms: the gas in the bottle, as written on it (11 kg);</li>
  *   <li>litres: the bottle's volume, as bottles are labelled in Europe (26 L), filled only to 80–85% so the

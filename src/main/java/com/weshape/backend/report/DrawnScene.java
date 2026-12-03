@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The person's building and what is around it, as drawn in the app (Timi, 2026-11-30), in metres
+ * The person's building and what is around it, as drawn in the app (Gál Timea, 2026-11-30), in metres
  * east and north of the middle of their building's corners (as the app places what is on the
  * roof): their building's outline and height, and what can shade it (the buildings and trees of
  * the map that are still there, with the heights the person gave, and what they marked new).

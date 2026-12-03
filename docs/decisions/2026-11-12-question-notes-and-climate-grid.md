@@ -1,6 +1,6 @@
 # Short "what we take into account" notes; climate grid finer in the mountains
 
-**Date:** 12 November 2026. **Agreed with:** Timi.
+**Date:** 12 November 2026. **Agreed with:** Gál Timea.
 
 ## 1. A short note under the questions
 
@@ -46,7 +46,7 @@
   - **mountains:** more precise, because it is about 0.65 °C colder every 100 m up. Done in two ways:
     the value is corrected by the home's height above sea level, and, if checks show that this is not
     enough, smaller cells are used where the land is uneven.
-- **Size:** a few MB in total (see the storage estimate given to Timi: all refreshed data under
+- **Size:** a few MB in total (see the storage estimate given to Gál Timea: all refreshed data under
   about 10 MB with one backup copy).
 - **Status:** not built; part of the data refresh work.
 

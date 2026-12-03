@@ -23,7 +23,7 @@ import static com.weshape.backend.report.ReportFormat.NBSP;
 
 /**
  * "Resource data at the address": sun, wind, water, biomass and the ground at the place, each with
- * its value, where it comes from, how far it can be trusted and what it means here. Decided with Timi,
+ * its value, where it comes from, how far it can be trusted and what it means here. Decided with Gál Timea,
  * 2026-11-22 (docs/decisions/2026-11-22-report-resources.md):
  *
  * <ul>
@@ -43,7 +43,7 @@ import static com.weshape.backend.report.ReportFormat.NBSP;
  */
 public final class Resources {
 
-    /** The tower of a home turbine, m; the height of the expert's terrain factors [Decided with Timi]. */
+    /** The tower of a home turbine, m; the height of the expert's terrain factors [Decided with Gál Timea]. */
     public static final double TOWER_M = 20;
 
     /** How far the river map is searched ({@code HydroData}: 2 km). */
@@ -199,7 +199,7 @@ public final class Resources {
 
     // ------------------------------------------------------------------ wind
 
-    /** The surroundings the person described, as the expert's terrain [Decided with Timi]. */
+    /** The surroundings the person described, as the expert's terrain [Decided with Gál Timea]. */
     Wind.Terrain terrain() {
         return switch (text("wind")) {
             case "open" -> Wind.Terrain.OPEN;

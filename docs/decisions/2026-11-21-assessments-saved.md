@@ -1,6 +1,6 @@
 # Finished assessments are sent to the backend and kept
 
-**Date:** 21 November 2026. **Agreed with:** Timi. Step 1 of building the report (the report itself
+**Date:** 21 November 2026. **Agreed with:** Gál Timea. Step 1 of building the report (the report itself
 follows step by step; nothing is calculated here yet).
 
 ## When and what

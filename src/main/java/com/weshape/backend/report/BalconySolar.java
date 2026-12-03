@@ -15,7 +15,7 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Balcony (plug-in) solar, decided with Timi on 2026-11-22 (docs/decisions/2026-11-22-balcony-solar.md):
+ * Balcony (plug-in) solar, decided with Gál Timea on 2026-11-22 (docs/decisions/2026-11-22-balcony-solar.md):
  *
  * <ul>
  *   <li>a small balcony or wall (1–2 m wide) takes one panel, a large one (3 m or more) two, about
@@ -93,7 +93,7 @@ public final class BalconySolar {
     }
 
     /**
-     * The balcony drawn in the app's 3D step (Timi, 2026-11-30): the way its wall faces and how long
+     * The balcony drawn in the app's 3D step (Gál Timea, 2026-11-30): the way its wall faces and how long
      * it is, m. With two (a corner flat), the one facing nearest the sun's side (south in the
      * north, north in the south).
      */
@@ -164,7 +164,7 @@ public final class BalconySolar {
      */
     public static Result of(JsonNode a, String country, String currency, double electricityKwh, double pricePerKwh,
                             double yieldPerKwp, double[] monthlyPerKwp, CountryTable table, double[] diffuse) {
-        // Shade from the buildings and trees around, on the drawn balcony (Timi, 2026-11-30).
+        // Shade from the buildings and trees around, on the drawn balcony (Gál Timea, 2026-11-30).
         Shading.Result shade = null;
         Drawn drawnBalcony = drawn(a);
         DrawnScene scene = drawnBalcony == null ? null : DrawnScene.of(a);

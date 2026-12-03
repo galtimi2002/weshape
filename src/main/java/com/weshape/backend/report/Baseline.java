@@ -22,7 +22,7 @@ import java.util.Set;
 
 /**
  * What the home uses and pays today, source by source, a year (page 2 of the report: "Energy
- * baseline"). Decided with Timi, 2026-11-21: docs/decisions/2026-11-21-baseline-today.md.
+ * baseline"). Decided with Gál Timea, 2026-11-21: docs/decisions/2026-11-21-baseline-today.md.
  *
  * <ul>
  *   <li>The price is the person's own: paid ÷ energy, from the same bills.</li>
@@ -56,7 +56,7 @@ public final class Baseline {
     public static final String DISTRICT_CO2_ESTIMATE = "DISTRICT_CO2_ESTIMATE";
 
     /**
-     * g CO₂e per kWh of district heat, until there is a country table (decided with Timi,
+     * g CO₂e per kWh of district heat, until there is a country table (decided with Gál Timea,
      * 2026-11-21): typical as heat from natural gas, low towards biomass, high towards coal. Per fuel,
      * at 85% generation efficiency, 2021: natural gas 236–242, hard coal 393–407, biomass 5–8 g/kWh
      * [VDA, Emission factors 2025, from IEA data]. Low end [Judgement, WeShape: mostly biomass with
@@ -309,7 +309,7 @@ public final class Baseline {
     }
 
     /**
-     * A flat in a block, as drawn in the app (Timi, 2026-11-30): the share of a house's heating it
+     * A flat in a block, as drawn in the app (Gál Timea, 2026-11-30): the share of a house's heating it
      * needs by where it is ({@link FlatPosition}); 1 for a house, or a flat not drawn.
      */
     /** [flatFactor] of the answers, for tests. */

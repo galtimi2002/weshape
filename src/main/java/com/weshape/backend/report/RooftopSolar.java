@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Rooftop solar for the home, in two sizes, decided with Timi on 2026-11-22
+ * Rooftop solar for the home, in two sizes, decided with Gál Timea on 2026-11-22
  * (docs/decisions/2026-11-22-rooftop-solar.md):
  *
  * <ul>
@@ -38,9 +38,9 @@ public final class RooftopSolar {
 
     /** The inverter bought again in this year [expert input, section 11: inverter life 12 years]. */
     public static final int INVERTER_YEAR = 12;
-    /** Its price as a share of the system's [Judgement, WeShape, decided with Timi]. */
+    /** Its price as a share of the system's [Judgement, WeShape, decided with Gál Timea]. */
     public static final double INVERTER_SHARE = 0.15;
-    /** The daytime size makes this share of the year's electricity [Decided with Timi]. */
+    /** The daytime size makes this share of the year's electricity [Decided with Gál Timea]. */
     public static final double DAYTIME_RATIO = 1.0 / 3;
     /** Smaller than this does not make a rooftop system [Judgement, WeShape: two or three panels]. */
     public static final double MIN_KWP = 0.8;
@@ -52,11 +52,11 @@ public final class RooftopSolar {
     public enum Size { DAYTIME, YEARLY, YEARLY_WITH_BATTERY }
 
     /** A hybrid inverter (to keep the home on in a cut) costs this much more than a plain one, of the solar price
-     * [Judgement, WeShape, decided with Timi]. */
+     * [Judgement, WeShape, decided with Gál Timea]. */
     public static final double HYBRID_EXTRA = 0.10;
-    /** Battery for the left-over: kWh per kWp [Luthander 2015: little more gain beyond 0.5–1; decided with Timi]. */
+    /** Battery for the left-over: kWh per kWp [Luthander 2015: little more gain beyond 0.5–1; decided with Gál Timea]. */
     public static final double BATTERY_KWH_PER_KWP = 1.0;
-    /** A home battery (LFP) is bought again in this year, at today's price [expert: 12 years, 10–15; decided with Timi]. */
+    /** A home battery (LFP) is bought again in this year, at today's price [expert: 12 years, 10–15; decided with Gál Timea]. */
     public static final int BATTERY_YEAR = 12;
 
     /**
@@ -159,7 +159,7 @@ public final class RooftopSolar {
         }
         Range roofKwp = SolarPv.kWpOnRoof(plane);
         Range yield = SolarPv.orientationFactor(chosen != null ? chosen : facing(), latitude).times(pvout);
-        // Shade from the buildings and trees around, on the planes used (Timi, 2026-11-30).
+        // Shade from the buildings and trees around, on the planes used (Gál Timea, 2026-11-30).
         Shading.Result shade = shade(latitude, notes);
         if (shade != null) yield = yield.times(1 - shade.yearLoss());
         if (roofKwp.typical() < MIN_KWP) {
@@ -319,7 +319,7 @@ public final class RooftopSolar {
     /**
      * The roof area facing the chosen way, m², less what is kept free; what was taken off goes to
      * {@code notes}. With the roof drawn in the app's 3D step (its outline, shape, pitch and what
-     * stands on it), its planes decide the area and the way (Timi, 2026-11-30); otherwise the
+     * stands on it), its planes decide the area and the way (Gál Timea, 2026-11-30); otherwise the
      * size buttons and the compass answer.
      */
     double roofPlane(List<String> notes, double latitude) {

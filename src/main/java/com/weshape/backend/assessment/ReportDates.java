@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 
 /**
- * The dates on a report (decided with Timi, 2026-11-21).
+ * The dates on a report (decided with Gál Timea, 2026-11-21).
  *
  * <p>A report is valid until the last day of the month before, a year on, whatever day of the month
  * it was made: made on 14 November 2026, valid until 31 October 2027; made on 1 March 2027, valid

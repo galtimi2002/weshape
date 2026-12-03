@@ -1,6 +1,6 @@
 # Protected areas in the report
 
-Decided with Timi, 2026-12-01.
+Decided with Gál Timea, 2026-12-01.
 
 - **Data:** Natura 2000 (end 2024) and the Nationally designated areas (NatDA, July 2026), both from the EEA
   (CC BY 4.0); outside Europe the OpenStreetMap protected areas through Overture Maps (ODbL). Not the WDPA:
@@ -12,7 +12,7 @@ Decided with Timi, 2026-12-01.
 - **Inside a strict protected area** (Natura 2000, national parks, nature reserves; IUCN I–IV or none): the
   option is left out of the ranking and gets no page. "Protected areas and permits", after the sensitivity
   page, names the area and says why ("usually not permitted, or only with a special environmental permit"),
-  and where the option would have stood. Timi chose this for all four, knowing that Natura 2000 also covers
+  and where the option would have stood. Gál Timea chose this for all four, knowing that Natura 2000 also covers
   villages.
 - **Within 1 km, or inside a landscape protection (IUCN V/VI):** the option stays ranked, with a warning
   under the ranking and on that page.
@@ -23,7 +23,7 @@ Decided with Timi, 2026-12-01.
 
 ## 2026-12-03: without the EEA data
 
-The EEA's servers kept answering 504 Gateway Timeout. Timi decided: the build does not wait for them.
+The EEA's servers kept answering 504 Gateway Timeout. Gál Timea decided: the build does not wait for them.
 - When the EEA files cannot be had, `tool/protected_build.py` builds with OpenStreetMap only and writes
   `"eea": false`; the workflow uploads it as `protected/tiles/areas.sources.json` (and warns in the run).
 - The backend reads that file with the index. Without the EEA data (or without the file), OpenStreetMap counts in

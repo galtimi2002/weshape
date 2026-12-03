@@ -10,7 +10,7 @@ import java.util.List;
 import static com.weshape.backend.report.ReportFormat.esc;
 
 /**
- * The frame of every report page, as agreed with Timi from the prototype (pages 9–13): the logo, the
+ * The frame of every report page, as agreed with Gál Timea from the prototype (pages 9–13): the logo, the
  * address and coordinates at the top; "Made", "Valid until" and the page number at the bottom; the
  * WeShape Energy watermark across the page. XHTML and CSS 2.1 for openhtmltopdf ({@link ReportPdf}):
  * tables instead of flex or grid, the header and footer as running elements.

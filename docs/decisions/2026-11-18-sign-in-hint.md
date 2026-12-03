@@ -1,6 +1,6 @@
 # "Use Google" instead of "incorrect password" for Google accounts
 
-Date: 2026-11-18. Agreed with Timi.
+Date: 2026-11-18. Agreed with Gál Timea.
 
 ## The problem
 

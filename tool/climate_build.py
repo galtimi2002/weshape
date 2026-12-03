@@ -9,7 +9,7 @@ Source
   0.25° x 0.25°, licence CC-BY 4.0. Hersbach et al. (2023): ERA5 monthly averaged data on single
   levels from 1940 to present. DOI 10.24381/cds.f17050d7.
   Years 2016-2025: the last ten full years, closer to today's winters than a 30-year normal
-  (decided with Timi, 2026-11-21).
+  (decided with Gál Timea, 2026-11-21).
 
 Writes to <out>:
   t2m-monthly.bin.gz  gzip of:

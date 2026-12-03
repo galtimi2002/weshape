@@ -13,7 +13,7 @@ Source
     cd cldr && git sparse-checkout set common/subdivisions common/supplemental
 
 Names say only the name: "Kolozs megye" -> "Kolozs", "Provincia de Buenos Aires" -> "Buenos Aires",
-  "Kreis Cluj" -> "Cluj", since the region field already says what the regions are (Timi, 2026-12-01). A name
+  "Kreis Cluj" -> "Cluj", since the region field already says what the regions are (Gál Timea, 2026-12-01). A name
   that is an adjective or in the genitive keeps its word ("Московская область", "Mazóviai vajdaság").
 
 What is left out of a country's list

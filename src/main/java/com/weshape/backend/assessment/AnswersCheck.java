@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Checks a finished assessment before it is saved (agreed with Timi, 2026-11-21).
+ * Checks a finished assessment before it is saved (agreed with Gál Timea, 2026-11-21).
  *
  * <p>The rules are the app's own: a page lets the person go on only when it is answered, and pages
  * are shown or left out by earlier answers (lib/features/assessment/assessment_flow.dart, `_steps`
@@ -31,7 +31,7 @@ public final class AnswersCheck {
     /** A flag: less than 50 kWh of electricity a month on average (the app asked to confirm it). */
     public static final String LOW_ELECTRICITY = "LOW_ELECTRICITY";
 
-    /** Below this a month, the app asks whether the number is right (Timi, 2026-11-21). */
+    /** Below this a month, the app asks whether the number is right (Gál Timea, 2026-11-21). */
     static final double LOW_KWH_MONTH = 50;
 
     // Bounds no home reaches. Per month unless said otherwise.
@@ -300,7 +300,7 @@ public final class AnswersCheck {
             if (amount != null && amount > 0) number("pelletsPrice", 0, MAX_MONEY, true);
         }
         if (sources.contains("gasBottles")) {
-            // A winter month and a summer month (decided with Timi, 2026-11-21).
+            // A winter month and a summer month (decided with Gál Timea, 2026-11-21).
             number("gasBottlesWinter", 0, MAX_BOTTLES_MONTH, true);
             number("gasBottlesSummer", 0, MAX_BOTTLES_MONTH, true);
             number("bottleSize", 0.1, 1_000, true);
@@ -406,7 +406,7 @@ public final class AnswersCheck {
     }
 
     /**
-     * What the map does not show: one or more things (Timi, 2026-11-29), each with where, what,
+     * What the map does not show: one or more things (Gál Timea, 2026-11-29), each with where, what,
      * and how big or tall; an app from before sends one, in the answers themselves.
      */
     private void newThing() {
@@ -444,7 +444,7 @@ public final class AnswersCheck {
     }
 
     /**
-     * The buildings at the place and within 50 m (Timi, 2026-11-29), each with its height:
+     * The buildings at the place and within 50 m (Gál Timea, 2026-11-29), each with its height:
      * kept for the shade they cast. Optional: an app from before sends none.
      */
     private void around() {
@@ -466,14 +466,14 @@ public final class AnswersCheck {
             // Levels the person counted (rows of windows), when given.
             numberOf(b.get("floors"), at + "floors", 1, 200, false);
             oneOf(b, at, "from", HEIGHT_FROM, true);
-            // Pulled down or cut since the map was made: it shades nothing (Timi, 2026-11-30).
+            // Pulled down or cut since the map was made: it shades nothing (Gál Timea, 2026-11-30).
             JsonNode gone = b.get("gone");
             if (gone != null && !gone.isNull() && !gone.isBoolean()) error(at + "gone", "true or false");
         }
     }
 
     /**
-     * The person's plot round their building (Timi, 2026-11-29): its corners [lat, lon], our
+     * The person's plot round their building (Gál Timea, 2026-11-29): its corners [lat, lon], our
      * estimate or moved by them. Optional: none without a building, or with "no plot of my own".
      */
     private void plot() {
@@ -497,7 +497,7 @@ public final class AnswersCheck {
     }
 
     /**
-     * The person's building in 3D (Timi, 2026-11-29): the roof's pitch, what is on the roof
+     * The person's building in 3D (Gál Timea, 2026-11-29): the roof's pitch, what is on the roof
      * (m from the middle of the building) and the balconies (side, place along it, level,
      * width). All optional.
      */

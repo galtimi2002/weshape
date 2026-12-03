@@ -33,7 +33,7 @@ public final class OtherOptionsPage {
 
     /**
      * Only the small wind turbine, under its number in the ranking: in the report only ranked options get a page
-     * (Timi, 2026-11-22); the others are named with the reason on page 1.
+     * (Gál Timea, 2026-11-22); the others are named with the reason on page 1.
      */
     public String windPage(String title) {
         StringBuilder b = new StringBuilder("<h1>").append(esc(title)).append("</h1>");

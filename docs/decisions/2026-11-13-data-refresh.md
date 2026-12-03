@@ -1,6 +1,6 @@
 # Data refresh: calculation data kept current without a new release
 
-**Date:** 12–13 November 2026. **Agreed with:** Timi.
+**Date:** 12–13 November 2026. **Agreed with:** Gál Timea.
 
 ## Decision
 
