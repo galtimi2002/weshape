@@ -207,7 +207,9 @@ public final class Situation {
             if (length != null) b.append(", usually ").append(length);
         }
         JsonNode independent = a.get("independent");
-        if (independent != null && independent.isBoolean()) {
+        if (a.path("independentUnsure").asBoolean(false)) {
+            b.append("; not sure about full independence from the grid (planned as staying on it)");
+        } else if (independent != null && independent.isBoolean()) {
             b.append(independent.asBoolean() ? "; full independence from the grid wanted"
                     : "; full independence from the grid not wanted");
         }

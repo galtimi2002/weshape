@@ -175,6 +175,11 @@ class AnswersCheckTest {
             assertThat(check(a).errors()).doesNotContainKey("independent");
             a.put("cutLength", "underHour");
             assertThat(check(a).errors()).containsKey("independent");
+            // "I don't know" (Gál Timea, 2026-12-04): no yes or no needed then.
+            a.put("independentUnsure", true);
+            assertThat(check(a).errors()).doesNotContainKeys("independent", "independentUnsure");
+            a.put("independentUnsure", "maybe");
+            assertThat(check(a).errors()).containsKey("independentUnsure");
         }
 
         @Test

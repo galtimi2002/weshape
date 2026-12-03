@@ -219,7 +219,9 @@ public final class AnswersCheck {
         String length = one("cutLength", CUT_LENGTH, cuts != null && !cuts.equals("never"));
         boolean offGridPossible = !("mostDays".equals(cuts) && ("hours".equals(length) || "overDay".equals(length)));
         boolean asked = cuts != null && (cuts.equals("never") || length != null) && offGridPossible;
-        if (asked) bool("independent", true);
+        // "I don't know" is a neutral answer: then "independent" is not given (Gál Timea, 2026-12-04).
+        Boolean unsure = bool("independentUnsure", false);
+        if (asked) bool("independent", !Boolean.TRUE.equals(unsure));
     }
 
     private void electricity() {

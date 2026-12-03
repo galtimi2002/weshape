@@ -51,6 +51,17 @@ class SituationPageTest {
     }
 
     @Test
+    @DisplayName("not sure about full independence: said so, and planned as staying on the grid")
+    void independenceUnsure() {
+        var a = SampleAnswers.answers();
+        a.remove("independent");
+        a.put("independentUnsure", true);
+        assertThat(Situation.of(a, RO)).filteredOn(f -> f.label().equals("POWER CUTS")).extracting(f -> text(f.value()))
+                .containsExactly("A few times a month, usually a few hours; not sure about full independence from the "
+                        + "grid (planned as staying on it)");
+    }
+
+    @Test
     @DisplayName("kept free: every reason, a window with its size, and the parts not there")
     void keptFree() {
         ObjectNode a = SampleAnswers.answers();
