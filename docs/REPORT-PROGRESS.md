@@ -1,78 +1,87 @@
-# The report: where we are (hand-over note, 2026-11-22)
+# WeShapeEnergy: where we are (hand-over note, updated 2026-12-03)
 
-Read this first when continuing the report in a new conversation. Timi wants the report built **step by
-step**: for each step, ask the decisions as short multiple-choice questions (one round, with a
-recommended option), build it with tests, then Timi runs the tests (`./mvnw test` in IntelliJ; for the
-app `flutter analyze` and `flutter test`), and only then commit. Nothing is pushed unless asked.
+Read this first in a new conversation, instead of the old chats. It covers the backend (`weshape`) and the
+app (`weshape-app`). The decisions behind each part are in `docs/decisions/`.
+
+## How we work (Timi)
+
+- Answer in Hungarian; explain so Timi understands without reading code.
+- Each step: ask the decisions as short multiple-choice questions with a recommended option, build it with
+  tests, then **Timi runs the tests** (backend `./mvnw test` or `install` in IntelliJ; app `flutter analyze`,
+  `flutter test`). Commit only after green tests. **Never push**: Timi pushes.
+- Commits as `galtimea2002 <timea.gal1@stud.ubbcluj.ro>`, with the Co-Authored-By / Claude-Session lines.
+- **New files must be `git add`-ed**: a commit of tracked files only (IntelliJ, `git commit -a`) leaves them
+  out and the Render build fails (2026-12-01, `beckon.dart`).
+- Deleting is not allowed in the connected folders: move `.git/*.lock` files aside, never `git stash`.
+- Secrets only in the gitignored `src/main/resources/application-local.yml` and on Render.
+- Data sources only when their terms allow the app's (commercial) use. Not WDPA, for example.
+- The app speaks informally (tu, du, ты…) where that is the friendly tone; polite in tr, id, ms.
+- The report stays English until the English one is tested through; then it is translated.
 
 ## How the pieces fit
 
 - `assessment/`: saved assessments, report number, dates (`POST /api/v1/assessments`).
-- `report/ReportService`: builds the report (`GET /api/v1/assessments/{reportNumber}/report.pdf`):
-  XHTML pages → `ReportPdf` (openhtmltopdf). Frame and CSS: `ReportHtml`. Formats (numbers, dates,
-  money, units by country): `ReportFormat`.
-- Prices: `prices/CountryTable` (World Bank exchange rates and income groups, `calc/countries.csv`,
-  rebuilt with `CountryTableBuilder` on Timi's computer) and `prices/InstalledPrice` (equipment
-  prices from European shops, converted; the class keeps its old name).
-- Money over the years: `calc/Payback` (+3% a year, panels −0.5% a year, replacements in a given year,
-  payback ranges combined statistically).
-- Tests use `SampleAnswers` (the Cluj house) and `BaselineTest.CLUJ` (monthly temperatures).
+- `report/ReportService`: builds the report (`GET /api/v1/assessments/{reportNumber}/report.pdf`): XHTML
+  pages → `ReportPdf` (openhtmltopdf). Frame and CSS: `ReportHtml`. Formats: `ReportFormat`.
+- Map data in R2, built by GitHub workflows (`.github/workflows/`): wind, hydro, biomass, geothermal,
+  climate, buildings index, and now protected areas. Each is read by a `…Data` class with a tile index.
+- Prices: `prices/CountryTable`, `prices/InstalledPrice`; money over the years: `calc/Payback`.
+- App texts: `tool/translations.py` → `python3 tool/gen_strings.py` (59 languages) →
+  `python3 tool/check_translations.py` must say 0 findings.
+- Tests use `SampleAnswers` (the Cluj house) and `BaselineTest.CLUJ`.
 
-## Done (decisions in `docs/decisions/`)
+## Done
 
-| Page / part | Decision file |
+The report (2026-11-22; decision files `2026-11-22-*.md`): summary, "Your situation", resources at the
+address, ranking, a page per ranked option (rooftop solar, battery, balcony solar, solar water heater, heat
+pumps, boilers, wind / water / biogas / cooking), sensitivity, assumptions and sources, limitations and the
+red notice. Equipment prices only; installation "coming soon".
+
+Since then:
+
+| Part | Where |
 |---|---|
-| PDF frame; "Your situation and energy today" (answers, baseline, prices) | 2026-11-22-report-page-2.md, 2026-11-21-baseline-today.md |
-| Resource data at the address (sun, wind, water, biomass, ground) | 2026-11-22-report-resources.md |
-| Rooftop solar: small and larger system, prices for every country | 2026-11-22-rooftop-solar.md |
-| Battery (third column on the rooftop page) | 2026-11-22-battery.md |
-| Balcony solar (+ the app asks the balcony's direction) | 2026-11-22-balcony-solar.md |
-| Solar water heater | 2026-11-22-solar-water-heater.md |
-| Heat pumps (air; ground with a garden) | 2026-11-22-heat-pump.md |
-| Log and pellet boilers | 2026-11-22-boilers.md |
-| Small wind, micro-hydro, biogas, clean cooking (one page) | 2026-11-22-wind-water-biogas-cooking.md |
-| Ranking (page after "Your situation") | 2026-11-22-ranking.md |
-| Page 1, the summary | 2026-11-22-summary.md |
-| Equipment prices only, installation "coming soon" (all options) | 2026-11-22-equipment-prices.md |
-| Sensitivity: how robust are the results (after the option pages) | 2026-11-22-sensitivity.md |
-| Last pages: assumptions and sources; limitations, about, the red notice; the app sends the start day | 2026-11-22-last-pages.md |
-| Option pages only for ranked options, numbered; how prices are shown; the PDF named WSE-….pdf; saved assessments list | 2026-11-22-option-pages-and-prices-shown.md |
-
-Agreed everywhere: no export (the left-over stays with the person, worth 0 in money, the report says
-how much); **equipment prices only, installation not included** (European shop prices, converted for every
-country; installation "coming soon", from partner installers; boreholes and biogas digesters "coming
-soon" too, so no payback for them yet, Timi 2026-11-22); every
-figure's source in a "How it was worked out" block; the upkeep question is gone (Timi, 2026-11-22):
-nothing is left out because of upkeep, every option's upkeep is written in the report as text
-(what it needs), **never counted in the money**; the money counts only parts bought again (inverter, battery,
-heat pump machine); estimates of our own are marked as such; when data
-is missing, say so and never guess.
-
-**The look of the report:** the sample PDF Timi was given, `docs/report-sample/WeShape_Energy_Report_Sample.pdf`,
-with every change agreed since (`2026-11-14-report.md`, `2026-11-22-report-page-2.md`): logo, address and
-coordinates at the top, "Made / Valid until / Page x of y" at the bottom, the light diagonal watermark under
-the text; English only for now.
+| Things the map does not show (several, each checked), heights of the buildings around | `2026-11-29-things-on-the-map.md`, `2026-11-29-building-heights-around.md` |
+| Trees from the canopy height map; address search through the backend (Geoapify); incident e-mails | commits of 2026-11-29 |
+| The drawing: plot, the home in 3D, a flat in a block (windows, balconies, corners), trees in 3D | app commits 2026-11-29/30 |
+| From the drawing into the report: rooftop solar from the drawn roof, balcony solar from the drawn balcony, a flat's heating by its place in the block, shade from buildings and trees hour by hour over a year | `docs/drawing-calculations.md` (draft) |
+| Informal address in every language where it fits, with tests | app `ae00663` |
+| Installers page (separate tab): companies file, filters by country, region and system, alphabetical, Call shows the number to copy | `2026-11-30-installers-page.md` |
+| Every region of every country (Unicode CLDR 49, ISO 3166-2 codes), field named per country (county, state…), names without the kind, searchable lists that open under the field | same file |
+| Protected areas: inside one, water/wind/ground heat pump/biogas leave the ranking (named on a page near the end); within 1 km a warning; drilling note | `2026-12-01-protected-areas.md` |
+| "Assess this place" on the map card: three rings growing out of it (dark blue → light blue → grey), only once the card's data has loaded | app `e1acfa1`, `1c3e4f5` |
 
 ## Next steps, in order
 
-1. **The lawyer:** the red notice's wording and the disclaimer (`docs/legal/questions-for-the-lawyer.md`).
-2. Possibly a red banner in the app when an old report is opened.
-
-**Languages (Timi, 2026-11-22):** the report stays in English until the English report has been
-tested through and is right; only then are its texts moved out and translated (the app already
-sends the person's language, and the backend keeps it with each assessment).
+1. **Protected areas data:** the EEA's systems were down on 2026-12-01. When they are back: push, then run the
+   **"Build protected areas"** workflow. Its log prints the EEA files' field names and the counts; check
+   them. Until it has run, reports with water, wind, a ground-source heat pump or biogas say the protected
+   areas "could not be checked". If the EEA server stays unreachable for GitHub, attach the two GeoPackages to
+   a release `protected-sources` (how: the workflow's header).
+2. **Real installer companies:** Timi calls Romanian installers (Zoom pitch, 2026-12-01). Those who sign the
+   listing agreement (`docs/legal/installer-listing-agreement-ro.pdf`, signed by the administrator) go into
+   the companies file, with the day they signed as `consent`, logos in `logos/`. On Render: `INSTALLERS_FILE`
+   pointing at the file (it is re-read when it changes). Locally `application-local.yml` points at
+   `installers/companies.example.json` (two made-up companies).
+3. **Drawing calculations PDF** (HU + EN, made in the 2026-11-30 chat from `docs/drawing-calculations.md`):
+   goes into `docs/` only after the engineer approves the calculations (19 rows to check, including the
+   4 m floor height).
+4. **The lawyer:** the red notice and the disclaimer (`docs/legal/questions-for-the-lawyer.md`); also the
+   listing agreement before it is sent out.
+5. Later, with the paid listing (over 1,000 users; about 300–500 lei a month was mentioned to companies,
+   not decided): the 3 nearest, best-suited companies in each report. Then the report's "the listing is not a
+   recommendation, alphabetical" wording must change.
+6. Possibly a red banner in the app when an old report is opened.
 
 ## Open items
 
-- For the expert: our judgements (30% fixed part of a small PV system, 15% inverter, hybrid +10%,
-  battery and heat pump bands mapping, solar water heater cover above 60%, 1,100 kWh/kWp reference,
-  "garden or land" as the rural test, small wind equipment €700–2,400/kW, the solar water heater's half
-  fixed price, solar self-consumption shares used for wind, the ranking's maintenance,
-  reliability and site-fit tiers).
+- For the expert: our judgements (30% fixed part of a small PV system, 15% inverter, hybrid +10%, battery
+  and heat pump bands, solar water heater cover above 60%, 1,100 kWh/kWp reference, "garden or land" as the
+  rural test, small wind €700–2,400/kW, the solar water heater's half fixed price, self-consumption shares
+  used for wind, the ranking's maintenance, reliability and site-fit tiers), and the drawing estimates.
+- Protected areas: OpenStreetMap outside Europe may miss areas (the report says so). Water-protection zones
+  and drilling rules have no map: only a note.
 - `countries.csv`: Zimbabwe's currency code (ZWL in Java, ZiG in the World Bank data).
 - The R2 copy of `data/electricity-co2.csv` is rejected at start-up ("Unexpected header: <html>").
-- Climate data: **done 2026-11-22** with "Build climate data (NCAR, no account)" (the Copernicus
-  registration refused us): climate/t2m-monthly.bin.gz in R2, ERA5 2016-2025 from the NCAR copy on AWS.
-  Check: Cluj −1.6 °C in January, 19.6 °C in July. The backend reads it within 5 minutes, no restart.
-  Rerun the workflow once a year for a newer ten years.
+- Climate data: rerun "Build climate data (NCAR, no account)" once a year.
 - Fonts: no Chinese, Japanese, Korean, Arabic or Hindi letters in the PDF yet.
