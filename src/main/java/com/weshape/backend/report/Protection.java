@@ -113,10 +113,17 @@ final class Protection {
                         + "before you pay for drilling.")).append("</p>");
             }
             if (unavailable) return b.toString(); // nothing was checked, so no source to name
-            b.append("<p class=\"small\">").append(esc("Checked against: " + ProtectedData.SOURCE_EEA
-                    + (check != null && !check.complete() ? "; " + ProtectedData.SOURCE_OSM
-                    + ". Outside the countries the European Environment Agency covers in full, the map may miss areas."
-                    : ".")
+            String sources;
+            if (check != null && !check.eea()) { // built without the EEA data (its server was down)
+                sources = "Checked against: " + ProtectedData.SOURCE_OSM + ". This map may miss protected areas: "
+                        + "the official European data could not be included this time.";
+            } else {
+                sources = "Checked against: " + ProtectedData.SOURCE_EEA
+                        + (check != null && !check.complete() ? "; " + ProtectedData.SOURCE_OSM
+                        + ". Outside the countries the European Environment Agency covers in full, the map may miss "
+                        + "areas." : ".");
+            }
+            b.append("<p class=\"small\">").append(esc(sources
                     + " For general information only: the official answer comes from the environmental authority."))
                     .append("</p>");
             return b.toString();

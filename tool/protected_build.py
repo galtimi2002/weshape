@@ -6,7 +6,9 @@ Usage: python3 tool/protected_build.py <work folder> <Overture release, e.g. 202
 The two EEA files are taken from the work folder when they are there: a .gpkg (or a .zip with one) whose name has
 "natura" in it, and one with "natda" (or "cdda"): the workflow puts them there from the GitHub release "protected-sources" when it exists
 (for when the EEA data server cannot be reached; see the workflow). Without them the script downloads them from the
-EEA server itself.
+EEA server itself. When that fails too (on 2026-12-01..03 the EEA's systems were down), the build goes on with
+OpenStreetMap only and writes "eea": false in <out>.json; the backend then uses OpenStreetMap everywhere and says the
+check may be incomplete (Timi, 2026-12-03). Run the workflow again once the EEA is back.
 
 Sources
   Natura 2000 (vector), version end 2024, EEA          CC BY 4.0, DG ENV          src 0, all strict
@@ -203,32 +205,46 @@ def overture(release, out):
     return counts
 
 
-def main(work, release, out_path):
+def eea_files(work):
+    """The two EEA GeoPackages with where they came from, from the work folder or the EEA server;
+    None when the EEA server cannot be reached or does not have them."""
     natura = local(work, "natura")
     natda = local(work, "natda", "cdda")
     natura_from = natura and os.path.basename(natura)
     natda_from = natda and os.path.basename(natda)
     if not natura or not natda:
         print("EEA files not all in the work folder, trying the EEA server", flush=True)
-    if not natura:
-        natura_from = find(NATURA, r"\.gpkg(\.zip)?$|gpkg.*\.zip$")
-        if not natura_from:
-            sys.exit("Natura 2000 GeoPackage not found")
-        natura = download(natura_from, work)
-    if not natda:
-        natda_from = (find(NATDA, r"Europe.*\.gpkg(\.zip)?$|Europe.*gpkg.*\.zip$")
-                      or find(NATDA, r"\.gpkg(\.zip)?$|\.zip$"))
-        if not natda_from:
-            sys.exit("NatDA GeoPackage not found")
-        natda = download(natda_from, work)
+    try:
+        if not natura:
+            natura_from = find(NATURA, r"\.gpkg(\.zip)?$|gpkg.*\.zip$")
+            if not natura_from:
+                raise LookupError("Natura 2000 GeoPackage not found on the EEA server")
+            natura = download(natura_from, work)
+        if not natda:
+            natda_from = (find(NATDA, r"Europe.*\.gpkg(\.zip)?$|Europe.*gpkg.*\.zip$")
+                          or find(NATDA, r"\.gpkg(\.zip)?$|\.zip$"))
+            if not natda_from:
+                raise LookupError("NatDA GeoPackage not found on the EEA server")
+            natda = download(natda_from, work)
+    except (subprocess.CalledProcessError, LookupError) as e:
+        print(f"WITHOUT THE EEA DATA: {e}. Building with OpenStreetMap only; run again once the EEA is back.",
+              flush=True)
+        return None
     print(f"Natura 2000: {natura_from}\nNatDA: {natda_from}", flush=True)
-    counts = {}
+    return natura, natura_from, natda, natda_from
+
+
+def main(work, release, out_path):
+    files = eea_files(work)
+    counts = {"eea": files is not None}
     with open(out_path, "w") as out:
-        counts["natura2000"] = eea(unzipped(natura, work), 0, out)
-        counts["natda"] = eea(unzipped(natda, work), 1, out)
+        if files:
+            natura, natura_from, natda, natda_from = files
+            counts["natura2000"] = eea(unzipped(natura, work), 0, out)
+            counts["natda"] = eea(unzipped(natda, work), 1, out)
+            counts.update({"natura2000From": natura_from, "natdaFrom": natda_from})
         counts["openstreetmap"] = overture(release, out)
-    counts.update({"overture": release, "natura2000From": natura_from, "natdaFrom": natda_from,
-                   "built": time.strftime("%Y-%m-%d")})
+    counts.update({"overture": release, "built": time.strftime("%Y-%m-%d")})
     with open(out_path + ".json", "w") as f:
         json.dump(counts, f, indent=1)
     print(json.dumps(counts, indent=1))

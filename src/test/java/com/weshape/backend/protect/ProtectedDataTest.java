@@ -92,6 +92,30 @@ class ProtectedDataTest {
     }
 
     @Test
+    @DisplayName("built without the EEA data: OpenStreetMap counts in Romania too, and the check may be incomplete")
+    void withoutEea(@TempDir Path osmOnly) throws Exception {
+        TestAreaWriter.write(osmOnly, List.of(TestAreaWriter.Area.box(46.75, 23.40, 46.76, 23.41,
+                Map.of("n", "Rezervația din hartă", "c", "", "src", 2.0, "s", 2.0))), false);
+        ProtectedData osm = new ProtectedData(new FileRangeSource(osmOnly), "protected/tiles/");
+        ProtectedData.Check c = osm.check(46.755, 23.405, "RO");
+        assertThat(c.eea()).isFalse();
+        assertThat(c.complete()).isFalse();
+        assertThat(c.inside()).singleElement().satisfies(a -> {
+            assertThat(a.source()).isEqualTo(ProtectedData.Source.OPENSTREETMAP);
+            assertThat(a.strict()).isTrue();
+        });
+        assertThat(data.check(46.755, 23.405, "RO").eea()).isTrue();
+    }
+
+    @Test
+    @DisplayName("the sources file: \"eea\": true only when it says so")
+    void sourcesFile() {
+        assertThat(ProtectedData.hasEea("{\n \"eea\": true,\n \"natura2000\": 27000\n}".getBytes())).isTrue();
+        assertThat(ProtectedData.hasEea("{\n \"eea\": false,\n \"openstreetmap\": {}\n}".getBytes())).isFalse();
+        assertThat(ProtectedData.hasEea("{}".getBytes())).isFalse();
+    }
+
+    @Test
     @DisplayName("a landscape protection is inside but not strict")
     void landscape() {
         ProtectedData.Check c = data.check(47.05, 23.05, "RO");

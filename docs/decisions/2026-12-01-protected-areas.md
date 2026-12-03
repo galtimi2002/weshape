@@ -20,3 +20,16 @@ Decided with Timi, 2026-12-01.
   map; permits from the water authority, in Romania Apele Române; ask the town hall).
 - **Not checked** (data not built or unreadable): the page says so and asks the person to check with the
   environmental agency; no source line then.
+
+## 2026-12-03: without the EEA data
+
+The EEA's servers kept answering 504 Gateway Timeout. Timi decided: the build does not wait for them.
+- When the EEA files cannot be had, `tool/protected_build.py` builds with OpenStreetMap only and writes
+  `"eea": false`; the workflow uploads it as `protected/tiles/areas.sources.json` (and warns in the run).
+- The backend reads that file with the index. Without the EEA data (or without the file), OpenStreetMap counts in
+  every country, every check is "may be incomplete", and the report names only OpenStreetMap: "This map may miss
+  protected areas: the official European data could not be included this time."
+- Once the EEA is back: run the workflow again, then restart the backend so it reads the new index.
+- Copernicus Land Monitoring Service "N2K" was looked at: free to use, but it is land cover in selected
+  grassland-rich Natura 2000 sites (2 km buffer, 2018), not all sites and no national areas; also hosted by the EEA.
+

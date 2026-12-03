@@ -53,11 +53,13 @@ Since then:
 
 ## Next steps, in order
 
-1. **Protected areas data:** the EEA's systems were down on 2026-12-01. When they are back: push, then run the
-   **"Build protected areas"** workflow. Its log prints the EEA files' field names and the counts; check
-   them. Until it has run, reports with water, wind, a ground-source heat pump or biogas say the protected
-   areas "could not be checked". If the EEA server stays unreachable for GitHub, attach the two GeoPackages to
-   a release `protected-sources` (how: the workflow's header).
+1. **Protected areas data:** the EEA's systems were down from 2026-12-01 (still 504 on 2026-12-03). Since
+   2026-12-03 the **"Build protected areas"** workflow runs without them: push, run it now, and it builds with
+   OpenStreetMap only (a warning in the run; `areas.sources.json` says `"eea": false`). Reports then check
+   against OpenStreetMap everywhere and say it may miss areas. **When the EEA is back:** run the workflow again,
+   check the EEA field names and counts in its log, then **restart the backend on Render** (it reads the tile
+   index once; the first build is picked up by itself within 5 minutes, a rebuild is not). Copernicus "N2K" is
+   no substitute: only selected grassland sites, land cover, 2018, and on the EEA's servers too.
 2. **Real installer companies:** Timi calls Romanian installers (Zoom pitch, 2026-12-01). Those who sign the
    listing agreement (`docs/legal/installer-listing-agreement-ro.pdf`, signed by the administrator) go into
    the companies file, with the day they signed as `consent`, logos in `logos/`. On Render: `INSTALLERS_FILE`

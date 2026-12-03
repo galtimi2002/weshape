@@ -88,4 +88,16 @@ class ProtectionTest {
         assertThat(Protection.apply(solarOnly, new ProtectedData.Check(List.of(NATURA), List.of(), true), false).page())
                 .isNull();
     }
+
+    @Test
+    @DisplayName("built without the EEA data: the page names only OpenStreetMap and says it may miss areas")
+    void withoutEea() {
+        Area osm = new Area("Rezervația din hartă", "", ProtectedData.Source.OPENSTREETMAP, true, false, 400);
+        String page = Protection.apply(ranking(), new ProtectedData.Check(List.of(), List.of(osm), false, false), false)
+                .page();
+        assertThat(page).contains("OpenStreetMap").contains("may miss protected areas")
+                .doesNotContain("European Environment Agency (CC BY 4.0)");
+        String withEea = Protection.apply(ranking(), new ProtectedData.Check(List.of(), List.of(), true), false).page();
+        assertThat(withEea).contains("European Environment Agency (CC BY 4.0)").doesNotContain("OpenStreetMap");
+    }
 }

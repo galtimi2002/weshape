@@ -33,6 +33,10 @@ import org.springframework.stereotype.Component;
  * In the countries the EEA data covers in full, only the EEA data counts; elsewhere OpenStreetMap is used too, and
  * the check is marked as possibly incomplete. Each area is strict (s = 2: Natura 2000, national parks, nature
  * reserves...) or a landscape protection (s = 1: IUCN category V or VI, which often allows building).
+ * <p>
+ * The build writes which sources it holds to areas.sources.json ("eea": true/false). Built without the EEA data
+ * (the EEA server was down, 2026-12-03), or without that file, OpenStreetMap counts everywhere and every check is
+ * marked as possibly incomplete.
  */
 @Component
 public class ProtectedData {
@@ -72,9 +76,15 @@ public class ProtectedData {
     /**
      * @param inside   the areas the place is in
      * @param near     the areas within {@value #NEAR_M} m that the place is not in, nearest first
-     * @param complete false where the data may miss areas (outside the countries the EEA covers in full)
+     * @param complete false where the data may miss areas (outside the countries the EEA covers in full, or
+     *                 everywhere when the build has no EEA data)
+     * @param eea      the EEA data was part of the check
      */
-    public record Check(List<Area> inside, List<Area> near, boolean complete) {
+    public record Check(List<Area> inside, List<Area> near, boolean complete, boolean eea) {
+
+        public Check(List<Area> inside, List<Area> near, boolean complete) {
+            this(inside, near, complete, true);
+        }
 
         /** The place is in a strict protected area. */
         public Area strictInside() {
@@ -86,6 +96,8 @@ public class ProtectedData {
     private final String prefix;
     private final ByteCache cache = new ByteCache(16L * 1024 * 1024);
     private volatile TileIndex index;
+    /** The build holds the EEA data (areas.sources.json says "eea": true). */
+    private volatile boolean eea;
     private volatile long checkedAt;
 
     @Autowired
@@ -116,10 +128,11 @@ public class ProtectedData {
     public Check check(double lat, double lon, String country) {
         TileIndex idx = require();
         String c = country == null ? "" : country.toUpperCase();
-        boolean eeaOnly = EEA_FULL.contains(c);
+        boolean withEea = eea;
+        boolean eeaOnly = withEea && EEA_FULL.contains(c);
         boolean complete = eeaOnly;
         if (Math.abs(lat) > 85) {
-            return new Check(List.of(), List.of(), complete);
+            return new Check(List.of(), List.of(), complete, withEea);
         }
         int n = 1 << ZOOM;
         double gx = (lon + 180) / 360 * n;
@@ -181,7 +194,13 @@ public class ProtectedData {
                 .thenComparing(a -> a.source().ordinal());
         inside.sort(order);
         near.sort(Comparator.comparingInt(Area::distanceM).thenComparing(order));
-        return new Check(List.copyOf(inside), List.copyOf(near), complete);
+        return new Check(List.copyOf(inside), List.copyOf(near), complete, withEea);
+    }
+
+    /** True when areas.sources.json says the build holds the EEA data; false without the file. */
+    static boolean hasEea(byte[] sourcesJson) {
+        return java.util.regex.Pattern.compile("\"eea\"\\s*:\\s*true")
+                .matcher(new String(sourcesJson, java.nio.charset.StandardCharsets.UTF_8)).find();
     }
 
     /** Even-odd rule over all the rings: inside the outer ring and not in a hole. */
@@ -289,8 +308,15 @@ public class ProtectedData {
             }
             checkedAt = System.currentTimeMillis();
             try {
-                index = TileIndex.parse(source.readAll(prefix + LAYER + ".index"));
-                log.info("Protected areas: {} tiles from {}", index.size(), source.describe());
+                TileIndex parsed = TileIndex.parse(source.readAll(prefix + LAYER + ".index"));
+                try {
+                    eea = hasEea(source.readAll(prefix + LAYER + ".sources.json"));
+                } catch (FileNotFoundException e) {
+                    eea = false;
+                }
+                index = parsed;
+                log.info("Protected areas: {} tiles from {}{}", index.size(), source.describe(),
+                        eea ? "" : ", without the EEA data (OpenStreetMap only)");
             } catch (FileNotFoundException e) {
                 log.info("Protected areas: no tiles yet ({}{}.index)", prefix, LAYER);
             } catch (IOException e) {
