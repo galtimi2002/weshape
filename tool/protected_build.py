@@ -6,7 +6,7 @@ Usage: python3 tool/protected_build.py <work folder> <Overture release, e.g. 202
        python3 tool/protected_build.py --compare <current sources.json> <new sources.json>
 
 Automatic refresh (Gál Timea, 2026-12-03): the newest version of every source is found by the script itself (the
-newest Natura 2000 and NatDA folders on the EEA server, the newest PAD-US on ScienceBase, the newest CPCAD and CAPAD,
+newest Natura 2000 and NatDA folders on the EEA server, the date of the PAD-US data on the USGS web service, the newest CPCAD and CAPAD,
 the newest Overture release). --check compares those "fingerprints" with the ones the current data was built from
 and says whether a build is due (the workflow runs it every day). --compare refuses an upload that is worse than the
 current data: a source missing that was there, or a count fallen by more than a quarter.
@@ -30,8 +30,8 @@ Sources
                                                                                   landscapes, state parks, "protected")
                                                                                   only warn
   Protected Areas Database of the United States       public domain, USGS        src 3, GAP 1-2 strict, GAP 3 only
-  (PAD-US) 4.1, U.S. Geological Survey                 (doi 10.5066/P96WBCHS)     warns; GAP 4 and the proclamation
-    https://www.sciencebase.gov/catalog/item/652d4fc5d34e44db0e2ee45e               boundaries are left out
+  (PAD-US) 4.1, U.S. Geological Survey, its official    (doi 10.5066/P96WBCHS)     warns; GAP 4 and the proclamation
+  web service "Protection Status by GAP Status Code"                               boundaries are left out
   Canadian Protected and Conserved Areas Database     Open Government           src 4, protected areas strict
   (CPCAD), its official map service, Environment and   Licence - Canada          unless IUCN V/VI; OECMs (other
   Climate Change Canada (maps-cartes.ec.gc.ca)                                    conserved areas) only warn;
@@ -60,21 +60,24 @@ import zipfile
 
 NATURA = "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_3035_100_k_natura2000_p_2024_v01_r00/"
 NATDA = "https://sdi.eea.europa.eu/webdav/datastore/public/eea_v_4326_100_k_natda-poly_p_2025-2026_v24_r00/"
-PADUS_ITEM = "652d4fc5d34e44db0e2ee45e"  # ScienceBase item of PAD-US 4.1, when the search fails
 EEA_ROOT = "https://sdi.eea.europa.eu/webdav/datastore/public/"
 NATURA_RE = r"eea_v_3035_100_k_natura2000_p_(\d{4})_v(\d+)_r(\d+)$"
 NATDA_RE = r"eea_v_4326_100_k_natda-poly_p_(\d{4})-(\d{4})_v(\d+)_r(\d+)$"
-PADUS_SEARCH = ("https://www.sciencebase.gov/catalog/items?q=%22Protected+Areas+Database+of+the+United+States%22"
-                "&format=json&max=100&fields=title")
 OVERTURE_LIST = "https://overturemaps-us-west-2.s3.amazonaws.com/?list-type=2&prefix=release/&delimiter=/"
 # The official CPCAD map service of Environment and Climate Change Canada (same data and licence as the file
 # geodatabase, whose download page lists its files only through JavaScript, 2026-12-03).
 CPCAD_LAYER = "https://maps-cartes.ec.gc.ca/arcgis/rest/services/CWS_SCF/CPCAD/MapServer/0"
 CPCAD_WHERE = "BIOME='T' AND STATUS<>0"
+# PAD-US from the USGS's own web service (Gál Timea, 2026-12-04): ScienceBase now gives a JavaScript page instead
+# of the geodatabase zip. "PAD-US Protection Status by GAP Status Code" is the official flattened "Vector Analysis"
+# of the full inventory (fee, easements and designations; where they overlap, the stronger GAP status wins, e.g. a
+# wilderness inside a national forest), listed on https://www.usgs.gov/programs/gap-analysis-project/science/pad-us-web-services
+PADUS_LAYER = ("https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/"
+               "PADUS_Protection_Status_by_GAP_Status_Code/FeatureServer/0")
+PADUS_WHERE = "GAP_Sts IN ('1','2','3')"
 CAPAD_SEARCH = "https://data.gov.au/data/api/3/action/package_search?q=%22CAPAD%22%20Terrestrial&rows=100"
 CAPAD_ITEM = "ec356a872d8048459fe78fc80213dc70"  # CAPAD 2024 Terrestrial on fed.dcceew.gov.au, when the search fails
 CAPAD_DOWNLOAD = "https://fed.dcceew.gov.au/api/download/v1/items/{}/geojson?layers=0"
-SCIENCEBASE = "https://www.sciencebase.gov/catalog/"
 
 OSM_STRICT = {"national_park", "nature_reserve", "strict_nature_reserve", "wilderness_area", "natural_monument",
               "species_management_area"}
@@ -219,74 +222,62 @@ def eea(gpkg, src, out, prefer=None):
     return n
 
 
-def sciencebase_file(item, want, avoid, depth=2):
-    """(name, [urls]) of the first file of the ScienceBase item, or of its child items, whose name matches want and
-    not avoid; None when there is none. The direct file link ("url", catalog/file/get) comes first: the
-    "downloadUri" (manager/download) gave a small page instead of the zip on 2026-12-03."""
-    j = json.loads(subprocess.run(CURL + [f"{SCIENCEBASE}item/{item}?format=json"], capture_output=True, text=True,
-                                  check=True).stdout)
-    for f in j.get("files", []):
-        name = f.get("name", "")
-        if re.search(want, name, re.I) and not re.search(avoid, name, re.I):
-            # The classic file link first: the new "manager" links answer with a JavaScript page (2026-12-03).
-            classic = f"{SCIENCEBASE}file/get/{item}?name={urllib.parse.quote(name)}"
-            return name, [u for u in (classic, f.get("url"), f.get("downloadUri")) if u]
-    if depth > 0:
-        kids = json.loads(subprocess.run(CURL + [f"{SCIENCEBASE}items?parentId={item}&format=json&max=100"],
-                                         capture_output=True, text=True, check=True).stdout)
-        for kid in kids.get("items", []):
-            hit = sciencebase_file(kid["id"], want, avoid, depth - 1)
-            if hit:
-                return hit
-    return None
-
-
 def padus(work, out):
     """Writes the PAD-US areas (USA): GAP status 1-2 strict, 3 a warning only; 4 (no protection) and the
     proclamation boundaries (outer lines of national forests and the like, with private land inside) left out.
-    Returns the count, or None when PAD-US cannot be had."""
+    From the USGS web service, 1000 at a time by OBJECTID range. Returns the count, or None when PAD-US cannot be
+    had."""
     try:
-        item, version = FOUND.get("US") or newest_padus()
-        hit = sciencebase_file(item, r"PADUS.*Geodatabase.*\.zip$", r"state|region|doi|_raster")
-        if not hit:
-            raise LookupError("PAD-US national geodatabase not found on ScienceBase")
-        name, urls = hit
-        print(f"PAD-US: {name}", flush=True)
-        path = fetch_zip(urls, os.path.join(work, "padus"), name)
-        folder = os.path.join(work, "padus", "gdb")
-        with zipfile.ZipFile(path) as z:
-            z.extractall(folder)
-        gdbs = [os.path.join(r, d) for r, ds, _ in os.walk(folder) for d in ds if d.lower().endswith(".gdb")]
-        if not gdbs:
-            raise LookupError(f"No .gdb in {name}")
-        n = national_layer(gdbs[0], r"combined", 3, f"PAD-US {version}", padus_kind, out)
-        LABELS["US"] = (f"Protected Areas Database of the United States (PAD-US) {version}, "
-                        "U.S. Geological Survey (public domain)")
-        shutil.rmtree(folder)  # room on the runner's disk
+        version = FOUND.get("US") or padus_version()
+        ids = arcgis_ids(PADUS_LAYER, PADUS_WHERE)
+        folder = os.path.join(work, "padus")
+        os.makedirs(folder, exist_ok=True)
+        path = os.path.join(folder, "padus.geojsons")
+        t = time.time()
+        with open(path, "w") as f:
+            for i in range(0, len(ids), 1000):
+                part = ids[i:i + 1000]
+                q = urllib.parse.urlencode({
+                    "where": f"({PADUS_WHERE}) AND OBJECTID >= {part[0]} AND OBJECTID <= {part[-1]}",
+                    "outFields": "Unit_Nm,GAP_Sts,Category,FeatClass",
+                    # about 10 m: the tiles are made at zoom 10, where a pixel is over 100 m
+                    "outSR": "4326", "geometryPrecision": "5", "maxAllowableOffset": "0.0001",
+                    "resultRecordCount": "2000", "f": "geojson"})
+                page = curl_json(f"{PADUS_LAYER}/query?{q}")
+                got = page.get("features", [])
+                if len(got) >= 2000:
+                    raise LookupError(f"the PAD-US service cut a page at {len(got)} areas")
+                for feat in got:
+                    f.write(json.dumps(feat, ensure_ascii=False, separators=(",", ":")) + "\n")
+                if (i // 1000) % 50 == 0:
+                    print(f"  PAD-US: {i + len(part)} of {len(ids)} ({time.time() - t:.0f}s)", flush=True)
+        print(f"PAD-US: {len(ids)} areas from the USGS web service in {time.time() - t:.0f}s", flush=True)
+        n = national_layer(path, None, 3, "PAD-US", padus_kind, out)
+        LABELS["US"] = ("Protected Areas Database of the United States (PAD-US), U.S. Geological Survey "
+                        f"(public domain; the USGS web service, data of {version})")
         os.remove(path)
         return n
-    except NATIONAL_ERRORS as e:
+    except NATIONAL_ERRORS + (json.JSONDecodeError,) as e:
         print(f"WITHOUT PAD-US: {e}. The USA falls back to OpenStreetMap.", flush=True)
         return None
 
 
-def fetch_zip(urls, folder, name):
-    """Downloads the first of the links that gives a real zip; the others are tried when one gives a page."""
-    path = os.path.join(folder, name)
-    for url in urls:
-        if os.path.exists(path):
-            os.remove(path)
-        try:
-            fetch(url, folder, name)
-        except subprocess.CalledProcessError as e:
-            print(f"  {url}: {e}", flush=True)
-            continue
-        if zipfile.is_zipfile(path):
-            return path
-        with open(path, "rb") as f:
-            head = f.read(300)
-        print(f"  {url} gave {os.path.getsize(path)} bytes, not a zip: {head!r}", flush=True)
-    raise LookupError(f"none of the links gave the zip {name}: {urls}")
+def padus_version():
+    """The date the USGS service's data was last changed: changes when a new PAD-US is published."""
+    info = curl_json(PADUS_LAYER + "?f=json")
+    edit = info.get("editingInfo") or {}
+    when = edit.get("dataLastEditDate") or edit.get("lastEditDate")
+    if not when:
+        raise LookupError("the PAD-US service gives no date")
+    return time.strftime("%Y-%m-%d", time.gmtime(when / 1000))
+
+
+def arcgis_ids(layer, where):
+    q = urllib.parse.urlencode({"where": where, "returnIdsOnly": "true", "f": "json"})
+    ids = curl_json(f"{layer}/query?{q}").get("objectIds") or []
+    if not ids:
+        raise LookupError(f"the map service {layer} gave no areas")
+    return sorted(ids)
 
 
 def padus_kind(p):
@@ -540,29 +531,6 @@ def eea_label(natura_dir, natda_dir):
     return f"{natura} and {natda}, European Environment Agency (CC BY 4.0)"
 
 
-def newest_padus(strict=False):
-    """(ScienceBase item, version) of the newest PAD-US; the 4.1 item when the search finds none (strict: an error,
-    so the daily check does not take an older fallback for a new version)."""
-    try:
-        best = None
-        for it in curl_json(PADUS_SEARCH).get("items", []):
-            m = re.fullmatch(r"Protected Areas Database of the United States \(PAD-US\) (\d+)(?:\.(\d+))?",
-                             it.get("title", "").strip())
-            if m:
-                v = (int(m.group(1)), int(m.group(2) or 0))
-                if best is None or v > best[0]:
-                    best = (v, it["id"])
-        if best:
-            return best[1], f"{best[0][0]}.{best[0][1]}"
-    except NATIONAL_ERRORS as e:
-        if strict:
-            raise
-        print(f"PAD-US search failed ({e}); using 4.1", flush=True)
-    if strict:
-        raise LookupError("no PAD-US found by the search")
-    return PADUS_ITEM, "4.1"
-
-
 def newest_overture():
     xml = subprocess.run(CURL + [OVERTURE_LIST], capture_output=True, text=True, check=True).stdout
     releases = re.findall(r"<Prefix>release/([^/<]+)/</Prefix>", xml)
@@ -577,7 +545,7 @@ def fingerprints():
     checks = {
         "overture": newest_overture,
         "eea": lambda: FOUND.setdefault("EEA", newest_eea()),
-        "padus": lambda: FOUND.setdefault("US", newest_padus(strict=True)),
+        "padus": lambda: FOUND.setdefault("US", padus_version()),
         "cpcad": lambda: FOUND.setdefault("CA", cpcad_version()),
         "capad": lambda: FOUND.setdefault("AU", capad_item(strict=True)),
     }

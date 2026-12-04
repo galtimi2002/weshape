@@ -155,6 +155,15 @@ Since then:
    `drawn`, `corners`, `rotation`, `from` `person`), so the plot, the 3D home, the roof card, shade and
    wind work as for any other; the backend needs nothing new. Without a building of theirs, chosen or
    drawn, there is no going on: the roof's facing and size are no longer asked of anyone with a house.
+   Since then (2026-12-04): up to three joined rectangles (one building), shown in 3D while drawn, its
+   sides typed in, floors and height both required (at least 2 m a floor), the buildings and trees
+   around the drawing read again, and the ones under it to be taken off before going on.
+10. **Planned houses (coming soon, decided with Gál Timea, 2026-12-04, app):** under a drawn building the
+    app asks "Is this house already built?". "Yes, it's built (it's just not on the map)" goes on;
+    "Not yet, I'm planning it" shows "Planned houses: coming soon" and "Next" stays off, because the
+    questions that follow are about what is used and paid now. For now only houses that stand are
+    assessed. To come: an assessment of a planned house from estimated use (its size, floors, people,
+    heating) instead of bills.
 
 ## Open items
 
