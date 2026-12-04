@@ -75,7 +75,15 @@ CPCAD_WHERE = "BIOME='T' AND STATUS<>0"
 PADUS_LAYER = ("https://services.arcgis.com/v01gqwM5QqNysAAi/arcgis/rest/services/"
                "PADUS_Protection_Status_by_GAP_Status_Code/FeatureServer/0")
 PADUS_WHERE = "GAP_Sts IN ('1','2','3')"
-CAPAD_SEARCH = "https://data.gov.au/data/api/3/action/package_search?q=%22CAPAD%22%20Terrestrial&rows=100"
+# Where a newer CAPAD is looked for (Gál Timea, 2026-12-04: data.gov.au's plain search gave only the 1997-2016
+# releases): data.gov.au by title, newest first, then the ArcGIS Hub of fed.dcceew.gov.au itself.
+CAPAD_SEARCHES = (
+    "https://data.gov.au/data/api/3/action/package_search?q=title:CAPAD%20AND%20title:Terrestrial"
+    "&sort=metadata_modified%20desc&rows=200",
+    "https://fed.dcceew.gov.au/api/search/v1/collections/dataset/items?q=CAPAD%20Terrestrial&limit=100",
+)
+# When an item was last changed (a corrected CAPAD keeps its item): the Hub's own record, else ArcGIS Online's.
+CAPAD_DATES = ("https://hub.arcgis.com/api/v3/datasets/{}_0", "https://www.arcgis.com/sharing/rest/content/items/{}?f=json")
 CAPAD_ITEM = "ec356a872d8048459fe78fc80213dc70"  # CAPAD 2024 Terrestrial on fed.dcceew.gov.au, when the search fails
 CAPAD_DOWNLOAD = "https://fed.dcceew.gov.au/api/download/v1/items/{}/geojson?layers=0"
 
@@ -396,33 +404,56 @@ def cpcad(work, out):
 
 
 def capad_item(strict=False):
-    """The newest current CAPAD terrestrial item on fed.dcceew.gov.au (from data.gov.au), or the 2024 one (strict:
-    an error instead)."""
-    try:
-        best = None
-        results = curl_json(CAPAD_SEARCH)["result"]["results"]
-        for pkg in results:
-            # "Collaborative Australian Protected Areas Database (CAPAD) 2024 - Terrestrial" (any dash, any spacing)
-            m = re.search(r"CAPAD\W*(20\d\d)\W.*terrestrial", pkg.get("title", ""), re.I)
-            if not m or "not current" in pkg["title"].lower():
-                continue
-            for r in pkg.get("resources", []):
-                item = re.search(r"/items/([0-9a-f]{32})", r.get("url", ""))
-                if item and (best is None or int(m.group(1)) > best[0]):
-                    best = (int(m.group(1)), item.group(1))
-        if best:
-            print(f"CAPAD: {best[0]} terrestrial ({best[1]})", flush=True)
-            CAPAD_YEAR[best[1]] = best[0]
-            return best[1]
-        print(f"CAPAD search: no current terrestrial release among {[p.get('title') for p in results][:30]}",
-              flush=True)
-    except NATIONAL_ERRORS + (json.JSONDecodeError,) as e:
-        if strict:
-            raise
-        print(f"CAPAD search on data.gov.au failed ({e}); using the 2024 release", flush=True)
+    """The newest current CAPAD terrestrial item on fed.dcceew.gov.au, or the 2024 one (strict: an error instead)."""
+    best, titles = None, []
+
+    def consider(title, text):
+        # "Collaborative Australian Protected Areas Database (CAPAD) 2024 - Terrestrial" (any dash, any spacing)
+        nonlocal best
+        titles.append(title)
+        m = re.search(r"CAPAD\W*(20\d\d)\W.*terrestrial", title or "", re.I)
+        if not m or "not current" in title.lower():
+            return
+        for item in re.findall(r"(?<![0-9a-f])([0-9a-f]{32})(?![0-9a-f])", text):
+            if best is None or int(m.group(1)) > best[0]:
+                best = (int(m.group(1)), item)
+
+    for url in CAPAD_SEARCHES:
+        try:
+            found = curl_json(url)
+        except NATIONAL_ERRORS + (json.JSONDecodeError,) as e:
+            print(f"CAPAD search {url} failed ({e})", flush=True)
+            continue
+        for pkg in (found.get("result") or {}).get("results", []):  # data.gov.au
+            consider(pkg.get("title", ""), " ".join(r.get("url", "") for r in pkg.get("resources", [])))
+        for feat in found.get("features", []):  # the Hub (OGC records)
+            # its id is the item's; other ids in the record (the owner's...) are not
+            consider((feat.get("properties") or {}).get("title", ""), str(feat.get("id", "")))
+    if best:
+        print(f"CAPAD: {best[0]} terrestrial ({best[1]})", flush=True)
+        CAPAD_YEAR[best[1]] = best[0]
+        return best[1]
+    print(f"CAPAD search: no current terrestrial release among {titles[:30]}; using the 2024 release", flush=True)
     if strict:
         raise LookupError("no current CAPAD terrestrial found by the search")
     return CAPAD_ITEM
+
+
+def capad_version():
+    """The CAPAD release and the day its item was last changed, e.g. "2024, 2025-03-12": changes when a new year
+    comes out, and when the same release is corrected."""
+    item = FOUND.setdefault("AU", capad_item())
+    year = CAPAD_YEAR.get(item, "")
+    for url in CAPAD_DATES:
+        try:
+            info = curl_json(url.format(item))
+        except NATIONAL_ERRORS + (json.JSONDecodeError,):
+            continue
+        attrs = (info.get("data") or {}).get("attributes") or info
+        when = attrs.get("modified") or attrs.get("updatedAt")
+        if isinstance(when, (int, float)) and when > 0:
+            return f"{year}, {time.strftime('%Y-%m-%d', time.gmtime(when / 1000))}".lstrip(", ")
+    raise LookupError(f"no date found for the CAPAD item {item}")
 
 
 def capad_kind(p):
@@ -547,7 +578,7 @@ def fingerprints():
         "eea": lambda: FOUND.setdefault("EEA", newest_eea()),
         "padus": lambda: FOUND.setdefault("US", padus_version()),
         "cpcad": lambda: FOUND.setdefault("CA", cpcad_version()),
-        "capad": lambda: FOUND.setdefault("AU", capad_item(strict=True)),
+        "capad": capad_version,
     }
     for key, check in checks.items():
         try:
