@@ -208,12 +208,14 @@ public final class SituationPage {
             case FIREWOOD -> "Firewood";
             case PELLETS -> "Pellets";
             case GAS_BOTTLES -> "Gas bottles";
+            case GENERATOR -> "Generator fuel";
         };
     }
 
     /** "4,675 kWh", "1,479 m³ ≈ 16,265 kWh", "Not on your bill". */
     private String use(Line l) {
         if (l.energy() == Energy.DISTRICT_HEAT && l.kwhYear() == null) return "Not on your bill";
+        if (l.energy() == Energy.GENERATOR) return "Not known (the money spent only)";
         String kwh = l.kwhYear() == null ? "" : f.whole(l.kwhYear().typical()) + NBSP + "kWh";
         if (l.energy() == Energy.ELECTRICITY || "kwh".equals(l.amountUnit())) return kwh;
         return amount(l.amountYear()) + NBSP + unit(l) + " ≈ " + kwh;
@@ -253,6 +255,7 @@ public final class SituationPage {
             };
             case GAS_BOTTLES -> (one ? "bottle" : "bottles") + " of " + bottleSize();
             case ELECTRICITY -> "kWh";
+            case GENERATOR -> one ? "month" : "months";
         };
     }
 
@@ -279,6 +282,7 @@ public final class SituationPage {
     /** "1.35 RON/kWh"; for an amount in its own unit also that price: "3.35 RON/m³ (0.305 RON/kWh)". */
     private String priceText(Line l) {
         if (l.pricePerKwh() == null) {
+            if (l.energy() == Energy.GENERATOR) return f.money(num("generatorFuelPerMonth")) + " a month";
             return l.energy() == Energy.DISTRICT_HEAT ? f.money(num("districtPerMonth")) + " a month" : "–";
         }
         String perKwh = f.price(l.pricePerKwh()) + "/kWh";

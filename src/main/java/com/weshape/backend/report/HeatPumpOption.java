@@ -157,7 +157,7 @@ public final class HeatPumpOption {
             case DISTRICT_HEAT -> 1.0;
             case FIREWOOD -> Boiler.Kind.STOVE_MODERN.efficiency.typical();
             case PELLETS -> Boiler.Kind.PELLET_BOILER.efficiency.typical();
-            case ELECTRICITY -> null; // electric heating is not separated from the rest of the bill
+            case ELECTRICITY, GENERATOR -> null; // electric heating is not separated from the rest of the bill
         };
     }
 

@@ -72,6 +72,8 @@ public final class BalconySolarPage {
     private String notShown() {
         return switch (r.status()) {
             case NO_BALCONY -> "Not assessed: a balcony or wall was not among the places with free space.";
+            case NOT_DRAWN -> "Not assessed: the balcony was not drawn on the building, so where it is, which way it "
+                    + "faces and how long it is are not known.";
             case NO_ELECTRICITY -> "Not assessed: no electricity bill to compare with.";
             case NO_SOLAR_DATA -> "Not assessed: the solar data for an upright panel could not be read just now. "
                     + "Make the report again later.";

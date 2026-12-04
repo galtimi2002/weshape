@@ -171,6 +171,16 @@ class BalconySolarTest {
     }
 
     @Test
+    @DisplayName("ticked but not drawn on the building: not counted (Gál Timea, 2026-12-04); answers from before drawing keep the size")
+    void notDrawn() {
+        ObjectNode a = SampleAnswers.answers();
+        assertThat(run(a).status()).isEqualTo(Status.SHOWN); // no "balconies" at all: from before balconies were drawn
+        a.putArray("balconies");
+        assertThat(run(a).status()).isEqualTo(Status.NOT_DRAWN);
+        assertThat(run(drawn(2, 0)).status()).isEqualTo(Status.SHOWN);
+    }
+
+    @Test
     @DisplayName("the plug-in limit by country caps the panels: two on 800 W, one on 600 W (the engineer, 2026-12-03)")
     void plugInLimit() {
         assertThat(BalconySolar.limitW("DE")).isEqualTo(800);

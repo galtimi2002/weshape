@@ -41,7 +41,7 @@ class SituationPageTest {
                 "The windows (10–20 years ago)",
                 "Walls: thin, up to 5 cm · roof or attic: none · basement: don’t know",
                 "Double glazed, older (before 2000)",
-                "Lights, phones and appliances, cooking, heating or cooling, hot water",
+                "Lights, phones and appliances, cooking, heating, hot water",
                 "Mains electricity, piped gas",
                 "A few times a month, usually a few hours; full independence from the grid not wanted",
                 "Roof medium, about 60 m², facing south · Balcony or wall small (1–2 m wide)",

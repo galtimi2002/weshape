@@ -10,7 +10,9 @@ import com.weshape.backend.prices.InstalledPrice;
 import com.weshape.backend.report.Baseline.Energy;
 import com.weshape.backend.report.Baseline.Line;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -83,7 +85,7 @@ public final class SolarWaterHeater {
             return empty(Status.NO_PLACE, people, currency);
         }
         if ("rent".equals(ownership) || "shared".equals(ownership)) return empty(Status.NOT_OWNER, people, currency);
-        Optional<Line> replaced = replaced(baseline);
+        Optional<Line> replaced = replaced(baseline, Powers.of(a, "hotWater"));
         if (replaced.isEmpty()) return empty(Status.NOTHING_TO_REPLACE, people, currency);
         if (!(pvout > 0)) return empty(Status.NO_SOLAR_DATA, people, currency);
 
@@ -120,8 +122,30 @@ public final class SolarWaterHeater {
 
     /** What heats the water now: the first of piped gas, district heat, bottled gas, electricity, firewood, pellets. */
     static Optional<Line> replaced(Baseline.Result baseline) {
-        for (Energy e : new Energy[] {Energy.GAS, Energy.DISTRICT_HEAT, Energy.GAS_BOTTLES, Energy.ELECTRICITY,
-                Energy.FIREWOOD, Energy.PELLETS}) {
+        return replaced(baseline, Set.of());
+    }
+
+    /**
+     * The energy the hot water is made with now: what the person said heats it (Powers, Gál Timea,
+     * 2026-12-04), else the first of gas, district heat, bottles, electricity, wood, pellets they pay for.
+     */
+    static Optional<Line> replaced(Baseline.Result baseline, Set<String> hotWaterPowers) {
+        List<Energy> order = new ArrayList<>();
+        for (String p : hotWaterPowers) {
+            Energy e = switch (p) {
+                case "mains", "heatPump" -> Energy.ELECTRICITY;
+                case "pipedGas" -> Energy.GAS;
+                case "gasBottles" -> Energy.GAS_BOTTLES;
+                case "wood" -> Energy.FIREWOOD;
+                case "pellets" -> Energy.PELLETS;
+                case "district" -> Energy.DISTRICT_HEAT;
+                default -> null;
+            };
+            if (e != null) order.add(e);
+        }
+        order.addAll(List.of(Energy.GAS, Energy.DISTRICT_HEAT, Energy.GAS_BOTTLES, Energy.ELECTRICITY,
+                Energy.FIREWOOD, Energy.PELLETS));
+        for (Energy e : order) {
             Optional<Line> l = baseline.lines().stream()
                     .filter(x -> x.energy() == e && x.pricePerKwh() != null && x.pricePerKwh() > 0).findFirst();
             if (l.isPresent()) return l;
@@ -133,7 +157,7 @@ public final class SolarWaterHeater {
         return switch (e) {
             case GAS, GAS_BOTTLES -> Boiler.Kind.GAS_CONDENSING.efficiency.typical();
             case DISTRICT_HEAT -> 1.0;
-            case ELECTRICITY -> ELECTRIC_EFFICIENCY;
+            case ELECTRICITY, GENERATOR -> ELECTRIC_EFFICIENCY;
             case FIREWOOD -> Boiler.Kind.LOG_BOILER.efficiency.typical();
             case PELLETS -> Boiler.Kind.PELLET_BOILER.efficiency.typical();
         };
@@ -145,6 +169,7 @@ public final class SolarWaterHeater {
             case GAS_BOTTLES -> Co2.perKwh(Co2.Fuel.LPG).typical();
             case DISTRICT_HEAT -> Baseline.DISTRICT_HEAT_G_PER_KWH.typical();
             case ELECTRICITY -> Co2.electricity(country).gPerKwh().typical();
+            case GENERATOR -> Co2.perKwh(Co2.Fuel.HEATING_OIL).typical(); // diesel is gas/diesel oil [C2]
             case FIREWOOD -> Co2.perKwh(Co2.Fuel.FIREWOOD).typical();
             case PELLETS -> Co2.perKwh(Co2.Fuel.PELLETS).typical();
         };

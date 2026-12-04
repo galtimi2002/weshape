@@ -38,6 +38,7 @@ public final class Situation {
         add(out, "WINDOWS", windows());
         add(out, "ENERGY USED FOR", uses());
         add(out, "ENERGY SOURCES", sources());
+        add(out, "POWERED NOW BY", poweredNow());
         add(out, "POWER CUTS", cuts());
         add(out, "FREE SPACE", spaces());
         add(out, "KEPT FREE", keptFree());
@@ -157,7 +158,9 @@ public final class Situation {
             String s = switch (u) {
                 case "appliances" -> "lights, phones and appliances";
                 case "cooking" -> "cooking";
-                case "heating" -> "heating or cooling";
+                case "heating" -> "heating";
+                case "cooling" -> "cooling";
+                case "pool" -> "heating a pool";
                 case "hotWater" -> "hot water";
                 case "car" -> "charging an electric car";
                 case "pumping" -> "pumping water";
@@ -185,6 +188,42 @@ public final class Situation {
             if (v != null) parts.add(v);
         }
         return capitalise(String.join(", ", parts));
+    }
+
+    /** What powers each use today (Powers): "Hot water: mains electricity; cooking: gas bottles, firewood". */
+    private String poweredNow() {
+        if (!Powers.known(a)) return null;
+        List<String> rows = new ArrayList<>();
+        for (String use : List.of("appliances", "cooking", "heating", "cooling", "hotWater", "car", "pool", "pumping")) {
+            JsonNode n = a.path("powers").get(use);
+            if (n == null || !n.isArray() || n.isEmpty()) continue;
+            List<String> by = new ArrayList<>();
+            n.forEach(v -> by.add(switch (v.asText()) {
+                case "mains" -> "electricity";
+                case "generator" -> "a generator";
+                case "solarPanels" -> "solar panels";
+                case "pipedGas" -> "piped gas";
+                case "gasBottles" -> "gas bottles";
+                case "wood" -> "firewood or charcoal";
+                case "pellets" -> "pellets";
+                case "district" -> "district heating";
+                case "stove" -> "boiled on the stove";
+                case "solarWater" -> "a solar water heater";
+                case "heatPump" -> "a heat pump";
+                case "byHand" -> "by hand";
+                default -> v.asText();
+            }));
+            String name = switch (use) {
+                case "appliances" -> "lights and appliances";
+                case "hotWater" -> "hot water";
+                case "car" -> "electric car";
+                case "pool" -> "pool";
+                case "pumping" -> "water pump";
+                default -> use;
+            };
+            rows.add(name + ": " + String.join(", ", by));
+        }
+        return rows.isEmpty() ? null : capitalise(String.join("; ", rows));
     }
 
     private String cuts() {

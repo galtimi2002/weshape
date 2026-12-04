@@ -212,6 +212,7 @@ public final class SummaryPage {
         if (o.balcony() != null) {
             String why = switch (o.balcony().status()) {
                 case NO_BALCONY -> null; // not offered: no balcony or wall given
+                case NOT_DRAWN -> "the balcony was not drawn on the building";
                 case NO_ELECTRICITY -> "no electricity use to compare with";
                 case NO_SOLAR_DATA -> "the solar data for an upright panel was not available";
                 case SHOWN -> null;

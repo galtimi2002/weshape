@@ -386,7 +386,8 @@ public final class OtherOptions {
     static CookingResult cooking(JsonNode a, Set<String> uses, Baseline.Result baseline, String country,
                                  double[] monthlyMeanC, double gPerKwh) {
         if (!uses.contains("cooking")) return new CookingResult(CookingStatus.NO_COOKING, Today.OTHER, null, null, null, null);
-        Set<String> sources = texts(a, "sources");
+        // What the cooking runs on, as the person said it (Powers); before that was asked, any gas or wood.
+        Set<String> sources = Powers.known(a) ? Powers.of(a, "cooking") : texts(a, "sources");
         boolean gasNow = sources.contains("pipedGas") || sources.contains("gasBottles");
         boolean hot = false;
         if (monthlyMeanC != null) {

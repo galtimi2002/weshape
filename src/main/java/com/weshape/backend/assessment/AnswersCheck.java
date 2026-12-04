@@ -47,7 +47,7 @@ public final class AnswersCheck {
             "m3", 10_000.0, "kwh", 100_000.0, "mj", 360_000.0, "therm", 3_500.0, "ccf", 1_000.0);
 
     private static final Set<String> AUDIENCE = Set.of("home", "farm", "business", "community", "village", "site");
-    private static final Set<String> USE = Set.of("appliances", "cooking", "heating", "hotWater", "car", "pumping");
+    private static final Set<String> USE = com.weshape.backend.report.Powers.USES;
     private static final Set<String> BUILDING_TYPE = Set.of("house", "flat");
     private static final Set<String> ERA = Set.of("before1960", "from1960", "from1990", "from2010", "unknown");
     private static final Set<String> MATERIAL = Set.of("brick", "concrete", "wood", "stoneAdobe", "unknown");
@@ -161,6 +161,7 @@ public final class AnswersCheck {
         }
         if (hotWater && !(heating || roofInPlay)) number("people", 1, 30, true);
 
+        powers();
         Set<String> sources = set("sources", SOURCE, true);
         if (sources.contains("mains")) {
             cuts();
@@ -304,6 +305,8 @@ public final class AnswersCheck {
             number("pelletBagKg", 1, 100, false);
             if (amount != null && amount > 0) number("pelletsPrice", 0, MAX_MONEY, true);
         }
+        // The generator's fuel a month (Gál Timea, 2026-12-04); answers from before it have none.
+        if (sources.contains("generator")) number("generatorFuelPerMonth", 0, MAX_MONEY, false);
         if (sources.contains("gasBottles")) {
             // A winter month and a summer month (decided with Gál Timea, 2026-11-21).
             number("gasBottlesWinter", 0, MAX_BOTTLES_MONTH, true);
@@ -640,6 +643,20 @@ public final class AnswersCheck {
             return null;
         }
         return n.asText();
+    }
+
+    /** What powers each use today (optional: answers from before it have none). */
+    private void powers() {
+        JsonNode p = a.get("powers");
+        if (p == null || p.isNull()) return;
+        if (!p.isObject()) {
+            error("powers", "an object");
+            return;
+        }
+        p.fieldNames().forEachRemaining(use -> {
+            if (!com.weshape.backend.report.Powers.USES.contains(use)) error("powers", "unknown use " + use);
+            else setOf(p.get(use), "powers." + use, com.weshape.backend.report.Powers.POWERS, false);
+        });
     }
 
     private Set<String> set(String field, Set<String> allowed, boolean required) {

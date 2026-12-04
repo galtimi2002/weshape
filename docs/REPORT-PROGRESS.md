@@ -164,6 +164,22 @@ Since then:
     questions that follow are about what is used and paid now. For now only houses that stand are
     assessed. To come: an assessment of a planned house from estimated use (its size, floors, people,
     heating) instead of bills.
+11. **What powers what now, and what to power (decided with Gál Timea and the engineer, 2026-12-04, app and
+    backend):** "What do you power now, and with what?" gives, for each use (lights and appliances, cooking,
+    heating, cooling, hot water, electric car, pool heating, water pump), what runs it today (`powers`:
+    electricity, generator, solar panels, piped gas, gas bottles, firewood or charcoal, pellets, district
+    heating, boiled on the stove, solar water heater, heat pump, by hand). Then "What would you like to power
+    when you go green?" (`uses`), ticked from the first and changed freely (hot water or a car they do not
+    have yet). The old "Where does the energy come from?" follows from `powers` (`sources`). Nothing is
+    assumed any more about which source does what where `powers` is given (`report/Powers.java`): the gas
+    bill's heating and hot water (Baseline), the cooking's fuel (OtherOptions), the fuel a solar water heater
+    saves (SolarWaterHeater); answers from before keep the old assumptions. Gas bottles: a winter and a
+    summer month only when they heat, otherwise one average month (sent as both). "Heating or cooling" is now
+    "Heating"; cooling and pool heating are their own rows (pool: electricity, solar water heater, heat pump,
+    piped gas or bottles). Still to come: cooling and pool heating in the calculations.
+    A generator: "How much do you spend on fuel for the generator (diesel or petrol) in a month?"
+    (`generatorFuelPerMonth`); it counts in today's cost as its own line (`Energy.GENERATOR`, no kWh, as only the
+    money is known). Answers from before it keep the note that the generator is not counted.
 
 ## Open items
 

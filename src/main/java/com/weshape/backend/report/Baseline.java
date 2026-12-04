@@ -44,7 +44,8 @@ import java.util.Set;
  */
 public final class Baseline {
 
-    public enum Energy { ELECTRICITY, GAS, DISTRICT_HEAT, FIREWOOD, PELLETS, GAS_BOTTLES }
+    /** [GENERATOR]: the money spent on its fuel only, no kWh (Gál Timea, 2026-12-04). */
+    public enum Energy { ELECTRICITY, GAS, DISTRICT_HEAT, FIREWOOD, PELLETS, GAS_BOTTLES, GENERATOR }
 
     /** The climate of the place was not known: three months were taken × 4. */
     public static final String NO_CLIMATE = "NO_CLIMATE";
@@ -124,7 +125,15 @@ public final class Baseline {
         if (sources.contains("wood") && num("firewoodAmount") > 0) lines.add(firewood());
         if (sources.contains("pellets") && num("pelletsAmount") > 0) lines.add(pellets());
         if (sources.contains("gasBottles")) lines.add(bottles());
-        if (sources.contains("generator")) flags.add(GENERATOR_NOT_COUNTED);
+        // The generator's fuel: what is spent on it a month, when asked (Gál Timea, 2026-12-04); its
+        // kWh are not known, so it counts in the cost only.
+        if (sources.contains("generator")) {
+            if (has("generatorFuelPerMonth")) {
+                lines.add(new Line(Energy.GENERATOR, 12, "month", null, num("generatorFuelPerMonth") * 12, null, null));
+            } else {
+                flags.add(GENERATOR_NOT_COUNTED);
+            }
+        }
 
         double cost = 0;
         Range kwh = Range.exactly(0);
@@ -163,8 +172,11 @@ public final class Baseline {
     private Line gas() {
         GasBill.Unit unit = GasBill.Unit.valueOf(text("gasUnit", "m3").toUpperCase(Locale.ROOT));
         Set<String> uses = texts("uses");
-        boolean heating = uses.contains("heating");
-        boolean hotWater = uses.contains("hotWater");
+        // What the gas does, as the person said it (Powers); before that was asked, from what they want.
+        boolean known = Powers.known(a);
+        boolean heating = known ? Powers.of(a, "heating").contains("pipedGas") : uses.contains("heating");
+        boolean hotWater = known ? Powers.of(a, "hotWater").contains("pipedGas") || Powers.of(a, "pool").contains("pipedGas")
+                : uses.contains("hotWater");
         double amountYear;
         double cost;
         if (bool("gasUseYear")) {

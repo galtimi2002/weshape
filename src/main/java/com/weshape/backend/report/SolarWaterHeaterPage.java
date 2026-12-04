@@ -81,6 +81,7 @@ public final class SolarWaterHeaterPage {
             case ELECTRICITY -> "Electricity";
             case FIREWOOD -> "Firewood";
             case PELLETS -> "Pellets";
+            case GENERATOR -> "Generator fuel";
         };
     }
 

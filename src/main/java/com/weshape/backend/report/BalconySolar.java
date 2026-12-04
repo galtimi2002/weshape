@@ -62,7 +62,8 @@ public final class BalconySolar {
     /** A balcony this long or longer takes two panels (decision of 2026-11-22: "3 m or more"). */
     public static final double LARGE_BALCONY_M = 3.0;
 
-    public enum Status { SHOWN, NO_BALCONY, NO_ELECTRICITY, NO_SOLAR_DATA }
+    /** [NOT_DRAWN]: a balcony was ticked but not drawn on the building (Gál Timea, 2026-12-04). */
+    public enum Status { SHOWN, NO_BALCONY, NOT_DRAWN, NO_ELECTRICITY, NO_SOLAR_DATA }
 
     /** What the rules allow, by what the expert found (expert input v2, section 6). */
     public enum Rule { ALLOWED, REPORTED_NOT_ALLOWED, STATE_BY_STATE, NEEDS_APPROVAL, NEEDS_REGISTRATION, UNKNOWN }
@@ -219,6 +220,13 @@ public final class BalconySolar {
         boolean asked = drawn(a) != null || (a.has("balconyFacing") && a.get("balconyFacing").isTextual());
         if (!spaces.contains("balcony")) {
             return new Result(Status.NO_BALCONY, 0, 0, null, facing, asked, null, null, null, null, null, currency,
+                    null, null, 0, 0, rule, tenant, null);
+        }
+        // Only a balcony drawn on the building counts (Gál Timea, 2026-12-04): its wall gives the way it
+        // faces, its length the panels, its floor the shade. Answers from before balconies were drawn (no
+        // "balconies" at all) keep the size and facing asked.
+        if (a.path("balconies").isArray() && drawn(a) == null) {
+            return new Result(Status.NOT_DRAWN, 0, 0, null, facing, asked, null, null, null, null, null, currency,
                     null, null, 0, 0, rule, tenant, null);
         }
         // Two panels on a balcony of 3 m or more; the length drawn decides, else the size button.
