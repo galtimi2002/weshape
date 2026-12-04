@@ -148,6 +148,13 @@ Since then:
    law or local plan was adopted or last amended), not the date we read it: the same text may be read again
    for months. Romania first. Until then the report names the expert's rules and says the local ones are
    coming soon. To discuss with the team: who checks the sources each month.
+9. **A home is always drawn (Gál Timea, 2026-12-04, app):** when the map does not have their building (a new
+   house, a village the map has not reached), they draw it: "My building isn't on the map: I'll draw it",
+   a rectangle dragged on the map, turned to lie as the map shows, with its floors (3 m each, also the
+   answer to "how many floors"). It stands in `around` like a building of the map (`id` `drawn-home`,
+   `drawn`, `corners`, `rotation`, `from` `person`), so the plot, the 3D home, the roof card, shade and
+   wind work as for any other; the backend needs nothing new. Without a building of theirs, chosen or
+   drawn, there is no going on: the roof's facing and size are no longer asked of anyone with a house.
 
 ## Open items
 
