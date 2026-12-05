@@ -12,6 +12,7 @@ source, and `ExpertNumbersTest` checks the code against the expert's own worked 
 | `2026-11-reference-values-and-weights-request.docx` | Our request for the scoring numbers (reference values, weights, exclusion limits). |
 | `2026-11-reference-values-and-weights-answers.docx` | The expert's answers to it (17 November 2026): five priorities, two new criteria (reliability, site fit), exclusion limits. See `docs/decisions/2026-11-17-scoring-inputs.md`. |
 | `2026-12-drawing-calculations-engineer-answers.pdf` | The engineer's answers on the drawing calculations (3 December 2026): blue = fine, red = a change, page 6 = heat-loss shares by building type and year, window U-values. Recorded row by row in `docs/drawing-calculations.md`, section 5. Final, approved. |
+| `2026-12-residential-systems-short-descriptions.pdf` | The engineer's catalogue of home systems (5 December 2026), each on-grid or off-grid, with notes on when to suggest them. Written out in `residential-systems-catalogue.md`; the report's options are to follow it. |
 
 ## The expert's own remarks (sent with the answers)
 

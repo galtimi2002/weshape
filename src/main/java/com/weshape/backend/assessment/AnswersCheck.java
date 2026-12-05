@@ -50,7 +50,9 @@ public final class AnswersCheck {
     private static final Set<String> USE = com.weshape.backend.report.Powers.USES;
     private static final Set<String> BUILDING_TYPE = Set.of("house", "flat");
     private static final Set<String> ERA = Set.of("before1960", "from1960", "from1990", "from2010", "unknown");
-    private static final Set<String> MATERIAL = Set.of("brick", "concrete", "wood", "stoneAdobe", "unknown");
+    /** What the walls are built of (Gál Timea, 2026-12-05); "stoneAdobe" was the stone and earth answer before. */
+    private static final Set<String> MATERIAL = Set.of("brick", "aerated", "concreteBlock", "concrete", "stone", "earth", "wood",
+            "metal", "plant", "mixed", "unknown", "stoneAdobe");
     private static final Set<String> RENOVATION = Set.of("walls", "roof", "windows", "heating", "none", "unknown");
     private static final Set<String> RENOVATION_AGE = Set.of("recent", "middle", "old");
     private static final Set<String> INSULATION = Set.of("none", "thin", "medium", "thick", "unknown");
@@ -80,7 +82,10 @@ public final class AnswersCheck {
     private static final Set<String> CUT_LENGTH = Set.of("underHour", "hours", "overDay");
     private static final Set<String> RIVER = Set.of("through", "others", "cannot", "notSure");
     private static final Set<String> WIND = Set.of("open", "some", "lots");
-    private static final Set<String> ZONE = Set.of("roofFront", "roofBack", "roofLeft", "roofRight", "roofWhole", "frontYard", "backYard", "sideLeft", "sideRight");
+    private static final Set<String> ZONE = Set.of("roofFront", "roofBack", "roofLeft", "roofRight", "roofWhole", "frontYard", "backYard", "sideLeft", "sideRight",
+            "flatWall", "flatBalcony");
+    /** A flat keeps free only its own walls and balcony: its block's roof is not counted (Gál Timea, 2026-12-05). */
+    private static final List<String> FLAT_ZONES = List.of("flatWall", "flatBalcony");
     private static final int MAX_PLOT_CORNERS = 60;
     private static final Set<String> ROOF_PITCH = Set.of("low", "medium", "steep");
     private static final Set<String> YARD_SHARE = Set.of("none", "shared", "own");
@@ -92,7 +97,7 @@ public final class AnswersCheck {
     private static final int MAX_ROOF_THINGS = 100;
     private static final int MAX_BALCONIES = 6;
     private static final Set<String> ROOF_SHAPE = Set.of("gable", "hip", "gambrel", "dutchGable", "flat");
-    private static final Set<String> KEEP_WHY = Set.of("chimney", "window", "notWanted", "hardToReach", "rules");
+    private static final Set<String> KEEP_WHY = Set.of("chimney", "window", "notWanted", "hardToReach", "rules", "panels");
     // "trees": the one thing the app asked before several could be marked (2026-11-29).
     private static final Set<String> NEW_KIND = Set.of("building", "pool", "tree", "trees", "other", "treeRow");
     private static final Set<String> NEW_USE = Set.of("yes", "no", "unsure");
@@ -158,7 +163,9 @@ public final class AnswersCheck {
         if (heating) {
             one("wallInsulation", INSULATION, true);
             one("roofInsulation", INSULATION, true);
-            one("floorInsulation", FLOOR_INSULATION, true);
+            // No basement (said on the building step): its insulation is not asked (Gál Timea, 2026-12-05).
+            boolean noCellar = a.path("cellar").isBoolean() && !a.path("cellar").asBoolean();
+            one("floorInsulation", FLOOR_INSULATION, !noCellar);
             one("windows", WINDOWS, true);
         }
         if (hotWater && !(heating || roofInPlay)) number("people", 1, 30, true);
@@ -336,10 +343,15 @@ public final class AnswersCheck {
     private void sizes(Set<String> spaces, String type) {
         boolean notSure = spaces.contains("notSure");
         List<String> shown = new ArrayList<>();
-        if (spaces.contains("roof") || notSure) shown.add("roof");
+        // A flat: its block's roof is neither counted nor asked (Gál Timea, 2026-12-05).
+        if (!"flat".equals(type) && (spaces.contains("roof") || notSure)) shown.add("roof");
         if (spaces.contains("garden") || notSure) shown.add("garden");
         if (spaces.contains("land")) shown.add("land");
-        if (spaces.contains("balcony")) shown.add("balcony");
+        // A balcony drawn on the building gives its own length and the way it faces: neither is asked
+        // then (Gál Timea, 2026-12-04; the app no longer asks them, 2026-12-05).
+        JsonNode drawnBalconies = a.get("balconies");
+        boolean balconyDrawn = drawnBalconies != null && drawnBalconies.isArray() && !drawnBalconies.isEmpty();
+        if (spaces.contains("balcony") && !balconyDrawn) shown.add("balcony");
         // A roof drawn in the 3D step gives its own size and the way it faces: neither is asked
         // then (Gál Timea, 2026-12-03).
         boolean drawn = shown.contains("roof") && DrawnRoof.of(a) != null;
@@ -405,7 +417,7 @@ public final class AnswersCheck {
         if (shape == null) shape = "gable"; // the app's default drawing
         Set<String> zones = set("zones", ZONE, false);
         set("missing", ZONE, false);
-        List<String> available = new ArrayList<>(ROOF_ZONES.get(shape));
+        List<String> available = "flat".equals(type) ? new ArrayList<>(FLAT_ZONES) : new ArrayList<>(ROOF_ZONES.get(shape));
         if (hasYard(spaces, type)) available.addAll(GROUND_ZONES);
         JsonNode keeps = a.get("keeps");
         for (String z : available) {
@@ -419,6 +431,11 @@ public final class AnswersCheck {
             if (whys.contains("window")) {
                 positive(k.get("windowW"), "keeps." + z + ".windowW", 100);
                 positive(k.get("windowH"), "keeps." + z + ".windowH", 100);
+            }
+            // Solar panels already on that side of the roof, and how much of it they take (Gál Timea, 2026-12-05).
+            if (whys.contains("panels")) {
+                positive(k.get("panelsW"), "keeps." + z + ".panelsW", 100);
+                positive(k.get("panelsH"), "keeps." + z + ".panelsH", 100);
             }
         }
     }

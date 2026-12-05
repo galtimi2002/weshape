@@ -189,8 +189,72 @@ Since then:
     `areaWanted` what is to be heated with green energy (shown on the situation page; not yet used for
     sizing the heat pump).
 
+13. **Wall and roof insulation in more detail (Gál Timea, 2026-12-05, app):** the insulation step asks where it
+    is (wall: outside, inside, within the wall; roof: in the slope, on the attic floor, both; or none, not known),
+    how thick in mm (up to 50, 50–100, over 100), and what it is made of (rock or glass wool, white or graphite
+    polystyrene, PUR/PIR, cellulose, wood fibre, traditional, not known). A switch reads the thickness as the
+    R-value printed on US packs (R-13, R-19, R-30, R-38 or another number) instead; then no material is asked.
+    Houses also see the roof's area from the drawing and may change it (`roofM2`). The levels still go to the
+    backend as before (`wallInsulation`, `roofInsulation`); an R-value is turned into a level with
+    1 R(US) = 0.1761 m²·K/W and mineral wool's λ ≈ 0.04 W/m·K (50 mm ≈ 1.25, 100 mm ≈ 2.5 m²·K/W).
+    The new fields (`wallPlace`, `roofPlace`, `wallMaterial`, `roofMaterial`, `wallByR`, `roofByR`, `wallR`,
+    `roofR`, `roofM2`) are sent but not yet used. **For the engineer (Tuesday):** λ of each material, U from
+    thickness and material or from the R-value, attic floor vs slope when the attic is heated, and the roof
+    area in the heat loss.
+    Until then the app shows the roof part as coming soon: its size, place and material are not yet counted
+    in the assessment (Gál Timea, 2026-12-05).
+
+14. **Flats and the drawn home on the "keep free" step (Gál Timea, 2026-12-05, app and backend):** nothing goes
+    on a block's roof, so for a flat the roof is not offered as a place, not sized, not counted (rooftop solar
+    is "no roof", the solar water heater does not use it) and cannot be kept free. A flat keeps free only its
+    own walls and balcony (zones `flatWall`, `flatBalcony`), tapped on the drawn block, which shows what is
+    around it. A drawn house shows itself on that step with its roof as drawn (no roof shape asked); its roof
+    sides are front, back, left and right as seen from the nearest road (else from the south). A flat under
+    10 m² is not refused but asked about ("is it really this small?") before going on; it is still worked
+    out as 10 m², the least the backend takes.
+
+15. **"Keep free" page by page on the drawing (Gál Timea, 2026-12-05, app and backend):** with the home drawn,
+    the step shows one part per page, outlined and turned to: a house each side of its roof, then the yard; a
+    flat each of its outer walls (two on a corner), then each balcony. Marking nothing leaves a part free.
+    A roof side says what is on it: solar panels already there or a roof window (with their size) and a
+    chimney only take their own place (`KeepWhy.panels`, `panelsW` × `panelsH`, left out as they are); "I
+    don't want anything there" or "the rules forbid it" keep the whole side free. A flat's wall or balcony is
+    kept free whole or in part (a rectangle tapped on the wall, or a side of the railing), with a reason; the
+    app sends them as `flatKeeps` and sums them up in the zones `flatWall` / `flatBalcony`. An "i" on each
+    page explains this.
+    With the plot or flat drawn, the "How big are these places?" step is not asked: the roof comes from the
+    drawing, a house's garden is its plot less the house (all free unless the last step keeps a part free), a
+    flat's garden is its own yard as drawn, or none.
+    "Where do you have free room?" is no longer asked either: the places follow the drawing (a house its
+    roof and garden, a flat its own yard, a balcony when drawn; not drawn: "not sure", sizes asked), and the
+    last step marks where nothing should go.
+
+16. **Wall material in everyday words (Gál Timea, 2026-12-05, app):** nine groups (brick, aerated concrete,
+    concrete blocks, panel/concrete, stone, earth, wood, metal sheet/container, straw/bamboo/reed), mixed and not
+    known, each named as people say it in that language (BCA in Romanian, Ytong in Hungarian) with other names
+    under it. The list opens under its field with a search that also finds the names in every language and
+    brand or everyday words ("cellet" finds aerated concrete); currencies use the same list. Marked "coming
+    soon": the material is not yet counted in the assessment.
+
+17. **Own building: wall height, the roof apart (Gál Timea, 2026-12-05, app):** the height asked for one's own
+    building is to the eaves ("wall height, without the roof"), with a small picture (green: asked; grey: the
+    whole height a map gives) and a note when the height came from the map, which is mostly to the ridge. Such
+    a height is taken less the roof's rise (half the building's short side × tan of the pitch) until the person
+    types their own; the red post on the map goes to the eaves. A house's balcony can be as long as the wall
+    it is on (whole metres up to that length, and the full length).
+
+18. **Doors (Gál Timea, 2026-12-05, app):** a step after the windows. Outer doors: how many (1, 2, 3 or more),
+    what they are like (old wood, new insulated, metal not insulated, large glass, not known) and whether a
+    porch or closed hall is before the front door; inner doors: only those to unheated parts (basement, attic,
+    garage, stairwell). Sent as `outerDoors`, `doorKind`, `porch`, `innerDoors`; marked "coming soon", not yet
+    counted. For the engineer: U-values of each door kind, and how much a porch saves.
+
 ## Open items
 
+- Coming soon (Gál Timea, 2026-12-05): land sizes as people give them where feet are used day to day
+  (Nigeria, Kenya and other former British colonies): "plot" (e.g. 50 × 100 ft, a Lagos plot 60 × 120 ft),
+  half plot and acre for the plot question; and a units choice "metric, but lengths in feet". Official
+  papers there are mostly in m².
 - For the expert: our judgements (30% fixed part of a small PV system, 15% inverter, hybrid +10%, battery
   and heat pump bands, solar water heater cover above 60%, 1,100 kWh/kWp reference, "garden or land" as the
   rural test, small wind €700–2,400/kW, the solar water heater's half fixed price, self-consumption shares

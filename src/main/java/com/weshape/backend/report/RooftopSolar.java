@@ -140,7 +140,8 @@ public final class RooftopSolar {
         InstalledPrice.PerWatt perWatt = InstalledPrice.rooftopPvPerWatt(country, currency, table);
         List<String> notes = new ArrayList<>();
         Set<String> spaces = texts(a, "spaces");
-        if (!spaces.contains("roof") && !spaces.contains("notSure")) {
+        // A flat: nothing goes on its block's roof (Gál Timea, 2026-12-05).
+        if ("flat".equals(text("type")) || (!spaces.contains("roof") && !spaces.contains("notSure"))) {
             return new Result(Status.NO_ROOF, 0, null, notes, null, perWatt, List.of());
         }
         String ownership = text("ownership");
@@ -451,6 +452,12 @@ public final class RooftopSolar {
                 plane -= w * h;
                 notes.add("A window (" + part.toLowerCase() + "): " + f.area(w * h) + " left out with "
                         + f.length(KeptFree.MARGIN_M) + " around it");
+            }
+            // Solar panels already there: only the room they take is left out (Gál Timea, 2026-12-05).
+            if (whys.contains("panels") && k.path("panelsW").isNumber() && k.path("panelsH").isNumber()) {
+                double area = k.path("panelsW").asDouble() * k.path("panelsH").asDouble();
+                plane -= area;
+                notes.add("Solar panels already there (" + part.toLowerCase() + "): " + f.area(area) + " left out");
             }
         }
         if (lostHalves > 0) plane *= Math.max(0, 1 - 0.5 * lostHalves);

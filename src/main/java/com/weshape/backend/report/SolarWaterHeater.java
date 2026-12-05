@@ -81,7 +81,9 @@ public final class SolarWaterHeater {
         if (people <= 0) return empty(Status.NO_PEOPLE, people, currency);
         boolean garden = (spaces.contains("garden") || spaces.contains("notSure"))
                 && !"none".equals(a.path("sizes").path("garden").path("size").asText());
-        if (!spaces.contains("roof") && !spaces.contains("notSure") && !garden && !spaces.contains("land")) {
+        // A flat: its block's roof is not a place (Gál Timea, 2026-12-05).
+        boolean roof = !"flat".equals(a.path("type").asText()) && (spaces.contains("roof") || spaces.contains("notSure"));
+        if (!roof && !garden && !spaces.contains("land")) {
             return empty(Status.NO_PLACE, people, currency);
         }
         if ("rent".equals(ownership) || "shared".equals(ownership)) return empty(Status.NOT_OWNER, people, currency);

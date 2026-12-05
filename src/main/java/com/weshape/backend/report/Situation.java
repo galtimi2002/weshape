@@ -81,8 +81,15 @@ public final class Situation {
         if (era != null) parts.add(era);
         String material = switch (text("material")) {
             case "brick" -> "brick";
+            case "aerated" -> "aerated concrete (AAC)";
+            case "concreteBlock" -> "concrete blocks";
             case "concrete" -> "concrete or panel";
+            case "stone" -> "stone";
+            case "earth" -> "earth (adobe, rammed earth, wattle and daub)";
             case "wood" -> "wood";
+            case "metal" -> "metal sheet or container";
+            case "plant" -> "straw, bamboo or reed";
+            case "mixed" -> "mixed materials";
             case "stoneAdobe" -> "stone or adobe";
             case "unknown" -> "material not known";
             default -> null;
@@ -129,7 +136,8 @@ public final class Situation {
             case "unknown" -> "don’t know";
             default -> null;
         };
-        if (floor != null) parts.add("basement: " + floor);
+        if (a.path("cellar").isBoolean() && !a.path("cellar").asBoolean()) parts.add("no basement");
+        else if (floor != null) parts.add("basement: " + floor);
         return parts.isEmpty() ? null : String.join(" · ", parts);
     }
 
@@ -266,7 +274,7 @@ public final class Situation {
         if (spaces.contains("nowhere")) return "Nowhere";
         boolean notSure = spaces.contains("notSure");
         List<String> parts = new ArrayList<>();
-        if (spaces.contains("roof") || notSure) parts.add(roof());
+        if (!"flat".equals(a.path("type").asText()) && (spaces.contains("roof") || notSure)) parts.add(roof());
         if (spaces.contains("garden") || notSure) parts.add(ground("garden", "Garden or yard"));
         if (spaces.contains("land")) parts.add(ground("land", "Open land"));
         if (spaces.contains("balcony")) parts.add(balcony());
@@ -359,16 +367,18 @@ public final class Situation {
         };
     }
 
-    private static final Map<String, String> ZONES = Map.of(
-            "roofFront", "Front of the roof",
-            "roofBack", "Back of the roof",
-            "roofLeft", "Left side of the roof",
-            "roofRight", "Right side of the roof",
-            "roofWhole", "The whole roof",
-            "frontYard", "Front yard",
-            "backYard", "Back yard",
-            "sideLeft", "Left of the house",
-            "sideRight", "Right of the house");
+    private static final Map<String, String> ZONES = Map.ofEntries(
+            Map.entry("flatWall", "Walls of the flat"),
+            Map.entry("flatBalcony", "The balcony"),
+            Map.entry("roofFront", "Front of the roof"),
+            Map.entry("roofBack", "Back of the roof"),
+            Map.entry("roofLeft", "Left side of the roof"),
+            Map.entry("roofRight", "Right side of the roof"),
+            Map.entry("roofWhole", "The whole roof"),
+            Map.entry("frontYard", "Front yard"),
+            Map.entry("backYard", "Back yard"),
+            Map.entry("sideLeft", "Left of the house"),
+            Map.entry("sideRight", "Right of the house"));
 
     /** The parts to keep free and why, then those not there at all. */
     private String keptFree() {
@@ -390,6 +400,7 @@ public final class Situation {
                         case "notWanted" -> "you don’t want anything there";
                         case "hardToReach" -> "hard to reach for upkeep";
                         case "rules" -> "rules don’t allow it (e.g. protected building)";
+                        case "panels" -> panels(keep);
                         default -> null;
                     };
                     if (why != null) whys.add(why);
@@ -401,6 +412,13 @@ public final class Situation {
         for (String z : texts("missing")) if (ZONES.containsKey(z)) missing.add(ZONES.get(z).toLowerCase());
         if (!missing.isEmpty()) parts.add("Not there: " + String.join(", ", missing));
         return parts.isEmpty() ? null : String.join(" · ", parts);
+    }
+
+    private String panels(JsonNode keep) {
+        JsonNode w = keep.get("panelsW");
+        JsonNode h = keep.get("panelsH");
+        if (w == null || h == null || !w.isNumber() || !h.isNumber()) return "solar panels already there";
+        return "solar panels already there, " + f.widthByHeight(w.asDouble(), h.asDouble());
     }
 
     private String window(JsonNode keep) {

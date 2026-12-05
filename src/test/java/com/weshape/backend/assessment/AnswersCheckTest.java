@@ -92,6 +92,60 @@ class AnswersCheckTest {
         }
 
         @Test
+        @DisplayName("no basement: its insulation is not needed; with one (or not said) it is")
+        void noCellar() {
+            var a = SampleAnswers.answers();
+            a.remove("floorInsulation");
+            assertThat(check(a).errors()).containsKey("floorInsulation");
+            a.put("cellar", true);
+            assertThat(check(a).errors()).containsKey("floorInsulation");
+            a.put("cellar", false);
+            assertThat(check(a).errors()).doesNotContainKey("floorInsulation");
+        }
+
+        @Test
+        @DisplayName("a balcony drawn on the building needs no size or facing")
+        void balconyDrawn() {
+            var a = SampleAnswers.answers();
+            a.set("spaces", list("roof", "balcony"));
+            // The sample gives the balcony's size and facing: without them, and not drawn, both are missing.
+            ((ObjectNode) a.get("sizes")).remove("balcony");
+            a.remove("balconyFacing");
+            assertThat(check(a).errors()).containsKeys("sizes.balcony", "balconyFacing");
+            a.set("balconies", F.arrayNode().add(F.objectNode().put("wall", 0).put("along", 0.5).put("level", 1).put("widthM", 3)));
+            assertThat(check(a).errors()).doesNotContainKeys("sizes.balcony", "balconyFacing");
+        }
+
+        @Test
+        @DisplayName("solar panels already on a side of the roof need their size")
+        void panelsOnRoof() {
+            var a = SampleAnswers.answers();
+            a.put("excludeSomewhere", true);
+            a.set("zones", list("roofFront"));
+            a.set("keeps", F.objectNode().set("roofFront", F.objectNode().set("whys", list("panels"))));
+            assertThat(check(a).errors()).containsKeys("keeps.roofFront.panelsW", "keeps.roofFront.panelsH");
+            ((ObjectNode) a.get("keeps").get("roofFront")).put("panelsW", 4).put("panelsH", 2);
+            assertThat(check(a).errors()).doesNotContainKeys("keeps.roofFront.panelsW", "keeps.roofFront.panelsH");
+        }
+
+        @Test
+        @DisplayName("a flat: no roof size, and only its walls and balcony are kept free (Gál Timea, 2026-12-05)")
+        void flatNoRoof() {
+            var a = SampleAnswers.answers();
+            a.put("type", "flat");
+            a.set("spaces", list("notSure"));
+            a.remove("sizes");
+            a.remove("facing");
+            a.set("sizes", F.objectNode().set("garden", F.objectNode().put("size", "small")));
+            a.put("excludeSomewhere", true);
+            a.set("zones", list("flatWall", "roofFront"));
+            a.remove("keeps");
+            var errors = check(a).errors();
+            assertThat(errors).doesNotContainKeys("sizes.roof", "facing", "keeps.roofFront");
+            assertThat(errors).containsKey("keeps.flatWall");
+        }
+
+        @Test
         @DisplayName("without heating and without the roof: no building questions at all")
         void notAsked() {
             var a = SampleAnswers.answers();
@@ -501,7 +555,7 @@ class AnswersCheckTest {
         a.putObject("yard").put("x", 3.0).put("y", -12.0).put("widthM", 5).put("lengthM", 10);
         assertThat(check(a).errors()).isEmpty();
         a.put("yardShare", "maybe");
-        ((com.fasterxml.jackson.databind.node.ObjectNode) a.get("flatSpot")).put("level", 0);
+        ((ObjectNode) a.get("flatSpot")).put("level", 0);
         windows.addObject().put("s", 9.0).put("w", 1.0);
         assertThat(check(a).errors()).containsKeys("yardShare", "flatSpot.level", "flatSpot.windows[2].z", "flatSpot.windows[2].h");
     }
