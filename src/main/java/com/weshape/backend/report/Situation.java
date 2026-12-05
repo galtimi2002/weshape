@@ -64,6 +64,10 @@ public final class Situation {
         int floors = (int) num("floors");
         if (floors > 0 && "house".equals(text("type"))) parts.add(floors == 1 ? "1 floor" : floors + " floors");
         if (num("area") > 0) parts.add("heated floor area about " + f.area(num("area")));
+        // More to heat with the green energy, e.g. the attic (Gál Timea, 2026-12-04).
+        if (num("areaWanted") > num("area") && num("area") > 0) {
+            parts.add("to heat with green energy about " + f.area(num("areaWanted")));
+        }
         int people = (int) num("people");
         if (people > 0) parts.add(people == 1 ? "1 person living there" : people + " people living there");
         String era = switch (text("era")) {

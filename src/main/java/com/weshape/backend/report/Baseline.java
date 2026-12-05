@@ -129,7 +129,13 @@ public final class Baseline {
         // kWh are not known, so it counts in the cost only.
         if (sources.contains("generator")) {
             if (has("generatorFuelPerMonth")) {
-                lines.add(new Line(Energy.GENERATOR, 12, "month", null, num("generatorFuelPerMonth") * 12, null, null));
+                double costYear = num("generatorFuelPerMonth") * 12;
+                Double perLitre = generatorFuelPerLitre();
+                // With the price of a litre we know the litres it burns (Gál Timea, 2026-12-04); the kWh
+                // they make wait for the engineer's figure.
+                lines.add(perLitre == null
+                        ? new Line(Energy.GENERATOR, 12, "month", null, costYear, null, null)
+                        : new Line(Energy.GENERATOR, costYear / perLitre, "litre", null, costYear, null, null));
             } else {
                 flags.add(GENERATOR_NOT_COUNTED);
             }
@@ -421,4 +427,16 @@ public final class Baseline {
         for (double v : values) s += v;
         return s;
     }
+
+    /** What a litre of the generator's fuel costs, from the price given per litre or per US gallon. */
+    private Double generatorFuelPerLitre() {
+        if (!has("generatorFuelPrice") || !(num("generatorFuelPrice") > 0)) return null;
+        JsonNode unit = a.get("generatorFuelPriceUnit");
+        boolean gallon = unit != null && "gallon".equals(unit.asText());
+        return gallon ? num("generatorFuelPrice") / LITRES_PER_GALLON : num("generatorFuelPrice");
+    }
+
+    /** A US gallon. */
+    static final double LITRES_PER_GALLON = 3.785411784;
+
 }

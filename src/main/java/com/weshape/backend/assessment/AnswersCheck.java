@@ -59,6 +59,8 @@ public final class AnswersCheck {
     private static final Set<String> SOURCE = Set.of("mains", "pipedGas", "district", "gasBottles", "wood", "pellets", "generator", "nothing");
     private static final Set<String> GAS_UNIT = MAX_GAS_MONTH.keySet();
     private static final Set<String> BOTTLE_UNIT = Set.of("litre", "kg", "gallon", "lb");
+    private static final Set<String> EXTRA_HEAT = Set.of("now", "want", "no");
+    private static final Set<String> FUEL_PRICE_UNIT = Set.of("litre", "gallon");
     private static final Set<String> BOTTLE_LITRES = Set.of("bottle", "gas");
     private static final Set<String> WOOD_UNIT = Set.of("stacked", "loose", "solid", "quintal", "tonne", "cord");
     private static final Set<String> WOOD_KIND = Set.of("hardwood", "softwood", "mixed", "unknown");
@@ -197,6 +199,12 @@ public final class AnswersCheck {
         String type = one("type", BUILDING_TYPE, true);
         number("area", 10, 2_000, true);
         if ("house".equals(type)) number("floors", 1, 3, true);
+        // From the survey of the plot or flat (Gál Timea, 2026-12-04): the area to heat with green energy,
+        // and how the basement and the attic are heated; answers from before have none.
+        number("areaWanted", 10, 4_000, false);
+        one("cellarHeat", EXTRA_HEAT, false);
+        one("atticHeat", EXTRA_HEAT, false);
+        number("atticM2", 1, 2_000, false);
         if (hotWater) number("people", 1, 30, true);
         String era = one("era", ERA, true);
         one("material", MATERIAL, true);
@@ -306,7 +314,12 @@ public final class AnswersCheck {
             if (amount != null && amount > 0) number("pelletsPrice", 0, MAX_MONEY, true);
         }
         // The generator's fuel a month (Gál Timea, 2026-12-04); answers from before it have none.
-        if (sources.contains("generator")) number("generatorFuelPerMonth", 0, MAX_MONEY, false);
+        if (sources.contains("generator")) {
+            number("generatorFuelPerMonth", 0, MAX_MONEY, false);
+            // And what a litre or a US gallon of it costs (Gál Timea, 2026-12-04).
+            number("generatorFuelPrice", 0, MAX_MONEY, false);
+            one("generatorFuelPriceUnit", FUEL_PRICE_UNIT, false);
+        }
         if (sources.contains("gasBottles")) {
             // A winter month and a summer month (decided with Gál Timea, 2026-11-21).
             number("gasBottlesWinter", 0, MAX_BOTTLES_MONTH, true);

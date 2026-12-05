@@ -59,6 +59,24 @@ class PowersReportTest {
     }
 
     @Test
+    @DisplayName("with the price of a litre or a gallon, the litres the generator burns are known")
+    void generatorLitres() {
+        ObjectNode a = SampleAnswers.answers();
+        a.putArray("sources").add("mains").add("generator");
+        a.put("generatorFuelPerMonth", 250);
+        a.put("generatorFuelPrice", 7.5);
+        a.put("generatorFuelPriceUnit", "litre");
+        var litre = line(Baseline.of(a, "RO", BaselineTest.CLUJ), Energy.GENERATOR);
+        assertThat(litre.amountUnit()).isEqualTo("litre");
+        assertThat(litre.amountYear()).isCloseTo(400, within(1e-9)); // 3000 / 7.5
+        assertThat(litre.costYear()).isEqualTo(3000);
+        a.put("generatorFuelPrice", 3.785411784 * 7.5);
+        a.put("generatorFuelPriceUnit", "gallon");
+        var gallon = line(Baseline.of(a, "RO", BaselineTest.CLUJ), Energy.GENERATOR);
+        assertThat(gallon.amountYear()).isCloseTo(400, within(1e-9)); // the same fuel, priced per gallon
+    }
+
+    @Test
     @DisplayName("cooking: what the cooking runs on, not any gas the home has")
     void cookingFuel() {
         ObjectNode gasHome = SampleAnswers.answers();

@@ -180,6 +180,14 @@ Since then:
     A generator: "How much do you spend on fuel for the generator (diesel or petrol) in a month?"
     (`generatorFuelPerMonth`); it counts in today's cost as its own line (`Energy.GENERATOR`, no kWh, as only the
     money is known). Answers from before it keep the note that the generator is not counted.
+    With the price of a litre (or a US gallon) of its fuel, the litres it burns a year are known too; the
+    kWh they give wait for the engineer's figure (asked 2026-12-04).
+12. Building step from the survey (Gál Timea, 2026-12-04): when the plot or flat was drawn, the type, floors
+    and footprint come from the drawing. Only the people, whether there is a basement (its area is the
+    footprint) and, under a roof that is not flat, the attic (70% of the footprint unless given, never more
+    than the footprint) are asked: heated now, to be heated, or not. `area` is what is heated now;
+    `areaWanted` what is to be heated with green energy (shown on the situation page; not yet used for
+    sizing the heat pump).
 
 ## Open items
 
