@@ -119,6 +119,8 @@ public final class ReportHtml {
             table.facts td.fact { width: 50%; vertical-align: top; border-bottom: 1px solid LINE;
                                   padding: 5px 9px 6px 0; font-size: 10.2px; }
             .fl { display: block; font-size: 8.3px; letter-spacing: 0.6px; color: MUTED; font-weight: 600; }
+            .fl.dark { color: #111827; font-weight: 700; }
+            .prio { color: GREEN; font-weight: 700; font-size: 10.8px; }
             table.data { width: 100%; border-collapse: collapse; }
             table.data th { text-align: left; font-size: 8.4px; font-weight: 600; color: MUTED; padding: 4px 6px;
                             border-bottom: 1.5px solid #CBD3DF; }

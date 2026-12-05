@@ -103,6 +103,11 @@ public final class SituationPage {
     }
 
     private static String fact(Situation.Fact fact) {
+        // The priority stands out: its label near black, the chosen priority in green (Gál Timea, 2026-12-05).
+        if (fact.label().equals("PRIORITY")) {
+            return "<td class=\"fact\"><span class=\"fl dark\">" + esc(fact.label()) + "</span><span class=\"prio\">"
+                    + esc(fact.value()) + "</span></td>";
+        }
         return "<td class=\"fact\"><span class=\"fl\">" + esc(fact.label()) + "</span>" + esc(fact.value()) + "</td>";
     }
 
