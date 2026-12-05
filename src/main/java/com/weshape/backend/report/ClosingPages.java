@@ -53,9 +53,13 @@ public final class ClosingPages {
         b.append("<p class=\"sub\">").append(esc("The assumptions and data behind the figures in this report."))
                 .append("</p>");
         b.append("<h2>Assumptions</h2>");
-        rows(b, new String[]{"Parameter", "Value", "Basis"}, assumptionRows());
+        // Parameter and value only, the basis left out (Gál Timea, 2026-12-05).
+        rows(b, new String[]{"Parameter", "Value"}, assumptionRows().stream().map(r -> new String[]{r[0], r[1]}).toList());
+        // The map layers only (Gál Timea, 2026-12-05); what else was used is named in one line, as its licences ask.
         b.append("<h2>Data and model sources</h2>");
         rows(b, new String[]{"Layer", "Source and version"}, sourceRows());
+        b.append("<p class=\"small\">").append(esc("Also used: " + String.join("; ", otherSources()) + "."))
+                .append("</p>");
         return b.toString();
     }
 
@@ -65,7 +69,7 @@ public final class ClosingPages {
         out.add(new String[]{"Discount rate", "None: money is not discounted",
                 "Our choice: the money after " + Payback.YEARS + " years is the plain sum, easy to check"});
         out.add(new String[]{"Energy price growth", f.whole(Payback.PRICE_GROWTH * 100) + "% a year, from your own prices today",
-                "An assumption; the sensitivity page shows other prices"});
+                "An assumption"});
         out.add(new String[]{"Solar panel wear", f.number(Payback.PV_DEGRADATION * 100, 1) + "% less a year", "Expert"});
         out.add(new String[]{"Parts bought again", "Solar inverter and battery in year " + RooftopSolar.INVERTER_YEAR
                 + ", heat pump in year " + HeatPumpOption.REPLACE_YEAR, "Expert lifetimes"});
@@ -96,13 +100,19 @@ public final class ClosingPages {
         out.add(new String[]{"Biomass around you", "MapSPAM 2020 (IFPRI); ESA CCI Biomass"});
         out.add(new String[]{"Ground temperature", "SoilTemp (Lembrechts et al. 2022); Global Heat Flow Database 2024 (IHFC)"});
         out.add(new String[]{"Climate", "ERA5 monthly temperatures, Copernicus Climate Change Service (ECMWF)"});
-        out.add(new String[]{"Electricity CO₂", Co2.electricityVersion()});
-        int year = table.year(currency);
-        out.add(new String[]{"Exchange rates and income groups", "World Bank" + (year > 0 ? ", " + year + " average" : "")
-                + "; table built " + table.built()});
-        out.add(new String[]{"Equipment prices", "European shops, " + PRICES_DATE + " (WeShape Energy research)"});
-        out.add(new String[]{"Reference values and rules", "WeShape Energy expert parameters, " + EXPERT_VERSION});
         return out;
+    }
+
+    /** The other data, named in one line under the sources: their licences ask for it (Ember, World Bank: CC BY 4.0). */
+    List<String> otherSources() {
+        int year = table.year(currency);
+        return List.of(
+                "electricity CO₂ " + Co2.electricityVersion(),
+                "exchange rates and income groups World Bank" + (year > 0 ? ", " + year + " average" : "") + " (table built "
+                        + table.built() + ")",
+                "fuel CO₂ IPCC 2006 and AR6",
+                "equipment prices from European shops, " + PRICES_DATE + " (WeShape Energy research)",
+                "reference values and rules: WeShape Energy expert parameters, " + EXPERT_VERSION);
     }
 
     // ------------------------------------------------------------------ page 2

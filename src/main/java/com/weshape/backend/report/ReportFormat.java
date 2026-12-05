@@ -193,6 +193,11 @@ public final class ReportFormat {
         return m3s < 1 ? whole(m3s * 1000) + NBSP + "L/s" : significant(m3s) + NBSP + "m³/s";
     }
 
+    /** A volume of water given in litres, whole: "450 L", "119 gal" (US gallons). */
+    public String litres(double l) {
+        return us ? whole(Math.round(l / 3.785411784)) + NBSP + "gal" : whole(Math.round(l)) + NBSP + "L";
+    }
+
     /** A temperature given in °C, one decimal: "10.5 °C", "50.9 °F". */
     public String temperature(double c) {
         return us ? number(c * 1.8 + 32, 1) + NBSP + "°F" : number(c, 1) + NBSP + "°C";

@@ -169,23 +169,27 @@ public class ReportService {
         // As in the sample report: page 1 the summary, then "Your situation", then how the options were ranked.
         List<String> pages = new ArrayList<>();
         pages.add(new SummaryPage(ranking, options, answers, baseline, f, found, monthlyMeanC).html());
-        pages.add(page2);
-        pages.add(new RankingPage(ranking, scoring, f, table).html() + protection.rankingNote());
+        // These go on under the page before when there is room; each ranked option starts a new page (Gál Timea,
+        // 2026-12-05).
+        pages.add(ReportHtml.FLOW + page2);
+        pages.add(ReportHtml.FLOW + new RankingPage(ranking, scoring, f, table).html() + protection.rankingNote());
         // Then a page for each ranked option only, numbered as in the ranked options table, best first (Gál Timea,
         // 2026-11-22); options that do not suit the home are named with the reason on page 1, without a page.
         String country = new java.util.Locale.Builder().setRegion(a.getCountry()).build().getDisplayCountry(java.util.Locale.ENGLISH);
         pages.addAll(OptionPages.of(ranking, f, usd, table, roof, found == null || found.solar() == null ? null
                 : found.solar().pvoutMonthly(), balconyResult, country, water, heat, boilers, other));
-        // After the option pages, as in the sample report: how robust the results are.
-        pages.add(new SensitivityPage(Sensitivity.of(ranking, scoring), ranking, f).html());
+        // Charging the car and pumping water, when they are uses: what is known so far (Gál Timea, 2026-12-05).
+        String newUses = new NewUsesPage(answers, f).html();
+        if (newUses != null) pages.add(ReportHtml.FLOW + newUses);
+        // No sensitivity page any more (Gál Timea, 2026-12-05).
         // What was left out, or is close to, a protected area, and the drilling note.
         String protectedPage = protection.page();
-        if (protectedPage != null) pages.add(protectedPage);
+        if (protectedPage != null) pages.add(ReportHtml.FLOW + protectedPage);
         // The last two pages; the red notice only on the very last one (Gál Timea, 2026-11-22).
         ClosingPages closing = new ClosingPages(f, a.getCountry(), a.getCurrency(), table, new ClosingPages.Dates(
                 a.getStartedOn(), a.getMadeOn(), a.getValidUntil(), com.weshape.backend.assessment.ReportDates.todayUtc()));
-        pages.add(closing.assumptions());
-        pages.add(closing.about(ReportHtml.LOGO));
+        pages.add(ReportHtml.FLOW + closing.assumptions());
+        pages.add(ReportHtml.FLOW + closing.about(ReportHtml.LOGO));
         ReportHtml.Frame frame = new ReportHtml.Frame(a.getReportNumber(), a.getAddress(), a.getLatitude(),
                 a.getLongitude(), a.getMadeOn(), a.getValidUntil());
         return ReportHtml.document(frame, f, pages);

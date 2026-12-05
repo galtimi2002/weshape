@@ -50,6 +50,7 @@ public final class SolarWaterHeaterPage {
         } else if (money == f) {
             row(b, "Pays back in", "more than " + Payback.YEARS + " years");
         }
+        row(b, "Bought again", NewUsesPage.SOON + " (the pump and the controller)");
         row(b, "CO₂ avoided a year", "about " + f.mass(r.co2SavedKg()));
         b.append("</tbody></table>");
         b.append("<h2>How it was worked out</h2><div class=\"notes\">");

@@ -34,7 +34,16 @@ public final class ReportHtml {
     private ReportHtml() {
     }
 
-    /** A whole report: each page's content starts on a new page. */
+    /**
+     * Put before a page's content: it goes on under the one before when at least half a page is still free, otherwise
+     * on a new page (Gál Timea, 2026-12-05: no half-empty pages, but no title squeezed in at the bottom either; only
+     * each ranked option always starts a new page). The half page is an empty block that may not be split
+     * ({@code .gate}, 121 mm: half of the 243 mm an A4 page leaves inside the report margins of 34 and 20 mm): when it
+     * does not fit, it moves to the next page and the content goes with it.
+     */
+    public static final String FLOW = "<!--flow-->";
+
+    /** A whole report: each page's content starts on a new page, unless it begins with {@link #FLOW}. */
     public static String document(Frame frame, ReportFormat f, List<String> pages) {
         StringBuilder b = new StringBuilder(32_000);
         b.append("<!DOCTYPE html>\n<html lang=\"en\"><head><meta charset=\"UTF-8\"/>")
@@ -45,7 +54,11 @@ public final class ReportHtml {
         b.append(header(frame, f)).append(footer(frame, f));
         b.append("<div class=\"wm\">WeShape Energy</div>");
         for (int i = 0; i < pages.size(); i++) {
-            b.append(i == 0 ? "<div class=\"page first\">" : "<div class=\"page\">").append(pages.get(i)).append("</div>");
+            String p = pages.get(i);
+            String cls = i == 0 ? "page first" : p.startsWith(FLOW) ? "page flow" : "page";
+            b.append("<div class=\"").append(cls).append("\">");
+            if (cls.equals("page flow")) b.append("<div class=\"gate\"></div>");
+            b.append(keepTables(p)).append("</div>");
         }
         return b.append("</body></html>").toString();
     }
@@ -90,6 +103,11 @@ public final class ReportHtml {
                   transform: rotate(-55deg); transform-origin: 50% 50%; }
             .page { page-break-before: always; }
             .page.first { page-break-before: auto; }
+            .page.flow { page-break-before: auto; margin-top: 9mm; }
+            .gate { height: 121mm; margin-bottom: -121mm; page-break-inside: avoid; }
+            .keep { page-break-inside: avoid; }
+            table { page-break-inside: avoid; }
+            h1 { page-break-after: avoid; }
             h1 { font-size: 22px; font-weight: 700; color: NAVY; margin: 0 0 1mm 0; }
             h2 { font-size: 12.5px; font-weight: 700; color: NAVY; margin: 5mm 0 1.5mm 0; page-break-after: avoid; }
             p { margin: 0 0 6px 0; }
@@ -157,6 +175,79 @@ public final class ReportHtml {
             """
             .replace("NAVY", NAVY).replace("GREEN", GREEN).replace("MUTED", MUTED)
             .replace("WATERMARK", WATERMARK).replace("LINE", LINE);
+
+    /**
+     * A table is never split over pages, and the title above it (h1 or h2, with any short lines between) goes with it
+     * (Gál Timea, 2026-12-05): each such title and its table are wrapped in a block that may not be split.
+     */
+    static String keepTables(String html) {
+        StringBuilder out = new StringBuilder(html.length() + 256);
+        int from = 0;
+        while (true) {
+            int h = nextHeading(html, from);
+            if (h < 0) break;
+            int at = h;
+            int end = -1;
+            while (true) {
+                at = skipSpace(html, at);
+                if (html.startsWith("<h1", at) || html.startsWith("<h2", at)) {
+                    at = closeOf(html, at, html.startsWith("<h1", at) ? "</h1>" : "</h2>");
+                } else if (html.startsWith("<p", at) && !html.startsWith("<pre", at)) {
+                    at = closeOf(html, at, "</p>");
+                } else if (html.startsWith("<table", at)) {
+                    end = tableEnd(html, at);
+                    break;
+                } else {
+                    break;
+                }
+                if (at < 0) break;
+            }
+            if (end > 0) {
+                out.append(html, from, h).append("<div class=\"keep\">").append(html, h, end).append("</div>");
+                from = end;
+            } else {
+                int next = closeOf(html, h, html.startsWith("<h1", h) ? "</h1>" : "</h2>");
+                if (next < 0) break;
+                out.append(html, from, next);
+                from = next;
+            }
+        }
+        return out.append(html, from, html.length()).toString();
+    }
+
+    private static int nextHeading(String html, int from) {
+        int a = html.indexOf("<h1", from), b = html.indexOf("<h2", from);
+        return a < 0 ? b : b < 0 ? a : Math.min(a, b);
+    }
+
+    private static int skipSpace(String html, int at) {
+        while (at < html.length() && Character.isWhitespace(html.charAt(at))) at++;
+        return at;
+    }
+
+    /** Just after the closing tag, or -1. */
+    private static int closeOf(String html, int at, String close) {
+        int c = html.indexOf(close, at);
+        return c < 0 ? -1 : c + close.length();
+    }
+
+    /** Just after the {@code </table>} that closes the table starting at {@code at}, tables inside counted; or -1. */
+    private static int tableEnd(String html, int at) {
+        int depth = 0, i = at;
+        while (i < html.length()) {
+            int open = html.indexOf("<table", i), close = html.indexOf("</table>", i);
+            if (close < 0) return -1;
+            if (open >= 0 && open < close) {
+                depth++;
+                i = open + 6;
+            } else {
+                depth--;
+                i = close + 8;
+                if (depth == 0) return i;
+            }
+        }
+        return -1;
+    }
 
     static byte[] resource(String path) {
         try (InputStream in = ReportHtml.class.getClassLoader().getResourceAsStream(path)) {

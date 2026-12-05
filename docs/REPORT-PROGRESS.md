@@ -249,6 +249,21 @@ Since then:
     garage, stairwell). Sent as `outerDoors`, `doorKind`, `porch`, `innerDoors`; marked "coming soon", not yet
     counted. For the engineer: U-values of each door kind, and how much a porch saves.
 
+19. **Report rows completed (Gál Timea, 2026-12-05):** heat pump and boilers show the heat delivered a year;
+    "bought again" on the boilers, the balcony set and the solar water heater, and payback, money after 20 years
+    and CO₂ on micro-hydro, say "coming soon" until the engineer's figures. A new page, after the option pages,
+    for charging the car (driving, where charged; the share from one's own system and the cost of 60 km today
+    and with the system coming soon) and for pumping water (source, lift, water a day, a tank for 3 days rounded
+    up to 100 L, the pump's electricity from its power and hours; the pump and panels coming soon).
+
+20. **Report layout (Gál Timea, 2026-12-05):** no sensitivity page any more (its code stays, unused). The
+    assumptions table has the parameter and the value only. Data and model sources list the map layers (solar,
+    wind, rivers, protected areas, biomass, ground temperature, climate); the other data (Ember, World Bank,
+    IPCC, prices, expert parameters) are named in one line under it, as their licences ask. No half-empty pages:
+    a section goes on under the one before (`ReportHtml.FLOW`) when at least half a page is still free (an
+    unsplittable empty 121 mm block, `.gate`), otherwise it starts a new page; each ranked option always starts a
+    new page. A table is never split over pages, and its title goes with it (`ReportHtml.keepTables`).
+
 ## Open items
 
 - Coming soon (Gál Timea, 2026-12-05): land sizes as people give them where feet are used day to day

@@ -45,6 +45,8 @@ public final class HeatPumpPage {
         b.append("</tr></thead><tbody>");
         row(b, Installers.PRICE, v, x -> money.moneyRange(x.price().low(), x.price().high())
                 + (x.kind() == HeatPump.Kind.GROUND ? " + the boreholes (price coming soon)" : ""));
+        // The heat it gives the home a year: what the home uses now (Gál Timea, 2026-12-05).
+        row(b, "Heat delivered a year", v, x -> "about " + f.whole(r.heatKwh()) + NBSP + "kWh");
         row(b, "Heat per kWh of electricity", v, x -> f.number(x.factor().low(), 1) + "–" + f.number(x.factor().high(), 1)
                 + " (about " + f.number(x.factor().typical(), 1) + ")");
         row(b, "Electricity it needs", v, x -> "about " + f.whole(x.electricityKwh().typical()) + NBSP + "kWh a year");

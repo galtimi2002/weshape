@@ -188,6 +188,10 @@ public final class OtherOptionsPage {
         rows.add(new String[]{"Worth a year", h.worthAtMost() == null ? "not known without your electricity price"
                 : "at most about " + f.money(ReportFormat.rounded(h.worthAtMost())) + ", if your home uses all of it"});
         rows.add(new String[]{"Price", "depends on the site, " + Installers.SOON_SHORT + " (the pipe alone is 30–50% of the cost)"});
+        // The common rows, until the site's price is known (Gál Timea, 2026-12-05).
+        rows.add(new String[]{"Pays back in", NewUsesPage.SOON});
+        rows.add(new String[]{"Money after 20 years", NewUsesPage.SOON});
+        rows.add(new String[]{"CO₂ avoided a year", NewUsesPage.SOON});
         rows.add(new String[]{"Your work", "keep the intake clear of leaves and debris, often in autumn; a water-use "
                 + "permit first"});
         table(b, rows);

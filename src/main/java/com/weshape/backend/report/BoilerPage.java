@@ -47,6 +47,8 @@ public final class BoilerPage {
         for (Variant x : v) b.append("<th class=\"head\">").append(esc(title(x.kind()))).append("</th>");
         b.append("</tr></thead><tbody>");
         row(b, Installers.PRICE, v, x -> money.moneyRange(x.price().low(), x.price().high()));
+        // The heat it gives the home a year: what the home uses now (Gál Timea, 2026-12-05).
+        row(b, "Heat delivered a year", v, x -> "about " + f.whole(r.heatKwh()) + NBSP + "kWh");
         row(b, "Heat from the fuel", v, x -> pct(x.kind().boiler.efficiency.low()) + "–"
                 + pct(x.kind().boiler.efficiency.high()) + " (about " + pct(x.kind().boiler.efficiency.typical()) + ")");
         row(b, "Fuel it needs a year", v, this::amount);
@@ -69,6 +71,8 @@ public final class BoilerPage {
         });
         row(b, "Money after 20 years", v, x -> x.netCash20() == null || money != f ? "–"
                 : (x.netCash20() < 0 ? "−" : "+") + f.money(ReportFormat.rounded(Math.abs(x.netCash20()))));
+        // When parts are bought again: the engineer's figures to come (Gál Timea, 2026-12-05).
+        row(b, "Bought again", v, x -> NewUsesPage.SOON);
         row(b, "CO₂ avoided a year", v, x -> x.co2SavedKg() >= 0 ? "about " + f.mass(x.co2SavedKg())
                 : "about " + f.mass(-x.co2SavedKg()) + " more");
         row(b, "Your work", v, x -> x.kind() == Kind.LOG

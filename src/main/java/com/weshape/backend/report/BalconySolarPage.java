@@ -56,6 +56,7 @@ public final class BalconySolarPage {
         } else if (r.simplePayback() == null && money == f) {
             row(b, "Pays back in", "more than " + Payback.YEARS + " years");
         }
+        row(b, "Bought again", NewUsesPage.SOON + " (the small inverter)");
         row(b, "CO₂ avoided a year", "about " + f.mass(r.co2SavedKg()));
         b.append("</tbody></table>");
         if (r.monthly() != null) b.append(chart());
