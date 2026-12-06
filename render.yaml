@@ -2,7 +2,7 @@ services:
   - type: web
     name: weshape-backend
     runtime: docker
-    plan: free
+    plan: 1c-2g # 1 CPU, 2 GB RAM (formerly "standard"), always on; chosen by Gál Timea, 2026-12-06
     region: frankfurt
     dockerfilePath: ./Dockerfile
     healthCheckPath: /actuator/health
