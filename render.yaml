@@ -12,10 +12,8 @@ services:
       # Paste the Neon connection string as is; postgres:// and jdbc: both work.
       - key: DATABASE_URL
         sync: false
-      # Shares the Neon database with Inventica, in its own schema. For a
-      # database of its own, point DATABASE_URL there and drop this line.
-      - key: DB_SCHEMA
-        value: weshape
+      # WeShapeEnergy has its own Neon project (weshape), apart from Inventica
+      # (decided with Gál Timea, 2026-12-06); its tables are in the public schema.
 
       # --- Auth ------------------------------------------------------------
       - key: WESHAPE_AUTH_MODE

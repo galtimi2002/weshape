@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 /**
  * A finished assessment as the app sends it.
@@ -16,6 +17,8 @@ import java.time.LocalDate;
  * @param currency   ISO 4217, the currency the bills were given in
  * @param madeOn     the person's calendar day when sending (their time zone); optional
  * @param startedOn  the person's calendar day when they started the assessment; optional
+ * @param madeAt     the person's wall-clock time when sending, without time zone (2026-12-06T13:10:45);
+ *                   optional, it gives the date and time in the report number
  * @param address    the place as the app names it ("Strada X 29, Cluj-Napoca"); optional
  * @param answers    every answer, exactly as the app keeps them
  */
@@ -26,6 +29,7 @@ public record SubmitAssessmentRequest(
         @NotBlank @Size(min = 3, max = 3) String currency,
         LocalDate madeOn,
         LocalDate startedOn,
+        LocalDateTime madeAt,
         @Size(max = 400) String address,
         @NotNull JsonNode answers) {
 }

@@ -13,6 +13,7 @@ import lombok.Setter;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /** A finished assessment, as sent by the app, with its report number and dates. */
@@ -25,7 +26,7 @@ public class Assessment {
     @Id
     private UUID id;
 
-    @Column(name = "report_number", nullable = false, unique = true, length = 24, updatable = false)
+    @Column(name = "report_number", nullable = false, unique = true, length = 64, updatable = false)
     private String reportNumber;
 
     @Column(name = "user_id", nullable = false, updatable = false)
@@ -40,6 +41,17 @@ public class Assessment {
     /** The day the person started answering; null when the app did not send it. */
     @Column(name = "started_on")
     private LocalDate startedOn;
+
+    /** The person's wall-clock time when sending; null for assessments numbered the old way. */
+    @Column(name = "made_at")
+    private LocalDateTime madeAt;
+
+    /** The NNNNN of the report number, counting within [madeOn]. */
+    @Column(name = "day_number")
+    private Integer dayNumber;
+
+    @Column(nullable = false, length = 8)
+    private String tier = ReportTier.PREMIUM.name();
 
     @Column(name = "valid_until", nullable = false)
     private LocalDate validUntil;

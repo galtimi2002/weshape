@@ -39,6 +39,13 @@ address, ranking, a page per ranked option (rooftop solar, battery, balcony sola
 pumps, boilers, wind / water / biogas / cooking), sensitivity, assumptions and sources, limitations and the
 red notice. Equipment prices only; installation "coming soon".
 
+Report numbers, second form (2026-12-06, migration V5): `WSE-year-month-day-hour-minute-second-NNNNN-initials-country-tier`,
+e.g. `WSE-2026-12-06-13-10-45-00001-GT-RO-PREMIUM`. The time is the person's own wall-clock time (the app
+sends `madeAt`); NNNNN counts from 00001 each day (`day_number`); initials are last name then first name,
+without accents (X when missing or non-Latin); the country is the ISO code of the place assessed (the
+report's country when the place has none); the tier is FREE or PREMIUM (every report is PREMIUM for now).
+All saved assessments were deleted on 2026-12-06 (test data), so numbers of the day may repeat earlier ones.
+
 Since then:
 
 | Part | Where |

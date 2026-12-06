@@ -4,6 +4,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -48,13 +49,25 @@ class ReportDatesTest {
     }
 
     @Test
-    @DisplayName("WSE-year-month-number, counting up within the month and starting again the next")
+    @DisplayName("WSE-date-time-NNNNN-initials-country-tier")
     void numbers() {
-        assertThat(ReportNumbers.prefix(d(2026, 11, 14))).isEqualTo("WSE-2026-11-");
-        assertThat(ReportNumbers.next(d(2026, 11, 14), null)).isEqualTo("WSE-2026-11-00001");
-        assertThat(ReportNumbers.next(d(2026, 11, 14), "WSE-2026-11-00416")).isEqualTo("WSE-2026-11-00417");
-        assertThat(ReportNumbers.next(d(2026, 12, 1), "WSE-2026-11-00417")).isEqualTo("WSE-2026-12-00001");
-        assertThatThrownBy(() -> ReportNumbers.next(d(2026, 11, 14), "WSE-2026-11-99999"))
+        LocalDateTime at = LocalDateTime.of(2026, 12, 6, 13, 10, 45);
+        assertThat(ReportNumbers.of(at, 1, "GT", "ro", ReportTier.PREMIUM))
+                .isEqualTo("WSE-2026-12-06-13-10-45-00001-GT-RO-PREMIUM");
+        assertThat(ReportNumbers.of(LocalDateTime.of(2027, 1, 2, 3, 4, 5), 417, "XX", "DE", ReportTier.FREE))
+                .isEqualTo("WSE-2027-01-02-03-04-05-00417-XX-DE-FREE");
+        assertThatThrownBy(() -> ReportNumbers.of(at, 100_000, "GT", "RO", ReportTier.PREMIUM))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("initials: last name first, without accents; X for a missing or non-Latin name")
+    void initials() {
+        assertThat(ReportNumbers.initials("Gál", "Timea")).isEqualTo("GT");
+        assertThat(ReportNumbers.initials("Ábrahám", "Éva")).isEqualTo("AE");
+        assertThat(ReportNumbers.initials(" Ştefan", "ion")).isEqualTo("SI");
+        assertThat(ReportNumbers.initials(null, "Timea")).isEqualTo("XT");
+        assertThat(ReportNumbers.initials("", "  ")).isEqualTo("XX");
+        assertThat(ReportNumbers.initials("王", "Ana")).isEqualTo("XA");
     }
 }

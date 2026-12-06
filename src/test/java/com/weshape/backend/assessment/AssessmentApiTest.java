@@ -51,6 +51,24 @@ class AssessmentApiTest {
         return MAPPER.writeValueAsString(b);
     }
 
+    /** The report number of the day's [n]th assessment at any time, any initials (other tests may name the person). */
+    private static String numberOf(LocalDate day, int n) {
+        return "WSE-" + day + "-\\d{2}-\\d{2}-\\d{2}-" + String.format("%05d", n) + "-[A-Z]{2}-RO-PREMIUM";
+    }
+
+    @Test
+    @DisplayName("the report number takes the person's own time and the country of the place assessed")
+    void numberFromLocalTimeAndPlace() throws Exception {
+        LocalDate today = LocalDate.now(ZoneOffset.UTC);
+        ObjectNode answers = SampleAnswers.answers();
+        ((ObjectNode) answers.get("place")).put("country", "hu");
+        ObjectNode b = (ObjectNode) MAPPER.readTree(body(answers, today));
+        b.put("madeAt", today + "T13:10:45.123");
+        send(ADA, MAPPER.writeValueAsString(b))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.reportNumber", matchesPattern("WSE-" + today + "-13-10-45-00001-[A-Z]{2}-HU-PREMIUM")));
+    }
+
     private ResultActions send(String who, String body) throws Exception {
         return mockMvc.perform(post("/api/v1/assessments").header("Authorization", who)
                 .contentType(MediaType.APPLICATION_JSON).content(body));
@@ -68,10 +86,9 @@ class AssessmentApiTest {
     @DisplayName("a finished assessment is kept with its report number, dates, language, units and currency")
     void submit() throws Exception {
         LocalDate today = LocalDate.now(ZoneOffset.UTC);
-        String prefix = ReportNumbers.prefix(today);
         String first = send(ADA, body(SampleAnswers.answers(), today))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.reportNumber").value(prefix + "00001"))
+                .andExpect(jsonPath("$.reportNumber", matchesPattern(numberOf(today, 1))))
                 .andExpect(jsonPath("$.madeOn").value(today.toString()))
                 .andExpect(jsonPath("$.startedOn").value(today.minusDays(2).toString()))
                 .andExpect(jsonPath("$.validUntil").value(ReportDates.validUntil(today).toString()))
@@ -83,12 +100,13 @@ class AssessmentApiTest {
                 .andExpect(jsonPath("$.flags.length()").value(0))
                 .andExpect(jsonPath("$.answers").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
-        assertThat((String) JsonPath.read(first, "$.reportNumber")).matches("WSE-\\d{4}-\\d{2}-\\d{5}");
+        assertThat((String) JsonPath.read(first, "$.reportNumber"))
+                .matches("WSE-\\d{4}(-\\d{2}){5}-\\d{5}-[A-Z]{2}-[A-Z]{2}-(FREE|PREMIUM)");
 
-        // The next one in the month, even from someone else.
+        // The next one of the day, even from someone else.
         send(BELA, body(SampleAnswers.answers(), today))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.reportNumber").value(prefix + "00002"));
+                .andExpect(jsonPath("$.reportNumber", matchesPattern(numberOf(today, 2))));
     }
 
     @Test
@@ -150,6 +168,6 @@ class AssessmentApiTest {
         send(ADA, body(SampleAnswers.answers(), today.minusDays(40)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.madeOn").value(today.toString()))
-                .andExpect(jsonPath("$.reportNumber", matchesPattern(ReportNumbers.prefix(today) + "\\d{5}")));
+                .andExpect(jsonPath("$.reportNumber", matchesPattern(numberOf(today, 1))));
     }
 }

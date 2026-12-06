@@ -96,7 +96,7 @@ public final class ReportHtml {
             table.frame td { padding: 0; border: 0; vertical-align: middle; }
             .logo img { height: 13mm; }
             .who { text-align: right; font-size: 10.5px; color: MUTED; line-height: 1.35; }
-            .who b { color: #3E4A60; }
+            .who b { color: #3E4A60; white-space: nowrap; }
             .mono { font-family: 'DejaVu Sans Mono'; font-size: 9.5px; }
             .wm { position: fixed; z-index: -1; left: -25mm; top: 105mm; width: 230mm; text-align: center;
                   font-weight: 800; font-size: 118px; color: WATERMARK; letter-spacing: 2px;

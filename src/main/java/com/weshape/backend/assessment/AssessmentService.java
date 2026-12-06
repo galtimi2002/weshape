@@ -7,6 +7,8 @@ import com.weshape.backend.exception.NotFoundException;
 import com.weshape.backend.exception.ValidationException;
 import com.weshape.backend.i18n.SupportedLanguages;
 import com.weshape.backend.model.UnitSystem;
+import com.weshape.backend.model.User;
+import com.weshape.backend.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.Currency;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,18 +40,21 @@ public class AssessmentService {
     private static final int NUMBER_ATTEMPTS = 5;
 
     private final AssessmentRepository repository;
+    private final UserRepository users;
     private final ObjectMapper mapper;
-    private final Supplier<LocalDate> todayUtc;
+    private final Supplier<LocalDateTime> nowUtc;
 
     @Autowired
-    public AssessmentService(AssessmentRepository repository, ObjectMapper mapper) {
-        this(repository, mapper, ReportDates::todayUtc);
+    public AssessmentService(AssessmentRepository repository, UserRepository users, ObjectMapper mapper) {
+        this(repository, users, mapper, () -> LocalDateTime.now(ZoneOffset.UTC));
     }
 
-    AssessmentService(AssessmentRepository repository, ObjectMapper mapper, Supplier<LocalDate> todayUtc) {
+    AssessmentService(AssessmentRepository repository, UserRepository users, ObjectMapper mapper,
+                      Supplier<LocalDateTime> nowUtc) {
         this.repository = repository;
+        this.users = users;
         this.mapper = mapper;
-        this.todayUtc = todayUtc;
+        this.nowUtc = nowUtc;
     }
 
     public AssessmentDto submit(UUID userId, SubmitAssessmentRequest request) {
@@ -78,12 +86,22 @@ public class AssessmentService {
             throw new ValidationException("The assessment is not complete", errors);
         }
 
-        LocalDate madeOn = ReportDates.madeOn(request.madeOn(), todayUtc.get());
+        LocalDateTime now = nowUtc.get().truncatedTo(ChronoUnit.SECONDS);
+        LocalDateTime madeAt = madeAt(request, now);
+        LocalDate madeOn = madeAt.toLocalDate();
         JsonNode place = request.answers().get("place");
+        String placeCountry = placeCountry(place, country);
+        User user = users.findById(userId).orElse(null);
+        String initials = user == null ? "XX" : ReportNumbers.initials(user.getLastName(), user.getFirstName());
+        ReportTier tier = ReportTier.PREMIUM; // every report is the full one until the free report exists
         for (int attempt = 1; ; attempt++) {
             Assessment a = new Assessment();
             a.setUserId(userId);
-            a.setReportNumber(nextNumber(madeOn));
+            int dayNumber = nextDayNumber(madeOn);
+            a.setReportNumber(ReportNumbers.of(madeAt, dayNumber, initials, placeCountry, tier));
+            a.setDayNumber(dayNumber);
+            a.setMadeAt(madeAt);
+            a.setTier(tier.name());
             a.setMadeOn(madeOn);
             a.setStartedOn(ReportDates.startedOn(request.startedOn(), madeOn));
             a.setValidUntil(ReportDates.validUntil(madeOn));
@@ -120,10 +138,32 @@ public class AssessmentService {
         }
     }
 
-    private String nextNumber(LocalDate madeOn) {
-        String last = repository.findTopByReportNumberStartingWithOrderByReportNumberDesc(ReportNumbers.prefix(madeOn))
-                .map(Assessment::getReportNumber).orElse(null);
-        return ReportNumbers.next(madeOn, last);
+    private int nextDayNumber(LocalDate madeOn) {
+        Integer last = repository.maxDayNumber(madeOn);
+        return last == null ? 1 : last + 1;
+    }
+
+    /**
+     * The person's wall-clock time as the app sends it, if its day is within a day of today in UTC
+     * (their time zone); otherwise their calendar day (madeOn, same check) with the time in UTC.
+     */
+    static LocalDateTime madeAt(SubmitAssessmentRequest request, LocalDateTime nowUtc) {
+        LocalDate today = nowUtc.toLocalDate();
+        LocalDateTime sent = request.madeAt();
+        if (sent != null && ReportDates.madeOn(sent.toLocalDate(), today).equals(sent.toLocalDate())) {
+            return sent.truncatedTo(ChronoUnit.SECONDS);
+        }
+        return ReportDates.madeOn(request.madeOn(), today).atTime(nowUtc.toLocalTime());
+    }
+
+    /** The country of the place assessed, as the app found it; the report's country when not known. */
+    static String placeCountry(JsonNode place, String reportCountry) {
+        JsonNode c = place == null ? null : place.get("country");
+        if (c != null && c.isTextual()) {
+            String code = c.asText().strip().toUpperCase(Locale.ROOT);
+            if (SupportedLanguages.isCountry(code)) return code;
+        }
+        return reportCountry;
     }
 
     private String write(JsonNode answers) {
