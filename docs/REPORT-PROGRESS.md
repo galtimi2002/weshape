@@ -271,17 +271,27 @@ Since then:
     unsplittable empty 121 mm block, `.gate`), otherwise it starts a new page; each ranked option always starts a
     new page. A table is never split over pages, and its title goes with it (`ReportHtml.keepTables`).
 
-21. **Electrical effect of partial shade (Gál Timea, 2026-12-07; needs engineer approval).** Today's shade
-    loss (`calc/Shading`) is irradiance-only, so it is the *lower bound*; the report only warns (`WARN_SHADED`,
-    over 40% shaded) that a partly shaded string can lose more. With partial shade, real PV loss can be higher
-    (cells in series, bypass diodes, strings).
-    - Add an upper bound: a string counts as fully lost in an hour when any part of it is shaded (PVsyst
-      "according to module strings").
-    - Report: show both, "string inverter" (upper bound) and "optimizers / microinverters" (lower bound), with
-      the yearly loss % and kWh, plus a note that optimizers cost more and to ask the installer.
-    - Savings and payback use the string-inverter (conservative) value.
-    - Open question for the engineer: which value the ranking uses.
-    - Later: a virtual panel grid on the roof with 3 bypass-diode sections per panel, for a more exact result.
+21. **More exact shade, plain words (Gál Timea, 2026-12-07; needs engineer approval).** The report stays in
+    plain words for lay users, but the calculations behind it must be exact. Missing today, by importance:
+    1. **Electrical effect of partial shade.** Today's loss (`calc/Shading`) is irradiance-only, the *lower
+       bound*; the report only warns (`WARN_SHADED`, over 40% shaded). Count it: with a string inverter a partly
+       shaded string loses more (cells in series, bypass diodes). Report in plain words, both ways, e.g. "with
+       an ordinary setup about 12% is lost to shade, with an optimiser on each panel about 6%", plus that
+       optimisers cost more and to ask the installer. Savings and payback use the string-inverter
+       (conservative) value; open question for the engineer: which value the ranking uses.
+    2. **Virtual panel layout on the roof** (needed to make 1 exact): how many panels fit and where, 3
+       bypass-diode sections per panel, which section is shaded each hour. Side benefit: leave out the most
+       shaded part of the roof and say so plainly ("best to leave the north corner free").
+    3. **Diffuse light hidden by tall neighbours** (about 1–2 points). The engineer said on 2026-12-03 not to
+       count it; ask again, as the ray tracing already exists and it is cheap to add.
+    4. **Trees by season.** Today 85% all year, as the map does not say whether a tree loses its leaves
+       (engineer: 35–40% when bare). One question in the drawing ("Is this tree green in winter too?") would
+       make winter output more exact. Ask the engineer again.
+    5. **Optional: real weather in the hourly weighting.** Hours are weighed by a clear sky today; PVGIS hourly
+       data would count, e.g., cloudy mornings. Smaller effect than 1–4.
+
+    Not needed for lay users: TSRF, TOF, a detailed loss list. They are names and display only; the
+    calculation already holds their base (orientation factor, PVGIS 14% general losses).
 
 ## Open items
 
