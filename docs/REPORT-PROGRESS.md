@@ -1,4 +1,4 @@
-# WeShapeEnergy: where we are (hand-over note, updated 2026-12-03)
+# WeShapeEnergy: where we are (hand-over note, updated 2026-12-07)
 
 Read this first in a new conversation, instead of the old chats. It covers the backend (`weshape`) and the
 app (`weshape-app`). The decisions behind each part are in `docs/decisions/`.
@@ -270,6 +270,18 @@ Since then:
     a section goes on under the one before (`ReportHtml.FLOW`) when at least half a page is still free (an
     unsplittable empty 121 mm block, `.gate`), otherwise it starts a new page; each ranked option always starts a
     new page. A table is never split over pages, and its title goes with it (`ReportHtml.keepTables`).
+
+21. **Electrical effect of partial shade (Gál Timea, 2026-12-07; needs engineer approval).** Today's shade
+    loss (`calc/Shading`) is irradiance-only, so it is the *lower bound*; the report only warns (`WARN_SHADED`,
+    over 40% shaded) that a partly shaded string can lose more. With partial shade, real PV loss can be higher
+    (cells in series, bypass diodes, strings).
+    - Add an upper bound: a string counts as fully lost in an hour when any part of it is shaded (PVsyst
+      "according to module strings").
+    - Report: show both, "string inverter" (upper bound) and "optimizers / microinverters" (lower bound), with
+      the yearly loss % and kWh, plus a note that optimizers cost more and to ask the installer.
+    - Savings and payback use the string-inverter (conservative) value.
+    - Open question for the engineer: which value the ranking uses.
+    - Later: a virtual panel grid on the roof with 3 bypass-diode sections per panel, for a more exact result.
 
 ## Open items
 
