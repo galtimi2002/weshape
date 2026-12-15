@@ -7,13 +7,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/assessments")
@@ -33,10 +34,24 @@ public class AssessmentController {
         return service.submit(principal.userId(), request);
     }
 
-    @Operation(summary = "The signed-in person's assessments, newest first, without the answers")
+    @Operation(summary = "One page (at most 20) of the signed-in person's assessments, newest first, without the answers; "
+            + "q keeps those whose report number or name holds it")
     @GetMapping
-    public List<AssessmentDto> list(@AuthenticationPrincipal AppPrincipal principal) {
-        return service.list(principal.userId());
+    public AssessmentPage list(@AuthenticationPrincipal AppPrincipal principal,
+                               @RequestParam(defaultValue = "0") int page,
+                               @RequestParam(required = false) String q) {
+        return service.list(principal.userId(), page, q);
+    }
+
+    /** The new name; blank takes the name away. */
+    public record RenameRequest(String name) {
+    }
+
+    @Operation(summary = "Gives one of the signed-in person's assessments a name (at most 60 characters), or takes it away")
+    @PutMapping("/{reportNumber}/name")
+    public AssessmentDto rename(@AuthenticationPrincipal AppPrincipal principal, @PathVariable String reportNumber,
+                                @RequestBody RenameRequest request) {
+        return service.rename(principal.userId(), reportNumber, request.name());
     }
 
     @Operation(summary = "One of the signed-in person's assessments, with its answers")

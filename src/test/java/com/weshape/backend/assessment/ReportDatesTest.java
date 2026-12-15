@@ -52,11 +52,11 @@ class ReportDatesTest {
     @DisplayName("WSE-date-time-NNNNN-initials-country-tier")
     void numbers() {
         LocalDateTime at = LocalDateTime.of(2026, 12, 6, 13, 10, 45);
-        assertThat(ReportNumbers.of(at, 1, "GT", "ro", ReportTier.PREMIUM))
+        assertThat(ReportNumbers.of(at, 1, "GT", "ro", ReportTier.PREMIUM2))
                 .isEqualTo("WSE-2026-12-06-13-10-45-00001-GT-RO-PREMIUM");
         assertThat(ReportNumbers.of(LocalDateTime.of(2027, 1, 2, 3, 4, 5), 417, "XX", "DE", ReportTier.FREE))
                 .isEqualTo("WSE-2027-01-02-03-04-05-00417-XX-DE-FREE");
-        assertThatThrownBy(() -> ReportNumbers.of(at, 100_000, "GT", "RO", ReportTier.PREMIUM))
+        assertThatThrownBy(() -> ReportNumbers.of(at, 100_000, "GT", "RO", ReportTier.PREMIUM2))
                 .isInstanceOf(IllegalStateException.class);
     }
 

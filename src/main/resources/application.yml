@@ -99,6 +99,13 @@ weshape:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:*,https://localhost:*}
   docs:
     public: ${DOCS_PUBLIC:true}
+  reports:
+    # Where the made reports are kept (Cloudflare R2, EU bucket). All four empty: kept in memory only.
+    r2:
+      endpoint: ${R2_ENDPOINT:}
+      access-key-id: ${R2_ACCESS_KEY_ID:}
+      secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+      bucket: ${R2_BUCKET:}
   installers:
     # The companies listed on the installers page. Empty: installers/companies.json shipped with
     # the backend (logos in installers/logos/). A path: that file, read again when it changes,

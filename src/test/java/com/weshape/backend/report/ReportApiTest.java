@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -41,9 +42,13 @@ class ReportApiTest {
     }
 
     private String submit() throws Exception {
+        return submit("PREMIUM2");
+    }
+
+    private String submit(String tier) throws Exception {
         ObjectNode b = MAPPER.createObjectNode()
                 .put("language", "en").put("country", "RO").put("unitSystem", "METRIC").put("currency", "RON")
-                .put("address", "Strada X 29, Cluj-Napoca, Romania");
+                .put("address", "Strada X 29, Cluj-Napoca, Romania").put("tier", tier);
         b.set("answers", SampleAnswers.answers());
         String body = mockMvc.perform(post("/api/v1/assessments").header("Authorization", ADA)
                         .contentType(MediaType.APPLICATION_JSON).content(MAPPER.writeValueAsString(b)))
@@ -68,5 +73,32 @@ class ReportApiTest {
                 .andExpect(status().isNotFound());
         mockMvc.perform(get("/api/v1/assessments/" + number + "/report.pdf"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("the report is kept once made; only the updated report (PREMIUM2) can be regenerated")
+    void keptAndRegenerated() throws Exception {
+        String once = submit("PREMIUM1");
+        byte[] first = mockMvc.perform(get("/api/v1/assessments/" + once + "/report.pdf").header("Authorization", ADA))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        byte[] again = mockMvc.perform(get("/api/v1/assessments/" + once + "/report.pdf").header("Authorization", ADA))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        assertThat(again).isEqualTo(first);
+        mockMvc.perform(post("/api/v1/assessments/" + once + "/report/regenerate").header("Authorization", ADA))
+                .andExpect(status().isForbidden());
+
+        // Opening it the first time makes the report today: valid until the last day of the month before, a year on.
+        java.time.LocalDate today = com.weshape.backend.assessment.ReportDates.todayUtc();
+        mockMvc.perform(get("/api/v1/assessments/" + once).header("Authorization", ADA))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.generatedOn").value(today.toString()))
+                .andExpect(jsonPath("$.validUntil").value(com.weshape.backend.assessment.ReportDates.validUntil(today).toString()));
+
+        String updated = submit("PREMIUM2");
+        mockMvc.perform(post("/api/v1/assessments/" + updated + "/report/regenerate").header("Authorization", ADA))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF));
+        mockMvc.perform(post("/api/v1/assessments/" + updated + "/report/regenerate").header("Authorization", BELA))
+                .andExpect(status().isNotFound());
     }
 }

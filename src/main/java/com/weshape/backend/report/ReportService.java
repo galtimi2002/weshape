@@ -1,5 +1,9 @@
 package com.weshape.backend.report;
 
+import com.weshape.backend.assessment.ReportDates;
+import com.weshape.backend.assessment.ReportTier;
+import com.weshape.backend.report.store.ReportStore;
+import org.springframework.security.access.AccessDeniedException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,6 +28,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -47,10 +52,11 @@ public class ReportService {
     private final BioData bio;
     private final GeoData geo;
     private final ProtectedData protectedAreas;
+    private final ReportStore store;
 
     public ReportService(AssessmentRepository repository, ObjectMapper mapper, ClimateData climate,
                          SolarResource solar, WindData wind, HydroData hydro, BioData bio, GeoData geo,
-                         ProtectedData protectedAreas) {
+                         ProtectedData protectedAreas, ReportStore store) {
         this.repository = repository;
         this.mapper = mapper;
         this.climate = climate;
@@ -60,11 +66,60 @@ public class ReportService {
         this.bio = bio;
         this.geo = geo;
         this.protectedAreas = protectedAreas;
+        this.store = store;
     }
 
-    /** The report of one of the person's own assessments as PDF; someone else's is "not found". */
+    /**
+     * The report of one of the person's own assessments as PDF; someone else's is "not found". Made the first
+     * time and kept; after that the kept report is given, not made again (Gál Timea, 2026-12-15).
+     */
     public byte[] pdf(UUID userId, String reportNumber) {
-        return ReportPdf.render(html(userId, reportNumber));
+        Assessment a = owned(userId, reportNumber);
+        // Only a report made for this assessment is given back: a file left under the same number (its
+        // assessment deleted, the database emptied) is not this one's, and is made again over it.
+        if (a.getGeneratedOn() != null) {
+            var kept = store.get(reportNumber);
+            if (kept.isPresent()) return kept.get();
+        }
+        stamp(a);
+        byte[] pdf = ReportPdf.render(html(userId, reportNumber));
+        store.put(reportNumber, pdf);
+        return pdf;
+    }
+
+    /**
+     * Makes the report again with today's data and replaces the kept one. Only for the updated report
+     * (PREMIUM2); the others are refused (Gál Timea, 2026-12-15).
+     */
+    public byte[] regenerate(UUID userId, String reportNumber) {
+        Assessment a = owned(userId, reportNumber);
+        if (!ReportTier.PREMIUM2.name().equals(a.getTier())) {
+            throw new AccessDeniedException("This report cannot be regenerated");
+        }
+        // After the year of the updated report the kept report can still be downloaded, not regenerated.
+        if (a.getRegenerableUntil() == null || ReportDates.todayUtc().isAfter(a.getRegenerableUntil())) {
+            throw new AccessDeniedException("The year to regenerate this report has ended");
+        }
+        stamp(a);
+        byte[] pdf = ReportPdf.render(html(userId, reportNumber));
+        store.put(reportNumber, pdf);
+        return pdf;
+    }
+
+    /**
+     * The report is made today: it is valid until the last day of the month before, a year on. The day the
+     * answers were given stays as it was (Gál Timea, 2026-12-15).
+     */
+    private void stamp(Assessment a) {
+        LocalDate today = ReportDates.todayUtc();
+        a.setGeneratedOn(today);
+        a.setValidUntil(ReportDates.validUntil(today));
+        repository.save(a);
+    }
+
+    private Assessment owned(UUID userId, String reportNumber) {
+        return repository.findByReportNumberAndUserId(reportNumber, userId)
+                .orElseThrow(() -> new NotFoundException("No assessment " + reportNumber));
     }
 
     /** The same report as the XHTML the PDF is made from. */
@@ -191,7 +246,7 @@ public class ReportService {
         pages.add(ReportHtml.FLOW + closing.assumptions());
         pages.add(ReportHtml.FLOW + closing.about(ReportHtml.LOGO));
         ReportHtml.Frame frame = new ReportHtml.Frame(a.getReportNumber(), a.getAddress(), a.getLatitude(),
-                a.getLongitude(), a.getMadeOn(), a.getValidUntil());
+                a.getLongitude(), a.getGeneratedOn() != null ? a.getGeneratedOn() : a.getMadeOn(), a.getValidUntil());
         return ReportHtml.document(frame, f, pages);
     }
 

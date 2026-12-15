@@ -21,3 +21,12 @@ weshape:
 #  places:
 #    geoapify:
 #      key: your-key-here
+
+# Where the made reports are kept (Cloudflare R2). Left out: kept in memory, lost on restart.
+#weshape:
+#  reports:
+#    r2:
+#      endpoint: https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com
+#      access-key-id: your-access-key-id
+#      secret-access-key: your-secret-access-key
+#      bucket: weshape-reports

@@ -13,6 +13,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -75,6 +79,8 @@ public class AssessmentService {
         } catch (IllegalArgumentException e) {
             errors.put("currency", "unknown currency");
         }
+        ReportTier tier = ReportTier.chosen(request.tier());
+        if (tier == null) errors.put("tier", "FREE, PREMIUM1 or PREMIUM2");
         String json = write(request.answers());
         if (json.length() > MAX_ANSWERS_CHARS) errors.put("answers", "too long");
 
@@ -93,7 +99,6 @@ public class AssessmentService {
         String placeCountry = placeCountry(place, country);
         User user = users.findById(userId).orElse(null);
         String initials = user == null ? "XX" : ReportNumbers.initials(user.getLastName(), user.getFirstName());
-        ReportTier tier = ReportTier.PREMIUM; // every report is the full one until the free report exists
         for (int attempt = 1; ; attempt++) {
             Assessment a = new Assessment();
             a.setUserId(userId);
@@ -105,6 +110,8 @@ public class AssessmentService {
             a.setMadeOn(madeOn);
             a.setStartedOn(ReportDates.startedOn(request.startedOn(), madeOn));
             a.setValidUntil(ReportDates.validUntil(madeOn));
+            // The updated report can be regenerated for a year from buying it (Gál Timea, 2026-12-15).
+            if (tier == ReportTier.PREMIUM2) a.setRegenerableUntil(madeOn.plusYears(1));
             a.setLanguage(language);
             a.setCountry(country);
             a.setUnitSystem(units);
@@ -123,8 +130,47 @@ public class AssessmentService {
         }
     }
 
-    public List<AssessmentDto> list(UUID userId) {
-        return repository.findByUserIdOrderByCreatedAtDesc(userId).stream().map(a -> AssessmentDto.of(a, null)).toList();
+    /** At most this many assessments on a page of the saved list (Gál Timea, 2026-12-15). */
+    public static final int PAGE_SIZE = 20;
+
+    /**
+     * One page of the person's assessments, newest first, without the answers. With [query], only those whose
+     * report number or name holds it, case aside; only the page asked for is read, however many there are
+     * (Gál Timea, 2026-12-15).
+     */
+    public AssessmentPage list(UUID userId, int page, String query) {
+        // The report number after the time: two sent in the same instant still keep one order across pages.
+        Pageable pageable = PageRequest.of(Math.max(page, 0), PAGE_SIZE,
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("reportNumber")));
+        String q = query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+        Page<Assessment> found = q.isEmpty()
+                ? repository.findByUserId(userId, pageable)
+                : repository.search(userId, "%" + likeEscaped(q) + "%", pageable);
+        return new AssessmentPage(found.map(a -> AssessmentDto.of(a, null)).getContent(),
+                found.getTotalElements(), found.getNumber(), PAGE_SIZE);
+    }
+
+    /** What the person typed, matched as it is: a {@code %} or {@code _} in it is not a wildcard. */
+    private static String likeEscaped(String s) {
+        return s.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+    }
+
+    /** The longest name the person may give an assessment (Gál Timea, 2026-12-15). */
+    static final int MAX_NAME = 60;
+
+    /**
+     * Gives one of the person's own assessments a name, or takes it away when blank. The report number stays
+     * its identifier; the name is shown in the list and names the downloaded file (Gál Timea, 2026-12-15).
+     */
+    public AssessmentDto rename(UUID userId, String reportNumber, String name) {
+        Assessment a = repository.findByReportNumberAndUserId(reportNumber, userId)
+                .orElseThrow(() -> new NotFoundException("No assessment " + reportNumber));
+        String clean = name == null ? "" : name.strip();
+        if (clean.codePointCount(0, clean.length()) > MAX_NAME) {
+            throw new ValidationException("The name is too long", Map.of("name", "at most " + MAX_NAME + " characters"));
+        }
+        a.setName(clean.isEmpty() ? null : clean);
+        return AssessmentDto.of(repository.save(a), null);
     }
 
     /** One of the person's own assessments, with its answers; someone else's is "not found". */

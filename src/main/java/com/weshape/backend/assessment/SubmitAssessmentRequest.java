@@ -21,6 +21,7 @@ import java.time.LocalDateTime;
  *                   optional, it gives the date and time in the report number
  * @param address    the place as the app names it ("Strada X 29, Cluj-Napoca"); optional
  * @param answers    every answer, exactly as the app keeps them
+ * @param tier       the report type picked for testing until payment exists: FREE, PREMIUM1 or PREMIUM2
  */
 public record SubmitAssessmentRequest(
         @NotBlank @Size(max = 8) String language,
@@ -31,5 +32,6 @@ public record SubmitAssessmentRequest(
         LocalDate startedOn,
         LocalDateTime madeAt,
         @Size(max = 400) String address,
-        @NotNull JsonNode answers) {
+        @NotNull JsonNode answers,
+        @NotBlank String tier) {
 }

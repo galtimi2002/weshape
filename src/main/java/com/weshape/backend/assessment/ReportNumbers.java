@@ -13,7 +13,7 @@ import java.util.Locale;
  *   <li>initials: the first letter of the last name, then of the first name (Gál Timea: GT),
  *       without accents; X for a missing or non-Latin name;</li>
  *   <li>country: ISO 3166-1 alpha-2 of the place assessed (RO, HU, DE);</li>
- *   <li>tier: FREE or PREMIUM.</li>
+ *   <li>tier: FREE, or PREMIUM for every paid type (PREMIUM1, PREMIUM2, PREMIUM3).</li>
  * </ul>
  */
 public final class ReportNumbers {
@@ -30,7 +30,7 @@ public final class ReportNumbers {
         return String.format(Locale.ROOT, "WSE-%04d-%02d-%02d-%02d-%02d-%02d-%05d-%s-%s-%s",
                 madeAt.getYear(), madeAt.getMonthValue(), madeAt.getDayOfMonth(),
                 madeAt.getHour(), madeAt.getMinute(), madeAt.getSecond(),
-                dayNumber, initials, country.toUpperCase(Locale.ROOT), tier.name());
+                dayNumber, initials, country.toUpperCase(Locale.ROOT), tier.numberSuffix());
     }
 
     /** Last name first, as in Hungarian: Gál Timea (last "Gál", first "Timea") gives GT. */

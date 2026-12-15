@@ -46,12 +46,24 @@ public class Assessment {
     @Column(name = "made_at")
     private LocalDateTime madeAt;
 
+    /** The person's own name for the assessment (at most 60 characters); null when not given. */
+    @Column(length = 60)
+    private String name;
+
+    /** The day the report was last made (first opened, or regenerated); null until it is first opened. */
+    @Column(name = "generated_on")
+    private LocalDate generatedOn;
+
+    /** Updated report (PREMIUM2): the last day it may be regenerated, a year from buying it; else null. */
+    @Column(name = "regenerable_until")
+    private LocalDate regenerableUntil;
+
     /** The NNNNN of the report number, counting within [madeOn]. */
     @Column(name = "day_number")
     private Integer dayNumber;
 
-    @Column(nullable = false, length = 8)
-    private String tier = ReportTier.PREMIUM.name();
+    @Column(nullable = false, length = 16)
+    private String tier = ReportTier.FREE.name();
 
     @Column(name = "valid_until", nullable = false)
     private LocalDate validUntil;
