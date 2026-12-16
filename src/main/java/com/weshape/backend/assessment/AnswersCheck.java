@@ -585,6 +585,10 @@ public final class AnswersCheck {
         }
         one("yardShare", YARD_SHARE, false);
         number("flatFloor", 0, 199, false);
+        // The flat's real floor area from the contract, when it is not a rectangle (Gál Timea, 2026-12-16).
+        number("flatFloorAreaM2", 5, 2_000, false);
+        JsonNode areaUnknown = a.get("flatFloorAreaUnknown");
+        if (areaUnknown != null && !areaUnknown.isNull() && !areaUnknown.isBoolean()) error("flatFloorAreaUnknown", "true or false");
         JsonNode yard = a.get("yard");
         if (yard != null && !yard.isNull()) {
             if (!yard.isObject()) {

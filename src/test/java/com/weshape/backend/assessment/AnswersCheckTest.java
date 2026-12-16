@@ -92,6 +92,18 @@ class AnswersCheckTest {
         }
 
         @Test
+        @DisplayName("a flat's real floor area: optional, 5 to 2,000 m²; \"don't know\" is true or false")
+        void flatFloorArea() {
+            var a = SampleAnswers.answers();
+            a.put("flatFloorAreaM2", 78);
+            a.put("flatFloorAreaUnknown", false);
+            assertThat(check(a).errors()).doesNotContainKeys("flatFloorAreaM2", "flatFloorAreaUnknown");
+            a.put("flatFloorAreaM2", 3);
+            a.put("flatFloorAreaUnknown", "yes");
+            assertThat(check(a).errors()).containsKeys("flatFloorAreaM2", "flatFloorAreaUnknown");
+        }
+
+        @Test
         @DisplayName("no basement: its insulation is not needed; with one (or not said) it is")
         void noCellar() {
             var a = SampleAnswers.answers();

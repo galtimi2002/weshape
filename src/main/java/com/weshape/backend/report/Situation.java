@@ -63,7 +63,12 @@ public final class Situation {
         }
         int floors = (int) num("floors");
         if (floors > 0 && "house".equals(text("type"))) parts.add(floors == 1 ? "1 floor" : floors + " floors");
-        if (num("area") > 0) parts.add("heated floor area about " + f.area(num("area")));
+        if (num("area") > 0) {
+            // A flat whose area was not known: worked out from its largest length and width (Gál Timea, 2026-12-16).
+            boolean estimated = "flat".equals(text("type")) && a.path("flatFloorAreaUnknown").asBoolean(false);
+            parts.add("heated floor area about " + f.area(num("area"))
+                    + (estimated ? " (estimated from the largest length and width of the flat)" : ""));
+        }
         // More to heat with the green energy, e.g. the attic (Gál Timea, 2026-12-04).
         if (num("areaWanted") > num("area") && num("area") > 0) {
             parts.add("to heat with green energy about " + f.area(num("areaWanted")));

@@ -51,6 +51,19 @@ class SituationPageTest {
     }
 
     @Test
+    @DisplayName("a flat whose floor area was not known: the area is said to be estimated")
+    void flatAreaEstimated() {
+        var a = SampleAnswers.answers();
+        a.put("type", "flat");
+        a.put("area", 108);
+        assertThat(text(Situation.of(a, RO).get(0).value())).contains("heated floor area about 108 m²")
+                .doesNotContain("estimated");
+        a.put("flatFloorAreaUnknown", true);
+        assertThat(text(Situation.of(a, RO).get(0).value()))
+                .contains("heated floor area about 108 m² (estimated from the largest length and width of the flat)");
+    }
+
+    @Test
     @DisplayName("not sure about full independence: said so, and planned as staying on the grid")
     void independenceUnsure() {
         var a = SampleAnswers.answers();
