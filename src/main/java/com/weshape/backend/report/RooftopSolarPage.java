@@ -31,12 +31,21 @@ public final class RooftopSolarPage {
     private final ReportFormat money;
     private final double[] monthlyPerKwp;
     private final CountryTable table;
+    /** The price saved is the average of mains and generator electricity (KAN-216, Gál Timea, 2026-12-19). */
+    private final boolean withGenerator;
 
     /**
      * @param monthlyPerKwp PVGIS kWh per kWp at the best tilt for each month, January first; null for none
      */
     public RooftopSolarPage(Result result, ReportFormat format, ReportFormat usdFormat, double[] monthlyPerKwp,
                             CountryTable table) {
+        this(result, format, usdFormat, monthlyPerKwp, table, false);
+    }
+
+    /** @param withGenerator the home's electricity includes a generator's, so the price is the two averaged */
+    public RooftopSolarPage(Result result, ReportFormat format, ReportFormat usdFormat, double[] monthlyPerKwp,
+                            CountryTable table, boolean withGenerator) {
+        this.withGenerator = withGenerator;
         this.r = result;
         this.f = format;
         this.money = result.perWatt() != null && result.perWatt().inUsd() ? usdFormat : format;
@@ -260,8 +269,10 @@ public final class RooftopSolarPage {
                 + f.whole(SelfConsumption.THIRD.low() * 100) + "–" + f.whole(SelfConsumption.THIRD.high() * 100)
                 + "% used as it is made, one making the whole year’s 20–40%. The rest is left over: you can store it in a battery, or use it for hot water or an electric car "
                 + "at midday. It is not counted in the money."));
-        out.add(esc("Saving: the electricity used at home × your own price ("
-                + f.price(firstPrice()) + "/kWh, from your bills). Over the years we count your price rising "
+        out.add(esc("Saving: the electricity used at home × "
+                + (withGenerator ? "the average price of your mains and generator electricity ("
+                        + f.price(firstPrice()) + "/kWh, by how many kWh each gives)"
+                        : "your own price (" + f.price(firstPrice()) + "/kWh, from your bills)") + ". Over the years we count your price rising "
                 + f.whole(Payback.PRICE_GROWTH * 100) + "% a year: an assumption, since no one knows future prices, and they may rise faster or slower. "
                 + "We also count the panels making " + f.number(Payback.PV_DEGRADATION * 100, 1) + "% less each year as they age."));
         out.add(esc("Lifetime: the panels last about 25 years; the inverter, which turns their power into household "

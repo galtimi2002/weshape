@@ -85,4 +85,15 @@ class RooftopSolarPageTest {
         assertThat(none).contains("Shade from what is around").contains("no shade from the buildings and trees");
         assertThat(page(SampleAnswers.answers(), MONTHS)).doesNotContain("Shade from what is around");
     }
+
+    @Test
+    @DisplayName("with a generator, the saving's price is said to be mains and generator averaged (KAN-216)")
+    void generatorPrice() {
+        RooftopSolar.Result r = RooftopSolarTest.run(SampleAnswers.answers());
+        String mains = SituationPageTest.text(new RooftopSolarPage(r, RO, USD, MONTHS, InstalledPriceTest.T).html());
+        String both = SituationPageTest.text(new RooftopSolarPage(r, RO, USD, MONTHS, InstalledPriceTest.T, true).html());
+        assertThat(mains).contains("/kWh, from your bills)").doesNotContain("mains and generator");
+        assertThat(both).contains("the average price of your mains and generator electricity (")
+                .contains("/kWh, by how many kWh each gives)").doesNotContain("from your bills)");
+    }
 }

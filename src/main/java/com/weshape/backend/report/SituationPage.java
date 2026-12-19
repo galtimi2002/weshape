@@ -461,7 +461,9 @@ public final class SituationPage {
         for (Line l : baseline.lines()) {
             if (l.pricePerKwh() == null) continue;
             double p = l.pricePerKwh();
-            rows.append("<tr><td>").append(esc(name(l.energy()))).append(" (").append(esc(f.currencySymbol()))
+            // The generator's price is per kWh of its electricity (KAN-216).
+            String label = l.energy() == Energy.GENERATOR ? "Generator electricity" : name(l.energy());
+            rows.append("<tr><td>").append(esc(label)).append(" (").append(esc(f.currencySymbol()))
                     .append("/kWh)</td><td class=\"r\">").append(esc(f.significant(p * (1 - PRICE_SPREAD))))
                     .append("</td><td class=\"r\"><b>").append(esc(f.significant(p))).append("</b></td><td class=\"r\">")
                     .append(esc(f.significant(p * (1 + PRICE_SPREAD)))).append("</td><td>")

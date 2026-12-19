@@ -232,7 +232,8 @@ public class ReportService {
         // 2026-11-22); options that do not suit the home are named with the reason on page 1, without a page.
         String country = new java.util.Locale.Builder().setRegion(a.getCountry()).build().getDisplayCountry(java.util.Locale.ENGLISH);
         pages.addAll(OptionPages.of(ranking, f, usd, table, roof, found == null || found.solar() == null ? null
-                : found.solar().pvoutMonthly(), balconyResult, country, water, heat, boilers, other));
+                : found.solar().pvoutMonthly(), balconyResult, country, water, heat, boilers, other,
+                Baseline.generatorCounted(baseline)));
         // Charging the car and pumping water, when they are uses: what is known so far (Gál Timea, 2026-12-05).
         String newUses = new NewUsesPage(answers, f).html();
         if (newUses != null) pages.add(ReportHtml.FLOW + newUses);

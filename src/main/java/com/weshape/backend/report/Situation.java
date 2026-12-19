@@ -198,7 +198,12 @@ public final class Situation {
                 case "gasBottles" -> "gas bottles";
                 case "wood" -> "firewood or charcoal";
                 case "pellets" -> "pellets";
-                case "generator" -> "a generator (diesel or petrol)";
+                // What it runs on, when known (KAN-216, Gál Timea, 2026-12-19).
+                case "generator" -> switch (a.path("generatorFuelType").asText("")) {
+                    case "diesel" -> "a diesel generator";
+                    case "petrol" -> "a petrol generator";
+                    default -> "a generator";
+                };
                 case "nothing" -> "nothing yet";
                 default -> null;
             };

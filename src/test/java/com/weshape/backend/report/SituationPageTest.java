@@ -187,10 +187,12 @@ class SituationPageTest {
         assertThat(t).contains("kWh of electricity) 3,000 RON");
         assertThat(t).contains("about 1.0–1.6 kWh a litre");
         assertThat(t).contains("We did not know its fuel, so we took petrol.");
+        assertThat(t).contains("Generator electricity (RON/kWh)").contains("Mains electricity, a generator");
 
         a.put("generatorFuelType", "diesel");
         String d = text(page(a, "RO", RO, CLUJ));
         assertThat(d).contains("400 l of fuel ≈ 880 kWh of electricity (800–960); 3,989 kWh in the fuel");
         assertThat(d).contains("a small diesel generator").doesNotContain("we took petrol");
+        assertThat(d).contains("Mains electricity, a diesel generator");
     }
 }

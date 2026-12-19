@@ -27,14 +27,14 @@ final class OptionPages {
     static List<String> of(Ranking.Result ranking, ReportFormat f, ReportFormat usd, CountryTable table,
                            RooftopSolar.Result roof, double[] pvoutMonthly, BalconySolar.Result balcony, String country,
                            SolarWaterHeater.Result water, HeatPumpOption.Result heat, BoilerOption.Result boilers,
-                           OtherOptions.Result other) {
+                           OtherOptions.Result other, boolean withGenerator) {
         List<Page> pages = new ArrayList<>();
         if (roof != null && roof.status() == RooftopSolar.Status.SHOWN) {
             List<RooftopSolar.Variant> v = ranked(ranking, roof.variants(), x -> Ranking.rooftopName(roof, x));
             if (!v.isEmpty()) {
                 RooftopSolar.Result only = new RooftopSolar.Result(roof.status(), roof.roofPlaneM2(), roof.roofKwp(),
                         roof.roofNotes(), roof.yieldPerKwp(), roof.perWatt(), v, roof.shade());
-                String html = new RooftopSolarPage(only, f, usd, pvoutMonthly, table).html();
+                String html = new RooftopSolarPage(only, f, usd, pvoutMonthly, table, withGenerator).html();
                 List<Integer> ranks = ranks(ranking, v, x -> Ranking.rooftopName(roof, x));
                 for (RooftopSolar.Variant x : v) {
                     html = column(html, RooftopSolarPage.title(x), ranking.rank(Ranking.rooftopName(roof, x)));

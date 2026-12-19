@@ -178,6 +178,11 @@ public final class Baseline {
         return GeneratorFuel.of(n == null ? "" : n.asText());
     }
 
+    /** Whether a generator's electricity is counted (its litres were known). */
+    public static boolean generatorCounted(Result r) {
+        return r.lines().stream().anyMatch(l -> l.energy() == Energy.GENERATOR && l.kwhYear() != null);
+    }
+
     /** The electricity the home uses a year, from the mains and from its generator: kWh and the price of a kWh. */
     public record HomeElectricity(double kwh, Double pricePerKwh) {
     }
