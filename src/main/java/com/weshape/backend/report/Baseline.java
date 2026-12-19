@@ -9,6 +9,7 @@ import com.weshape.backend.calc.Firewood;
 import com.weshape.backend.calc.FlatPosition;
 import com.weshape.backend.calc.GasBill;
 import com.weshape.backend.calc.GasBottle;
+import com.weshape.backend.calc.GeneratorFuel;
 import com.weshape.backend.calc.HeatDemand;
 import com.weshape.backend.calc.Pellets;
 import com.weshape.backend.calc.Range;
@@ -44,7 +45,7 @@ import java.util.Set;
  */
 public final class Baseline {
 
-    /** [GENERATOR]: the money spent on its fuel only, no kWh (Gál Timea, 2026-12-04). */
+    /** [GENERATOR]: its fuel; amount in litres, kWh the electricity it gives out (KAN-216, Gál Timea, 2026-12-19). */
     public enum Energy { ELECTRICITY, GAS, DISTRICT_HEAT, FIREWOOD, PELLETS, GAS_BOTTLES, GENERATOR }
 
     /** The climate of the place was not known: three months were taken × 4. */
@@ -66,6 +67,8 @@ public final class Baseline {
     public static final Range DISTRICT_HEAT_G_PER_KWH = new Range(50, 240, 420);
     /** A generator is used, but its fuel is not asked: it is not counted. */
     public static final String GENERATOR_NOT_COUNTED = "GENERATOR_NOT_COUNTED";
+    /** The generator's fuel was not known (or not asked yet): petrol was assumed (Gál Timea, 2026-12-19). */
+    public static final String GENERATOR_FUEL_ASSUMED = "GENERATOR_FUEL_ASSUMED";
 
     /** A heating month needs at least this share of the coldest month's heating [Judgement, WeShape]. */
     static final double HEATING_MONTH_SHARE = 0.20;
@@ -125,17 +128,15 @@ public final class Baseline {
         if (sources.contains("wood") && num("firewoodAmount") > 0) lines.add(firewood());
         if (sources.contains("pellets") && num("pelletsAmount") > 0) lines.add(pellets());
         if (sources.contains("gasBottles")) lines.add(bottles());
-        // The generator's fuel: what is spent on it a month, when asked (Gál Timea, 2026-12-04); its
-        // kWh are not known, so it counts in the cost only.
+        // The generator's fuel: what is spent on it a month (Gál Timea, 2026-12-04); with the price of a
+        // litre, the litres it burns, and from them the electricity it gives out (KAN-216, 2026-12-19).
         if (sources.contains("generator")) {
             if (has("generatorFuelPerMonth")) {
                 double costYear = num("generatorFuelPerMonth") * 12;
                 Double perLitre = generatorFuelPerLitre();
-                // With the price of a litre we know the litres it burns (Gál Timea, 2026-12-04); the kWh
-                // they make wait for the engineer's figure.
                 lines.add(perLitre == null
                         ? new Line(Energy.GENERATOR, 12, "month", null, costYear, null, null)
-                        : new Line(Energy.GENERATOR, costYear / perLitre, "litre", null, costYear, null, null));
+                        : generator(costYear, costYear / perLitre));
             } else {
                 flags.add(GENERATOR_NOT_COUNTED);
             }
@@ -153,6 +154,54 @@ public final class Baseline {
     }
 
     // ------------------------------------------------------------------ sources
+
+    /**
+     * The generator a year: litres × the electricity a litre gives (a range, {@link GeneratorFuel}); the
+     * price per kWh of that electricity; CO₂ from the fuel burnt (its energy, not the electricity's).
+     */
+    private Line generator(double costYear, double litres) {
+        GeneratorFuel.Kind kind = GeneratorFuel.of(text("generatorFuelType", ""));
+        if (kind == null) {
+            kind = GeneratorFuel.Kind.PETROL;
+            flags.add(GENERATOR_FUEL_ASSUMED);
+        }
+        Range kwh = GeneratorFuel.electricKwhPerLitre(kind).times(litres);
+        Range co2 = Co2.kg(Range.exactly(litres * GeneratorFuel.fuelKwhPerLitre(kind)),
+                Co2.perKwh(GeneratorFuel.co2Fuel(kind)));
+        return new Line(Energy.GENERATOR, litres, "litre", kwh, costYear,
+                kwh.typical() > 0 ? costYear / kwh.typical() : null, co2);
+    }
+
+    /** What the generator runs on; null when not known (petrol is then used). */
+    public static GeneratorFuel.Kind generatorKind(JsonNode answers) {
+        JsonNode n = answers.get("generatorFuelType");
+        return GeneratorFuel.of(n == null ? "" : n.asText());
+    }
+
+    /** The electricity the home uses a year, from the mains and from its generator: kWh and the price of a kWh. */
+    public record HomeElectricity(double kwh, Double pricePerKwh) {
+    }
+
+    /**
+     * Mains and generator electricity together (Gál Timea, 2026-12-19: the generator's counts in what
+     * solar and the other options could replace); the price is the average of the two by their kWh.
+     */
+    public static HomeElectricity homeElectricity(Result r) {
+        double kwh = 0, cost = 0;
+        boolean priced = false;
+        for (Line l : r.lines()) {
+            double k;
+            if (l.energy() == Energy.ELECTRICITY) k = l.amountYear();
+            else if (l.energy() == Energy.GENERATOR && l.kwhYear() != null) k = l.kwhYear().typical();
+            else continue;
+            kwh += k;
+            if (l.pricePerKwh() != null) {
+                cost += k * l.pricePerKwh();
+                priced = true;
+            }
+        }
+        return new HomeElectricity(kwh, priced && kwh > 0 ? cost / kwh : null);
+    }
 
     private Line electricity() {
         double kwh;

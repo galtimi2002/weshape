@@ -258,10 +258,10 @@ public class ReportService {
 
     static BalconySolar.Result balconyResult(Assessment a, JsonNode answers, Baseline.Result baseline,
                                              List<SolarPoint> upright, double[] diffuse) {
-        Baseline.Line electricity = baseline.lines().stream().filter(l -> l.energy() == Baseline.Energy.ELECTRICITY)
-                .findFirst().orElse(null);
-        double kwh = electricity == null ? 0 : electricity.amountYear();
-        double price = electricity == null || electricity.pricePerKwh() == null ? 0 : electricity.pricePerKwh();
+        // Mains and generator electricity together (Gál Timea, 2026-12-19).
+        Baseline.HomeElectricity electricity = Baseline.homeElectricity(baseline);
+        double kwh = electricity.kwh();
+        double price = electricity.pricePerKwh() == null ? 0 : electricity.pricePerKwh();
         double yield = Double.NaN;
         double[] monthly = null;
         if (upright != null && !upright.isEmpty() && upright.stream().allMatch(p -> p != null)) {
@@ -287,10 +287,10 @@ public class ReportService {
 
     static RooftopSolar.Result rooftopResult(Assessment a, JsonNode answers, ReportFormat f, Baseline.Result baseline,
                                              SolarPoint solar, double[] diffuse) {
-        Baseline.Line electricity = baseline.lines().stream().filter(l -> l.energy() == Baseline.Energy.ELECTRICITY)
-                .findFirst().orElse(null);
-        double kwh = electricity == null ? 0 : electricity.amountYear();
-        double price = electricity == null || electricity.pricePerKwh() == null ? 0 : electricity.pricePerKwh();
+        // Mains and generator electricity together (Gál Timea, 2026-12-19).
+        Baseline.HomeElectricity electricity = Baseline.homeElectricity(baseline);
+        double kwh = electricity.kwh();
+        double price = electricity.pricePerKwh() == null ? 0 : electricity.pricePerKwh();
         double pvout = solar == null ? Double.NaN : solar.pvout();
         return RooftopSolar.of(answers, f, a.getCountry(), a.getCurrency(), a.getLatitude(), kwh, price, pvout,
                 CountryTable.bundled(), diffuse, solar == null ? null : solar.pvoutMonthly());

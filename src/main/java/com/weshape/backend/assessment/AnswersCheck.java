@@ -63,6 +63,8 @@ public final class AnswersCheck {
     private static final Set<String> BOTTLE_UNIT = Set.of("litre", "kg", "gallon", "lb");
     private static final Set<String> EXTRA_HEAT = Set.of("now", "want", "no");
     private static final Set<String> FUEL_PRICE_UNIT = Set.of("litre", "gallon");
+    /** What the generator runs on (KAN-216, Gál Timea, 2026-12-19). */
+    private static final Set<String> GENERATOR_FUEL_TYPE = Set.of("diesel", "petrol", "unknown");
     private static final Set<String> BOTTLE_LITRES = Set.of("bottle", "gas");
     private static final Set<String> WOOD_UNIT = Set.of("stacked", "loose", "solid", "quintal", "tonne", "cord");
     private static final Set<String> WOOD_KIND = Set.of("hardwood", "softwood", "mixed", "unknown");
@@ -326,6 +328,8 @@ public final class AnswersCheck {
             // And what a litre or a US gallon of it costs (Gál Timea, 2026-12-04).
             number("generatorFuelPrice", 0, MAX_MONEY, false);
             one("generatorFuelPriceUnit", FUEL_PRICE_UNIT, false);
+            // Diesel, petrol or not known (KAN-216, 2026-12-19); the app asks it, older answers have none.
+            one("generatorFuelType", GENERATOR_FUEL_TYPE, false);
         }
         if (sources.contains("gasBottles")) {
             // A winter month and a summer month (decided with Gál Timea, 2026-11-21).

@@ -111,4 +111,59 @@ class PowersReportTest {
         assertThat(Situation.of(SampleAnswers.answers(), new ReportFormat("RO", UnitSystem.METRIC, "RON")))
                 .noneMatch(f -> f.label().equals("POWERED NOW BY"));
     }
+
+    @Test
+    @DisplayName("the generator's litres become electricity: petrol when the fuel is not known, diesel when it is (KAN-216)")
+    void generatorKwh() {
+        ObjectNode a = SampleAnswers.answers();
+        a.putArray("sources").add("mains").add("generator");
+        a.put("generatorFuelPerMonth", 250);
+        a.put("generatorFuelPrice", 7.5);
+        a.put("generatorFuelPriceUnit", "litre");
+        var r = Baseline.of(a, "RO", BaselineTest.CLUJ);
+        var petrol = line(r, Energy.GENERATOR); // 400 l × 1.0 / 1.3 / 1.6 kWh
+        assertThat(r.flags()).contains(Baseline.GENERATOR_FUEL_ASSUMED);
+        assertThat(petrol.kwhYear().low()).isCloseTo(400, within(1e-9));
+        assertThat(petrol.kwhYear().typical()).isCloseTo(520, within(1e-9));
+        assertThat(petrol.kwhYear().high()).isCloseTo(640, within(1e-9));
+        assertThat(petrol.pricePerKwh()).isCloseTo(3000.0 / 520, within(1e-9));
+        assertThat(petrol.co2Kg().typical()).isPositive();
+
+        a.put("generatorFuelType", "unknown");
+        assertThat(Baseline.of(a, "RO", BaselineTest.CLUJ).flags()).contains(Baseline.GENERATOR_FUEL_ASSUMED);
+
+        a.put("generatorFuelType", "diesel");
+        var d = Baseline.of(a, "RO", BaselineTest.CLUJ);
+        assertThat(d.flags()).doesNotContain(Baseline.GENERATOR_FUEL_ASSUMED);
+        var diesel = line(d, Energy.GENERATOR); // 400 l × 2.0 / 2.2 / 2.4 kWh
+        assertThat(diesel.kwhYear().low()).isCloseTo(800, within(1e-9));
+        assertThat(diesel.kwhYear().typical()).isCloseTo(880, within(1e-9));
+        assertThat(diesel.kwhYear().high()).isCloseTo(960, within(1e-9));
+
+        // Mains and generator electricity together, the price averaged by their kWh.
+        var mains = line(d, Energy.ELECTRICITY);
+        var home = Baseline.homeElectricity(d);
+        assertThat(home.kwh()).isCloseTo(mains.amountYear() + 880, within(1e-6));
+        assertThat(home.pricePerKwh()).isCloseTo((mains.amountYear() * mains.pricePerKwh() + 3000) / (mains.amountYear() + 880),
+                within(1e-9));
+    }
+
+    @Test
+    @DisplayName("energy in a litre: diesel 43.0 MJ/kg × 0.835 kg/l, petrol 44.3 × 0.7495, ÷ 3.6")
+    void fuelEnergy() {
+        assertThat(com.weshape.backend.calc.GeneratorFuel.fuelKwhPerLitre(com.weshape.backend.calc.GeneratorFuel.Kind.DIESEL))
+                .isCloseTo(9.974, within(0.001));
+        assertThat(com.weshape.backend.calc.GeneratorFuel.fuelKwhPerLitre(com.weshape.backend.calc.GeneratorFuel.Kind.PETROL))
+                .isCloseTo(9.223, within(0.001));
+    }
+
+    @Test
+    @DisplayName("without a generator, the home's electricity is the mains line as before")
+    void homeElectricityMainsOnly() {
+        ObjectNode a = SampleAnswers.answers();
+        var r = Baseline.of(a, "RO", BaselineTest.CLUJ);
+        var mains = line(r, Energy.ELECTRICITY);
+        assertThat(Baseline.homeElectricity(r).kwh()).isEqualTo(mains.amountYear());
+        assertThat(Baseline.homeElectricity(r).pricePerKwh()).isCloseTo(mains.pricePerKwh(), within(1e-12));
+    }
 }

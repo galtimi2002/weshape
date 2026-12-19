@@ -155,8 +155,8 @@ public final class Ranking {
     public static Result of(JsonNode a, String currency, Baseline.Result baseline, Options o, Scoring scoring,
                             CountryTable table) {
         Scoring.Priority priority = priority(a);
-        double homeKwh = baseline.lines().stream().filter(l -> l.energy() == Baseline.Energy.ELECTRICITY)
-                .mapToDouble(Baseline.Line::amountYear).findFirst().orElse(0);
+        // Mains and generator electricity together (Gál Timea, 2026-12-19).
+        double homeKwh = Baseline.homeElectricity(baseline).kwh();
         double bills = baseline.costYear();
         double co2 = baseline.co2Kg() == null ? 0 : baseline.co2Kg().typical();
         List<Candidate> candidates = new ArrayList<>();

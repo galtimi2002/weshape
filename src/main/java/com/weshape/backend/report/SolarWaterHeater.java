@@ -117,7 +117,7 @@ public final class SolarWaterHeater {
             if (typ != null) payback = new Range(lo == null ? typ : lo, typ, hi == null ? Payback.YEARS : hi);
             net = Payback.netCash(price.typical(), saving, 0, 0, 0);
         }
-        double co2 = fuel * gPerKwh(line.energy(), country) / 1000;
+        double co2 = fuel * gPerKwh(line, country) / 1000;
         return new Result(Status.SHOWN, people, heat, cover, area, line.energy(), efficiency, fuel, line.pricePerKwh(),
                 saving, price, inCurrency, basis, simple, payback, net, co2);
     }
@@ -165,13 +165,16 @@ public final class SolarWaterHeater {
         };
     }
 
-    private static double gPerKwh(Energy e, String country) {
-        return switch (e) {
+    private static double gPerKwh(Line line, String country) {
+        return switch (line.energy()) {
             case GAS -> Co2.perKwh(Co2.Fuel.NATURAL_GAS).typical();
             case GAS_BOTTLES -> Co2.perKwh(Co2.Fuel.LPG).typical();
             case DISTRICT_HEAT -> Baseline.DISTRICT_HEAT_G_PER_KWH.typical();
             case ELECTRICITY -> Co2.electricity(country).gPerKwh().typical();
-            case GENERATOR -> Co2.perKwh(Co2.Fuel.HEATING_OIL).typical(); // diesel is gas/diesel oil [C2]
+            // Per kWh of the generator's electricity: the CO₂ of its fuel ÷ the electricity (KAN-216).
+            case GENERATOR -> line.co2Kg() != null && line.kwhYear() != null && line.kwhYear().typical() > 0
+                    ? line.co2Kg().typical() * 1000 / line.kwhYear().typical()
+                    : Co2.perKwh(Co2.Fuel.HEATING_OIL).typical();
             case FIREWOOD -> Co2.perKwh(Co2.Fuel.FIREWOOD).typical();
             case PELLETS -> Co2.perKwh(Co2.Fuel.PELLETS).typical();
         };

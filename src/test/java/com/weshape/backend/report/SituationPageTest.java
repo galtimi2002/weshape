@@ -175,4 +175,22 @@ class SituationPageTest {
         assertThat(t).contains("$6,313").contains(" lb");
         assertThat(t).contains("about 4,570 heating degree days (°F) a year, base 59.9 °F");
     }
+
+    @Test
+    @DisplayName("the generator: litres, its electricity as a range, the energy in the fuel, the note (KAN-216)")
+    void generatorKwh() {
+        ObjectNode a = SampleAnswers.answers();
+        a.set("sources", JsonNodeFactory.instance.arrayNode().add("mains").add("generator"));
+        a.put("generatorFuelPerMonth", 250).put("generatorFuelPrice", 7.5).put("generatorFuelPriceUnit", "litre");
+        String t = text(page(a, "RO", RO, CLUJ));
+        assertThat(t).contains("Generator fuel 400 l of fuel ≈ 520 kWh of electricity (400–640); 3,689 kWh in the fuel");
+        assertThat(t).contains("kWh of electricity) 3,000 RON");
+        assertThat(t).contains("about 1.0–1.6 kWh a litre");
+        assertThat(t).contains("We did not know its fuel, so we took petrol.");
+
+        a.put("generatorFuelType", "diesel");
+        String d = text(page(a, "RO", RO, CLUJ));
+        assertThat(d).contains("400 l of fuel ≈ 880 kWh of electricity (800–960); 3,989 kWh in the fuel");
+        assertThat(d).contains("a small diesel generator").doesNotContain("we took petrol");
+    }
 }

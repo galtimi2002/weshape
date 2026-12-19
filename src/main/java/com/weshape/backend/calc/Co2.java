@@ -45,7 +45,12 @@ public final class Co2 {
         /** Wood/wood waste [C2]; wood logs [C4]. */
         FIREWOOD(new Range(95000, 112000, 132000), new Range(100, 300, 900), new Range(1.5, 4, 15), true, 12.77),
         /** Wood/wood waste [C2]; wood pellets [C4]. */
-        PELLETS(new Range(95000, 112000, 132000), new Range(100, 300, 900), new Range(1.5, 4, 15), true, 37.44);
+        PELLETS(new Range(95000, 112000, 132000), new Range(100, 300, 900), new Range(1.5, 4, 15), true, 37.44),
+        /**
+         * Motor gasoline [C2], for a petrol generator (KAN-216); CH₄ and N₂O as the other oils; supply chain
+         * as gas oil [Judgement, WeShape: until the petrol value of C4 is checked].
+         */
+        MOTOR_GASOLINE(new Range(67500, 69300, 73000), new Range(3, 10, 30), new Range(0.2, 0.6, 2), false, 62.91);
 
         public final Range co2KgPerTj;
         public final Range ch4KgPerTj;

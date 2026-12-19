@@ -184,9 +184,13 @@ Since then:
     summer month only when they heat, otherwise one average month (sent as both). "Heating or cooling" is now
     "Heating"; cooling and pool heating are their own rows (pool: electricity, solar water heater, heat pump,
     piped gas or bottles). Still to come: cooling and pool heating in the calculations.
-    A generator: "How much do you spend on fuel for the generator (diesel or petrol) in a month?"
-    (`generatorFuelPerMonth`); it counts in today's cost as its own line (`Energy.GENERATOR`, no kWh, as only the
-    money is known). Answers from before it keep the note that the generator is not counted.
+    A generator: "What does the generator run on?" (`generatorFuelType`: diesel / petrol / unknown) and "How much
+    do you spend on the generator's fuel in a month?" (`generatorFuelPerMonth`) with the price of a litre or gallon;
+    it counts in today's cost as its own line (`Energy.GENERATOR`). KAN-216 (2026-12-19): the litres become kWh of
+    electricity as a range (petrol 1.0–1.3–1.6, diesel 2.0–2.2–2.4 kWh/l; unknown or older answers: petrol, with a
+    note), the energy in the fuel is shown too, and the generator's electricity is added to the mains' for solar,
+    wind and the ranking (`Baseline.homeElectricity`). Details and sources: docs/research/generator-fuel.md.
+    Answers from before the fuel was asked keep the note that the generator is not counted.
     With the price of a litre (or a US gallon) of its fuel, the litres it burns a year are known too; the
     kWh they give wait for the engineer's figure (asked 2026-12-04).
 12. Building step from the survey (Gál Timea, 2026-12-04): when the plot or flat was drawn, the type, floors

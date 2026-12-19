@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.weshape.backend.calc.Co2;
 import com.weshape.backend.calc.DegreeDays;
 import com.weshape.backend.calc.Eligibility;
+import com.weshape.backend.calc.GeneratorFuel;
 import com.weshape.backend.calc.Hydro;
 import com.weshape.backend.calc.Wind;
 import com.weshape.backend.hydro.HydroData;
@@ -223,7 +224,14 @@ public final class SituationPage {
         if (l.energy() == Energy.GENERATOR) {
             if (!"litre".equals(l.amountUnit())) return "Not known (the money spent only)";
             double v = f.us() ? l.amountYear() / Baseline.LITRES_PER_GALLON : l.amountYear();
-            return amount(v) + NBSP + (f.us() ? "gal" : "l") + " of fuel";
+            String fuel = amount(v) + NBSP + (f.us() ? "gal" : "l") + " of fuel";
+            if (l.kwhYear() == null) return fuel;
+            // The electricity it gives out, as a range, and the energy in the fuel (KAN-216, Gál Timea, 2026-12-19).
+            GeneratorFuel.Kind kind = Baseline.generatorKind(a);
+            double inFuel = l.amountYear() * GeneratorFuel.fuelKwhPerLitre(kind == null ? GeneratorFuel.Kind.PETROL : kind);
+            return fuel + " ≈ " + f.whole(l.kwhYear().typical()) + NBSP + "kWh of electricity ("
+                    + f.whole(l.kwhYear().low()) + "–" + f.whole(l.kwhYear().high()) + "); " + f.whole(inFuel) + NBSP
+                    + "kWh in the fuel";
         }
         String kwh = l.kwhYear() == null ? "" : f.whole(l.kwhYear().typical()) + NBSP + "kWh";
         if (l.energy() == Energy.ELECTRICITY || "kwh".equals(l.amountUnit())) return kwh;
@@ -301,6 +309,11 @@ public final class SituationPage {
             return l.energy() == Energy.DISTRICT_HEAT ? f.money(num("districtPerMonth")) + " a month" : "–";
         }
         String perKwh = f.price(l.pricePerKwh()) + "/kWh";
+        if (l.energy() == Energy.GENERATOR) {
+            double perLitre = l.costYear() / l.amountYear();
+            return (f.us() ? f.unitPrice(perLitre * Baseline.LITRES_PER_GALLON) + "/gal" : f.unitPrice(perLitre) + "/l")
+                    + " (" + perKwh + " of electricity)";
+        }
         if (l.energy() == Energy.ELECTRICITY || "kwh".equals(l.amountUnit()) || !(l.amountYear() > 0)) return perKwh;
         String perUnit = switch (l.energy()) {
             case GAS -> "/" + unit(new Line(l.energy(), 1, l.amountUnit(), null, 0, null, null));
@@ -395,6 +408,16 @@ public final class SituationPage {
         }
         if (flags.contains(Baseline.GENERATOR_NOT_COUNTED)) {
             out.add(esc("The generator’s fuel was not asked, so it is not counted here."));
+        }
+        if (baseline.lines().stream().anyMatch(l -> l.energy() == Energy.GENERATOR && l.kwhYear() != null)) {
+            boolean assumed = flags.contains(Baseline.GENERATOR_FUEL_ASSUMED);
+            boolean diesel = !assumed && Baseline.generatorKind(a) == GeneratorFuel.Kind.DIESEL;
+            Range r = GeneratorFuel.electricKwhPerLitre(diesel ? GeneratorFuel.Kind.DIESEL : GeneratorFuel.Kind.PETROL);
+            out.add(esc("Generator: a small " + (diesel ? "diesel" : "petrol") + " generator turns only part of its "
+                    + "fuel into electricity, about " + f.number(r.low(), 1) + "–" + f.number(r.high(), 1) + NBSP
+                    + "kWh a litre (from part load to full load, makers’ data; we count "
+                    + f.number(r.typical(), 1) + "). That electricity counts in your total."
+                    + (assumed ? " We did not know its fuel, so we took petrol." : "")));
         }
         Co2.Electricity e = Co2.electricity(country);
         out.add(esc("CO₂ is the central estimate, in CO₂ equivalent with the supply chain: electricity "

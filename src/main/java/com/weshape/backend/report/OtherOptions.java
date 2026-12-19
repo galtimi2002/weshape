@@ -135,9 +135,10 @@ public final class OtherOptions {
         String ownership = a.path("ownership").asText("");
         boolean owner = !"rent".equals(ownership) && !"shared".equals(ownership);
         Set<String> uses = texts(a, "uses");
-        Line elec = line(baseline, Energy.ELECTRICITY);
-        Double elecPrice = elec == null ? null : elec.pricePerKwh();
-        double homeKwh = elec == null ? 0 : elec.amountYear();
+        // Mains and generator electricity together (Gál Timea, 2026-12-19).
+        Baseline.HomeElectricity elec = Baseline.homeElectricity(baseline);
+        Double elecPrice = elec.pricePerKwh();
+        double homeKwh = elec.kwh();
         double gPerKwh = Co2.electricity(country).gPerKwh().typical();
         CountryTable.Income income = table.income(country);
         return new Result(wind(a, owner, found, homeKwh, elecPrice, gPerKwh, country, income, currency, table),
