@@ -1,5 +1,6 @@
 package com.weshape.backend.security;
 
+import com.weshape.backend.alerts.ServerErrorAlerts;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.weshape.backend.exception.ValidationException;
 import com.weshape.backend.model.User;
@@ -124,6 +125,8 @@ public class AuthTokenFilter extends OncePerRequestFilter {
                 || e instanceof DataIntegrityViolationException;
 
         HttpStatus status = identityClash ? HttpStatus.CONFLICT : HttpStatus.INTERNAL_SERVER_ERROR;
+        // A 500 here is usually the database out of reach: the team gets an email (ServerErrorFilter).
+        if (!identityClash) ServerErrorAlerts.remember(request, e);
         String message = identityClash
                 ? e.getMessage()
                 : "Could not set up your account";

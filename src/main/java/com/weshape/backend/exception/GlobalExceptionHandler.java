@@ -1,5 +1,6 @@
 package com.weshape.backend.exception;
 
+import com.weshape.backend.alerts.ServerErrorAlerts;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -86,6 +87,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   public ResponseEntity<Map<String, Object>> handleUnexpected(
       Exception e, HttpServletRequest request) {
     log.error("Unhandled error on {} {}", request.getMethod(), request.getRequestURI(), e);
+    // The team gets an email about it once the request is done (ServerErrorFilter).
+    ServerErrorAlerts.remember(request, e);
     String message = "Something went wrong";
     return build(HttpStatus.INTERNAL_SERVER_ERROR, message, request.getRequestURI(), null);
   }
@@ -126,6 +129,9 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
       WebRequest request) {
     HttpStatus resolved = HttpStatus.resolve(status.value());
     String message = resolved == null ? "Request failed" : resolved.getReasonPhrase();
+    if (status.is5xxServerError() && request instanceof ServletWebRequest servletRequest) {
+      ServerErrorAlerts.remember(servletRequest.getRequest(), e);
+    }
     return new ResponseEntity<>(body(status, message, pathOf(request), null), headers, status);
   }
 

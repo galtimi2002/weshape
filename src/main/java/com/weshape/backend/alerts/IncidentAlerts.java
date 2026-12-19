@@ -18,7 +18,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Tells the team by email when something needs them (Gál Timea, 2026-11-29: e.g. "Address search
- * limit reached"). Each kind of incident is sent at most once every few hours, so a busy day
+ * limit reached"). Each kind of incident is sent at most once an hour (Gál Timea, 2026-12-19), so a busy hour
  * gives one email, not thousands. Without mail settings it is only logged.
  */
 @Service
@@ -27,7 +27,7 @@ public class IncidentAlerts {
     private static final Logger log = LoggerFactory.getLogger(IncidentAlerts.class);
 
     /** The same kind of incident is emailed again only after this. */
-    static final Duration QUIET = Duration.ofHours(6);
+    static final Duration QUIET = Duration.ofHours(2);
 
     private final ObjectProvider<JavaMailSender> mail;
     private final String from;

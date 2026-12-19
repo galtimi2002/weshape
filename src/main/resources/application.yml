@@ -135,8 +135,9 @@ weshape:
       enabled: ${CANOPY_ENABLED:true}
       url: ${CANOPY_URL:https://dataforgood-fb-data.s3.amazonaws.com/forests/v2/global/dinov3_global_chm_v2_ml3/}
   alerts:
-    # Incident emails (e.g. "Address search limit reached") go here; empty: only logged.
-    to: ${ALERT_EMAIL:}
+    # Incident emails (address search, server errors, database, R2, reports) go here; ALERT_EMAIL on
+    # Render overrides it (Gál Timea, 2026-12-19). Without mail settings they are only logged.
+    to: ${ALERT_EMAIL:timea@weshapeenergy.com}
   places:
     geoapify:
       # Address search and place names (free plan allows commercial use, with credit).
