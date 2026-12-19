@@ -372,7 +372,10 @@ public final class SituationPage {
             if (flags.contains(Baseline.HEATING_FROM_BUILDING)) {
                 out.add(esc("Your gas bills are from months with almost no heating, so they show the hot water and "
                         + "cooking (taken the same every month). The heating is estimated from the building instead: "
-                        + "its floor area, age and windows, through a gas boiler. A winter bill would make it more exact."));
+                        + "its floor area, age and windows, through a gas boiler. A floor over an unheated basement loses a "
+                        + "little less heat than one on the ground (TABULA, with the German factor 0.6); a heated basement "
+                        + "counts at 0.6 of its area, as it loses heat to the ground, and a heated attic in full. A winter "
+                        + "bill would make it more exact."));
             } else if (heating && hotWater) {
                 out.add(esc("Gas: " + f.whole(YearFromMonths.GAS_HOT_WATER_SHARE * 100) + "% of it is taken as hot "
                         + "water and cooking, the same every month, and the rest as heating, following the heating need."));

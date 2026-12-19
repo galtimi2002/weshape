@@ -39,8 +39,9 @@ public final class BoilerPage {
             return b.append("<div class=\"box\"><b>").append(esc(notShown())).append("</b></div>").toString();
         }
         b.append("<div class=\"box\"><span class=\"fl\">YOUR HEATING TODAY</span>")
-                .append(esc("About " + f.whole(r.heatKwh()) + NBSP + "kWh of heat a year from " + fuels() + ", costing about "
-                        + f.money(ReportFormat.rounded(r.fuelCost())) + " a year"))
+                // With the basement or attic wanted heated: both ways the same warm home (KAN-215).
+                .append(esc(WantedHeat.todayText(f, r.heatTodayKwh(), r.costToday(), fuels(), r.wanted(), r.heatKwh(),
+                        r.fuelCost())))
                 .append("</div>");
         List<Variant> v = r.variants();
         b.append("<table class=\"data cmp\"><thead><tr><th></th>");
@@ -54,7 +55,7 @@ public final class BoilerPage {
         row(b, "Fuel it needs a year", v, this::amount);
         row(b, "The fuel at your price", v, x -> x.fuelCostYear() == null ? "ask the local price (" + perUnit(x.kind()) + ")"
                 : "about " + f.money(ReportFormat.rounded(x.fuelCostYear().typical())) + " a year");
-        row(b, "Running cost against today", v, x -> {
+        row(b, r.wanted() == null ? "Running cost against today" : "Running cost against heating it all as today", v, x -> {
             if (!x.hasMoney()) return "not known without your price";
             double s = x.savingFirstYear().typical();
             return s >= 0 ? "about " + f.money(ReportFormat.rounded(s)) + " a year less"

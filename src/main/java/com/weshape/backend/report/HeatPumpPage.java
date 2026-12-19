@@ -36,8 +36,9 @@ public final class HeatPumpPage {
             return b.append("<div class=\"box\"><b>").append(esc(notShown())).append("</b></div>").toString();
         }
         b.append("<div class=\"box\"><span class=\"fl\">YOUR HEATING TODAY</span>")
-                .append(esc("About " + f.whole(r.heatKwh()) + NBSP + "kWh of heat a year from " + fuels() + ", costing about "
-                        + f.money(ReportFormat.rounded(r.fuelCost())) + " a year"))
+                // With the basement or attic wanted heated: both ways the same warm home (KAN-215).
+                .append(esc(WantedHeat.todayText(f, r.heatTodayKwh(), r.costToday(), fuels(), r.wanted(), r.heatKwh(),
+                        r.fuelCost())))
                 .append("</div>");
         List<Variant> v = r.variants();
         b.append("<table class=\"data cmp\"><thead><tr><th></th>");
@@ -50,7 +51,7 @@ public final class HeatPumpPage {
         row(b, "Heat per kWh of electricity", v, x -> f.number(x.factor().low(), 1) + "–" + f.number(x.factor().high(), 1)
                 + " (about " + f.number(x.factor().typical(), 1) + ")");
         row(b, "Electricity it needs", v, x -> "about " + f.whole(x.electricityKwh().typical()) + NBSP + "kWh a year");
-        row(b, "Running cost against today", v, x -> {
+        row(b, r.wanted() == null ? "Running cost against today" : "Running cost against heating it all as today", v, x -> {
             double s = x.savingFirstYear().typical();
             return s >= 0 ? "about " + f.money(ReportFormat.rounded(s)) + " a year less"
                     : "about " + f.money(ReportFormat.rounded(-s)) + " a year more";

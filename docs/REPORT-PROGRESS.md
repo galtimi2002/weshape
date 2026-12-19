@@ -198,7 +198,12 @@ Since then:
     footprint) and, under a roof that is not flat, the attic (70% of the footprint unless given, never more
     than the footprint) are asked: heated now, to be heated, or not. `area` is what is heated now;
     `areaWanted` what is to be heated with green energy (shown on the situation page; not yet used for
-    sizing the heat pump).
+    sizing the heat pump). **KAN-215 (2026-12-19):** the app also sends `livingM2`, `cellarM2` and `atticAreaM2`.
+    The floor over an unheated basement takes the engineer's TABULA factors with Fx 0.6 (`HeatDemand.floorFactor`;
+    ceiling not known = not insulated; app periods average the table rows they span); a heated basement counts at
+    0.6 of its m², a heated attic in full. A basement or attic *wanted* heated is added to the heat pump and boiler
+    pages on both sides: its heat on top of today's, and today's cost and CO₂ as if today's heating heated it too
+    (`WantedHeat`); the page says so. Engineer's answers: docs/expert/2026-12-basement-attic-new-uses-engineer-answers.pdf.
 
 13. **Wall and roof insulation in more detail (Gál Timea, 2026-12-05, app):** the insulation step asks where it
     is (wall: outside, inside, within the wall; roof: in the slope, on the attic floor, both; or none, not known),

@@ -78,9 +78,10 @@ public final class BoilerOption {
         }
     }
 
+    /** As {@link HeatPumpOption.Result}: heat and cost with the basement or attic wanted heated (KAN-215). */
     public record Result(Status status, HeatDemand.Zone zone, double heatKwh, double fuelCost, double fuelCo2Kg,
                          List<Energy> replaced, String currency, InstalledPrice.Basis basis, String region,
-                         List<Variant> variants) {
+                         List<Variant> variants, double heatTodayKwh, double costToday, WantedHeat.Wanted wanted) {
     }
 
     record Band(Range log, Range pellet, String currency, String region) {
@@ -116,8 +117,18 @@ public final class BoilerOption {
             replaced.add(l.energy());
         }
         if (replaced.isEmpty() || !(heat > 0)) return empty(Status.NOTHING_TO_REPLACE, zone, currency);
+        // The basement or attic wanted heated: on both sides, as if today's heating heated it too (KAN-215).
+        double heatToday = heat, costToday = cost;
+        WantedHeat.Wanted wanted = WantedHeat.wanted(a, heat);
+        if (wanted != null) {
+            double k = (heat + wanted.kwh()) / heat;
+            cost *= k;
+            co2 *= k;
+            heat += wanted.kwh();
+        }
         if (!Eligibility.boilerFits(heat, true)) {
-            return new Result(Status.LOW_DEMAND, zone, heat, cost, co2, List.copyOf(replaced), currency, null, null, List.of());
+            return new Result(Status.LOW_DEMAND, zone, heat, cost, co2, List.copyOf(replaced), currency, null, null,
+                    List.of(), heatToday, costToday, wanted);
         }
 
         CountryTable.Income income = table.income(country);
@@ -137,7 +148,7 @@ public final class BoilerOption {
                 ? (income == CountryTable.Income.UNKNOWN ? InstalledPrice.Basis.GLOBAL_BAND_INCOME_UNKNOWN
                 : InstalledPrice.Basis.GLOBAL_BAND) : InstalledPrice.Basis.REGIONAL;
         return new Result(Status.SHOWN, zone, heat, cost, co2, List.copyOf(replaced), inCurrency, basis, band.region(),
-                List.copyOf(variants));
+                List.copyOf(variants), heatToday, costToday, wanted);
     }
 
     private static Variant variant(Kind k, double heat, double todayCost, double todayCo2, Firewood.Kind wood,
@@ -188,7 +199,7 @@ public final class BoilerOption {
     }
 
     private static Result empty(Status s, HeatDemand.Zone zone, String currency) {
-        return new Result(s, zone, 0, 0, 0, List.of(), currency, null, null, List.of());
+        return new Result(s, zone, 0, 0, 0, List.of(), currency, null, null, List.of(), 0, 0, null);
     }
 
     private static Set<String> texts(JsonNode a, String field) {

@@ -62,7 +62,7 @@ final class OptionPages {
             if (!v.isEmpty()) {
                 HeatPumpOption.Result only = new HeatPumpOption.Result(heat.status(), heat.zone(), heat.heatKwh(),
                         heat.fuelCost(), heat.fuelCo2Kg(), heat.replaced(), heat.electricityPrice(), heat.currency(),
-                        heat.basis(), heat.region(), v);
+                        heat.basis(), heat.region(), v, heat.heatTodayKwh(), heat.costToday(), heat.wanted());
                 String html = new HeatPumpPage(only, f, usd, table).html();
                 List<Integer> ranks = ranks(ranking, v, HeatPumpPage::title);
                 for (HeatPumpOption.Variant x : v) html = column(html, HeatPumpPage.title(x), ranking.rank(HeatPumpPage.title(x)));
@@ -76,7 +76,7 @@ final class OptionPages {
             if (!v.isEmpty()) {
                 BoilerOption.Result only = new BoilerOption.Result(boilers.status(), boilers.zone(), boilers.heatKwh(),
                         boilers.fuelCost(), boilers.fuelCo2Kg(), boilers.replaced(), boilers.currency(), boilers.basis(),
-                        boilers.region(), v);
+                        boilers.region(), v, boilers.heatTodayKwh(), boilers.costToday(), boilers.wanted());
                 String html = new BoilerPage(only, f, usd, table).html();
                 List<Integer> ranks = ranks(ranking, v, name);
                 for (BoilerOption.Variant x : v) html = column(html, name.apply(x), ranking.rank(name.apply(x)));

@@ -63,9 +63,17 @@ public final class HeatPumpOption {
      * @param fuelCost  what the replaced fuels cost a year
      * @param replaced  the fuels it replaces
      */
+    /**
+     * @param heatKwh      the heat the options give: today's, and what is wanted heated on top (KAN-215)
+     * @param fuelCost     today's heating cost, with what is wanted heated as if heated as today
+     * @param heatTodayKwh today's heat only
+     * @param costToday    today's heating cost only
+     * @param wanted       the basement or attic wanted heated; null when none
+     */
     public record Result(Status status, HeatDemand.Zone zone, double heatKwh, double fuelCost, double fuelCo2Kg,
                          List<Energy> replaced, double electricityPrice, String currency, InstalledPrice.Basis basis,
-                         String region, List<Variant> variants) {
+                         String region, List<Variant> variants, double heatTodayKwh, double costToday,
+                         WantedHeat.Wanted wanted) {
     }
 
     private HeatPumpOption() {
@@ -98,6 +106,15 @@ public final class HeatPumpOption {
         if (replaced.isEmpty() || electricity.isEmpty() || !(heat > 0)) {
             return empty(Status.NOTHING_TO_REPLACE, zone, currency);
         }
+        // The basement or attic wanted heated: on both sides, as if today's heating heated it too (KAN-215).
+        double heatToday = heat, costToday = cost;
+        WantedHeat.Wanted wanted = WantedHeat.wanted(a, heat);
+        if (wanted != null) {
+            double k = (heat + wanted.kwh()) / heat;
+            cost *= k;
+            co2 *= k;
+            heat += wanted.kwh();
+        }
         double elecPrice = electricity.get().pricePerKwh();
         double gPerKwh = Co2.electricity(country).gPerKwh().typical();
 
@@ -120,7 +137,7 @@ public final class HeatPumpOption {
                 ? (table.income(country) == CountryTable.Income.UNKNOWN ? InstalledPrice.Basis.GLOBAL_BAND_INCOME_UNKNOWN
                 : InstalledPrice.Basis.GLOBAL_BAND) : InstalledPrice.Basis.REGIONAL;
         return new Result(Status.SHOWN, zone, heat, cost, co2, List.copyOf(replaced), elecPrice, inCurrency, basis,
-                air.region(), List.copyOf(variants));
+                air.region(), List.copyOf(variants), heatToday, costToday, wanted);
     }
 
     private static Variant variant(HeatPump.Kind kind, HeatDemand.Zone zone, double heat, double fuelCost, double fuelCo2,
@@ -170,7 +187,7 @@ public final class HeatPumpOption {
     }
 
     private static Result empty(Status s, HeatDemand.Zone zone, String currency) {
-        return new Result(s, zone, 0, 0, 0, List.of(), 0, currency, null, null, List.of());
+        return new Result(s, zone, 0, 0, 0, List.of(), 0, currency, null, null, List.of(), 0, 0, null);
     }
 
     private static Set<String> texts(JsonNode a, String field) {

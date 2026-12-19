@@ -376,7 +376,13 @@ public final class Baseline {
             default -> HeatDemand.Windows.UNKNOWN;
         };
         if (!(area > 0)) return 0;
-        Range heat = HeatDemand.annualKwh(area, era, windows, zone(DegreeDays.sum(hdd))).times(flatFactor());
+        // The floor over an unheated basement loses less than one on the ground; a heated basement or attic adds
+        // its m², weighted by what it loses (KAN-215, Gál Timea, 2026-12-19, from the engineer's answers).
+        double floor = HeatDemand.floorFactor(era, WantedHeat.floor(a));
+        WantedHeat.Parts parts = WantedHeat.parts(a);
+        double weighted = parts == null ? area * floor : parts.weightNow(floor);
+        if (!(weighted > 0)) return 0;
+        Range heat = HeatDemand.annualKwh(weighted, era, windows, zone(DegreeDays.sum(hdd))).times(flatFactor());
         return Boiler.fuelKwh(heat, Boiler.Kind.GAS_CONDENSING).typical();
     }
 

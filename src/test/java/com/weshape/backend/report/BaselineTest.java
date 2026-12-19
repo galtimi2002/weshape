@@ -95,6 +95,32 @@ class BaselineTest {
     }
 
     @Test
+    @DisplayName("summer gas bills with a basement (KAN-215): its ceiling and a heated basement or attic change the building's heat")
+    void summerGasBasement() {
+        ObjectNode a = SampleAnswers.answers();
+        a.set("months", JsonNodeFactory.instance.arrayNode().add(5).add(6).add(7));
+        a.set("gasAmount", JsonNodeFactory.instance.arrayNode().add(30).add(28).add(30));
+        a.set("gasPaid", JsonNodeFactory.instance.arrayNode().add(100).add(94).add(100));
+        double hotWater = 88 * 4;
+        // Unheated basement, ceiling not known (not insulated): 1960–89 → (0.964 + 0.976) / 2 = 0.970.
+        a.put("cellar", true).put("floorInsulation", "unknown").put("cellarHeat", "no");
+        double uninsulated = 120 * 160 * 0.970 / 0.83 / 11.0;
+        assertThat(line(Baseline.of(a, "RO", CLUJ), Energy.GAS).amountYear()).isCloseTo(hotWater + uninsulated, within(0.01));
+        // Insulated: (0.904 + 0.928) / 2 = 0.916.
+        a.put("floorInsulation", "insulated");
+        double insulated = 120 * 160 * 0.916 / 0.83 / 11.0;
+        assertThat(line(Baseline.of(a, "RO", CLUJ), Energy.GAS).amountYear()).isCloseTo(hotWater + insulated, within(0.01));
+        // Drawn: 100 m² lived in, a 60 m² basement heated now (× 0.6) and a 42 m² attic heated now (× 1).
+        a.put("livingM2", 100).put("cellarM2", 60).put("atticAreaM2", 42).put("cellarHeat", "now").put("atticHeat", "now");
+        double drawn = (100 + 0.6 * 60 + 42) * 160 / 0.83 / 11.0;
+        assertThat(line(Baseline.of(a, "RO", CLUJ), Energy.GAS).amountYear()).isCloseTo(hotWater + drawn, within(0.01));
+        // No basement: on the ground, as before.
+        a.put("cellar", false).put("atticHeat", "no").remove("livingM2");
+        assertThat(line(Baseline.of(a, "RO", CLUJ), Energy.GAS).amountYear())
+                .isCloseTo(hotWater + 120 * 160 / 0.83 / 11.0, within(0.01));
+    }
+
+    @Test
     @DisplayName("firewood and pellets: the season's amount × the price given")
     void woodAndPellets() {
         ObjectNode a = SampleAnswers.answers();

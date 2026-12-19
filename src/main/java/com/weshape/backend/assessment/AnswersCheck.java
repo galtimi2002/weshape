@@ -214,6 +214,10 @@ public final class AnswersCheck {
         one("cellarHeat", EXTRA_HEAT, false);
         one("atticHeat", EXTRA_HEAT, false);
         number("atticM2", 1, 2_000, false);
+        // The drawn home's parts, for the basement and attic in the heating (KAN-215, Gál Timea, 2026-12-19).
+        number("livingM2", 1, 4_000, false);
+        number("cellarM2", 1, 2_000, false);
+        number("atticAreaM2", 0, 2_000, false);
         if (hotWater) number("people", 1, 30, true);
         String era = one("era", ERA, true);
         one("material", MATERIAL, true);

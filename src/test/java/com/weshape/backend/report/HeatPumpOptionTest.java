@@ -69,6 +69,42 @@ class HeatPumpOptionTest {
     }
 
     @Test
+    @DisplayName("a basement wanted heated (KAN-215): its heat added, today's cost as if gas heated it too; the page says both")
+    void wantedBasement() {
+        ObjectNode a = SampleAnswers.answers();
+        Result before = run(a);
+        a.put("cellar", true).put("floorInsulation", "none").put("cellarHeat", "want").put("atticHeat", "no");
+        a.put("livingM2", 100).put("cellarM2", 50).put("atticAreaM2", 0);
+        Result r = run(a);
+        // Today's heat per m² × 50 m² × 0.6.
+        double basement = before.heatKwh() / 100 * 50 * 0.6;
+        assertThat(r.heatTodayKwh()).isCloseTo(before.heatKwh(), within(1e-6));
+        assertThat(r.costToday()).isCloseTo(before.fuelCost(), within(1e-6));
+        assertThat(r.wanted().basementKwh()).isCloseTo(basement, within(1e-6));
+        assertThat(r.wanted().atticKwh()).isZero();
+        assertThat(r.wanted().areaNowM2()).isEqualTo(100);
+        assertThat(r.wanted().areaWantedM2()).isEqualTo(150);
+        assertThat(r.heatKwh()).isCloseTo(before.heatKwh() + basement, within(1e-6));
+        double k = r.heatKwh() / before.heatKwh();
+        assertThat(r.fuelCost()).isCloseTo(before.fuelCost() * k, within(1e-6));
+        assertThat(r.fuelCo2Kg()).isCloseTo(before.fuelCo2Kg() * k, within(1e-6));
+        assertThat(r.variants().get(0).electricityKwh().typical()).isCloseTo(r.heatKwh() / 3.4, within(1e-6));
+
+        String t = SituationPageTest.text(new HeatPumpPage(r, SituationPageTest.RO, SituationPageTest.RO,
+                InstalledPriceTest.T).html());
+        assertThat(t).contains("for 100 m². With the basement you want to heat as well (150 m²)")
+                .contains("(the home " + SituationPageTest.RO.whole(before.heatKwh()) + " + the basement "
+                        + SituationPageTest.RO.whole(basement) + ")")
+                .contains("if all of it were heated as today")
+                .contains("Running cost against heating it all as today");
+
+        // Nothing wanted: as before.
+        a.put("cellarHeat", "no");
+        assertThat(run(a).wanted()).isNull();
+        assertThat(run(a).heatKwh()).isCloseTo(before.heatKwh(), within(1e-6));
+    }
+
+    @Test
     @DisplayName("not shown: no heating, tenants, no climate, a hot place")
     void notShown() {
         ObjectNode a = SampleAnswers.answers();
