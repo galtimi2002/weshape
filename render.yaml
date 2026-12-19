@@ -5,7 +5,9 @@ services:
     plan: 1c-2g # 1 CPU, 2 GB RAM (formerly "standard"), always on; chosen by Gál Timea, 2026-12-06
     region: frankfurt
     dockerfilePath: ./Dockerfile
-    healthCheckPath: /actuator/health
+    # Liveness only: the full /actuator/health also checks the database, and Render calling it
+    # every few seconds kept the Neon compute awake around the clock (about 6 CU-hours a day).
+    healthCheckPath: /actuator/health/liveness
     autoDeploy: true
     envVars:
       # --- Database (Neon) -------------------------------------------------
