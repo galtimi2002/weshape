@@ -74,6 +74,14 @@ public class ReportService {
      * time and kept; after that the kept report is given, not made again (Gál Timea, 2026-12-15).
      */
     public byte[] pdf(UUID userId, String reportNumber) {
+        return pdf(userId, reportNumber, null);
+    }
+
+    /**
+     * @param sentDay the person's own calendar day as the app sends it; the report is dated by it when it is
+     *                within a day of today in UTC, otherwise by today in UTC (KAN-345, Gál Timea, 2026-12-19)
+     */
+    public byte[] pdf(UUID userId, String reportNumber, LocalDate sentDay) {
         Assessment a = owned(userId, reportNumber);
         // Only a report made for this assessment is given back: a file left under the same number (its
         // assessment deleted, the database emptied) is not this one's, and is made again over it.
@@ -81,7 +89,7 @@ public class ReportService {
             var kept = store.get(reportNumber);
             if (kept.isPresent()) return kept.get();
         }
-        stamp(a);
+        stamp(a, ReportDates.madeOn(sentDay, ReportDates.todayUtc()));
         byte[] pdf = ReportPdf.render(html(userId, reportNumber));
         store.put(reportNumber, pdf);
         return pdf;
@@ -92,15 +100,21 @@ public class ReportService {
      * (PREMIUM2); the others are refused (Gál Timea, 2026-12-15).
      */
     public byte[] regenerate(UUID userId, String reportNumber) {
+        return regenerate(userId, reportNumber, null);
+    }
+
+    /** @param sentDay the person's own calendar day, as for {@link #pdf(UUID, String, LocalDate)} (KAN-345) */
+    public byte[] regenerate(UUID userId, String reportNumber, LocalDate sentDay) {
         Assessment a = owned(userId, reportNumber);
+        LocalDate today = ReportDates.madeOn(sentDay, ReportDates.todayUtc());
         if (!ReportTier.PREMIUM2.name().equals(a.getTier())) {
             throw new AccessDeniedException("This report cannot be regenerated");
         }
         // After the year of the updated report the kept report can still be downloaded, not regenerated.
-        if (a.getRegenerableUntil() == null || ReportDates.todayUtc().isAfter(a.getRegenerableUntil())) {
+        if (a.getRegenerableUntil() == null || today.isAfter(a.getRegenerableUntil())) {
             throw new AccessDeniedException("The year to regenerate this report has ended");
         }
-        stamp(a);
+        stamp(a, today);
         byte[] pdf = ReportPdf.render(html(userId, reportNumber));
         store.put(reportNumber, pdf);
         return pdf;
@@ -110,8 +124,7 @@ public class ReportService {
      * The report is made today: it is valid until the last day of the month before, a year on. The day the
      * answers were given stays as it was (Gál Timea, 2026-12-15).
      */
-    private void stamp(Assessment a) {
-        LocalDate today = ReportDates.todayUtc();
+    private void stamp(Assessment a, LocalDate today) {
         a.setGeneratedOn(today);
         a.setValidUntil(ReportDates.validUntil(today));
         repository.save(a);
@@ -243,7 +256,9 @@ public class ReportService {
         if (protectedPage != null) pages.add(ReportHtml.FLOW + protectedPage);
         // The last two pages; the red notice only on the very last one (Gál Timea, 2026-11-22).
         ClosingPages closing = new ClosingPages(f, a.getCountry(), a.getCurrency(), table, new ClosingPages.Dates(
-                a.getStartedOn(), a.getMadeOn(), a.getValidUntil(), com.weshape.backend.assessment.ReportDates.todayUtc()));
+                a.getStartedOn(), a.getMadeOn(), a.getValidUntil(),
+                // The day it was worked out: the day it was dated by (KAN-345), not the UTC day.
+                a.getGeneratedOn() != null ? a.getGeneratedOn() : com.weshape.backend.assessment.ReportDates.todayUtc()));
         pages.add(ReportHtml.FLOW + closing.assumptions());
         pages.add(ReportHtml.FLOW + closing.about(ReportHtml.LOGO));
         ReportHtml.Frame frame = new ReportHtml.Frame(a.getReportNumber(), a.getAddress(), a.getLatitude(),

@@ -101,4 +101,27 @@ class ReportApiTest {
         mockMvc.perform(post("/api/v1/assessments/" + updated + "/report/regenerate").header("Authorization", BELA))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    @DisplayName("the report is dated by the person's own day the app sends, within a day of UTC; else by UTC (KAN-345)")
+    void datedByTheLocalDay() throws Exception {
+        java.time.LocalDate utc = com.weshape.backend.assessment.ReportDates.todayUtc();
+        // 00:30 in Romania (UTC+2) is still the day before in UTC: the app's day is used.
+        String updated = submit("PREMIUM2");
+        java.time.LocalDate local = utc.plusDays(1);
+        mockMvc.perform(post("/api/v1/assessments/" + updated + "/report/regenerate").param("today", local.toString())
+                        .header("Authorization", ADA))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/assessments/" + updated).header("Authorization", ADA))
+                .andExpect(jsonPath("$.generatedOn").value(local.toString()))
+                .andExpect(jsonPath("$.validUntil").value(com.weshape.backend.assessment.ReportDates.validUntil(local).toString()));
+
+        // A day too far from UTC is not believed.
+        String once = submit("PREMIUM1");
+        mockMvc.perform(get("/api/v1/assessments/" + once + "/report.pdf").param("today", utc.plusDays(5).toString())
+                        .header("Authorization", ADA))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/assessments/" + once).header("Authorization", ADA))
+                .andExpect(jsonPath("$.generatedOn").value(utc.toString()));
+    }
 }
