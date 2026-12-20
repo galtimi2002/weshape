@@ -7,8 +7,12 @@ Date: 2026-11-22. With Gál Timea, question by question.
 - **Covered by the sun:** about 60% in central Europe (expert [S16]); elsewhere in proportion to the
   place's PVGIS yield against 1,100 kWh/kWp (central Europe), at most 85% [Judgement, WeShape]. Cluj
   (1,220): about 67%.
-- **What it replaces:** the questions do not ask what heats the water, so the first of: piped gas, district
-  heat, bottled gas, electricity, firewood, pellets; at the person's own price per kWh and the heater's
+- **What it replaces (updated KAN-349, 2026-12-20, decided with Gál Timea):** what the person said heats the
+  water (step 6, `powers.hotWater`); when they said several, each gets an equal share of the heat (half each
+  for two). A solar water heater already ticked: not offered again (`ALREADY_HAS`); the page names what tops it
+  up (replacing that for off-grid homes is KAN-351). Only answers that do not say (older assessments) fall back
+  to the first of: piped gas, district heat, bottled gas, electricity, firewood, pellets; at the person's own
+  price per kWh and the heater's
   efficiency (gas 83%, bottled gas as gas, district heat 100%, electric 95% [Judgement], log boiler 81%,
   pellet boiler 78%). The report says which it took.
 - **Where:** 1–1.5 m² of collector a person (expert), on the roof or in the garden or open land; owners

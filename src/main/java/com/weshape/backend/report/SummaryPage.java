@@ -222,6 +222,7 @@ public final class SummaryPage {
         if (o.water() != null) {
             String why = switch (o.water().status()) {
                 case NO_HOT_WATER -> null;
+                case ALREADY_HAS -> "you already have one";
                 case NO_PEOPLE -> "the number of people living there is not known";
                 case NO_PLACE -> "no roof or ground free for the collectors";
                 case NOT_OWNER -> "it needs the owner's agreement, and the home is rented or shared";

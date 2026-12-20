@@ -33,8 +33,10 @@ class SolarWaterHeaterTest {
         assertThat(r.status()).isEqualTo(Status.SHOWN);
         assertThat(r.heatKwh()).isEqualTo(3200);
         assertThat(r.cover()).isCloseTo(0.60 * 1220 / 1100, within(1e-12));
-        assertThat(r.replaces()).isEqualTo(Energy.GAS);
-        assertThat(r.efficiency()).isEqualTo(0.83);
+        assertThat(r.said()).isFalse();
+        assertThat(r.parts()).hasSize(1);
+        assertThat(r.parts().get(0).energy()).isEqualTo(Energy.GAS);
+        assertThat(r.parts().get(0).efficiency()).isEqualTo(0.83);
         double gas = 3200 * 0.60 * 1220 / 1100 / 0.83;
         assertThat(r.fuelSavedKwh()).isCloseTo(gas, within(1e-9));
         double pricePerKwh = 2180.0 / 650 / 11.0; // the gas bills, Romania 11.0 kWh/m³
@@ -63,8 +65,8 @@ class SolarWaterHeaterTest {
         ObjectNode a = SampleAnswers.answers();
         a.set("sources", a.arrayNode().add("mains"));
         Result e = run(a, 1220);
-        assertThat(e.replaces()).isEqualTo(Energy.ELECTRICITY);
-        assertThat(e.efficiency()).isEqualTo(0.95);
+        assertThat(e.parts().get(0).energy()).isEqualTo(Energy.ELECTRICITY);
+        assertThat(e.parts().get(0).efficiency()).isEqualTo(0.95);
 
         ObjectNode t = SampleAnswers.answers();
         t.put("ownership", "rent");
@@ -88,7 +90,65 @@ class SolarWaterHeaterTest {
         assertThat(t).contains("Hot water a year about 3,200 kWh of heat");
         assertThat(t).contains("Covered by the sun about 67%");
         assertThat(t).contains("It replaces Piped gas: about " + RooftopSolarTest.RO.whole(r.fuelSavedKwh()) + " kWh a year less");
-        assertThat(t).contains("we take what heats the water now as piped gas");
+        assertThat(t).contains("It replaces: you did not tell us what heats your water, so we take piped gas (piped gas first,");
+        assertThat(t).doesNotContain("the questions do not ask");
         assertThat(t).contains("Typical price").contains("Installation is not included");
+    }
+
+    private static ObjectNode said(String... hotWater) {
+        ObjectNode a = SampleAnswers.answers();
+        var arr = a.putObject("powers").putArray("hotWater");
+        for (String h : hotWater) arr.add(h);
+        return a;
+    }
+
+    private static String page(Result r) {
+        ReportFormat usd = new ReportFormat("RO", UnitSystem.METRIC, "USD");
+        return SituationPageTest.text(new SolarWaterHeaterPage(r, RooftopSolarTest.RO, usd, InstalledPriceTest.T).html());
+    }
+
+    @Test
+    @DisplayName("KAN-349: what the person said heats the water is named, with no order sentence")
+    void saidOne() {
+        Result r = run(said("mains"), 1220);
+        assertThat(r.said()).isTrue();
+        assertThat(r.parts()).extracting(SolarWaterHeater.Part::energy).containsExactly(Energy.ELECTRICITY);
+        String t = page(r);
+        assertThat(t).contains("It replaces: what you said heats your water now, electricity. The heater’s efficiency is 95%");
+        assertThat(t).doesNotContain("piped gas first").doesNotContain("did not tell us");
+    }
+
+    @Test
+    @DisplayName("KAN-349: two said, half the heat each, each at its own efficiency and price")
+    void saidTwo() {
+        ObjectNode a = said("pipedGas", "mains");
+        Result r = run(a, 1220);
+        Baseline.Result b = Baseline.of(a, "RO", BaselineTest.CLUJ);
+        double sun = 3200 * 0.60 * 1220 / 1100;
+        double gas = sun / 2 / 0.83, el = sun / 2 / 0.95;
+        double gasPrice = b.lines().stream().filter(l -> l.energy() == Energy.GAS).findFirst().orElseThrow().pricePerKwh();
+        double elPrice = b.lines().stream().filter(l -> l.energy() == Energy.ELECTRICITY).findFirst().orElseThrow().pricePerKwh();
+        assertThat(r.parts()).extracting(SolarWaterHeater.Part::energy).containsExactly(Energy.GAS, Energy.ELECTRICITY);
+        assertThat(r.parts()).extracting(SolarWaterHeater.Part::share).containsExactly(0.5, 0.5);
+        assertThat(r.fuelSavedKwh()).isCloseTo(gas + el, within(1e-9));
+        assertThat(r.savingFirstYear()).isCloseTo(gas * gasPrice + el * elPrice, within(1e-6));
+        String t = page(r);
+        assertThat(t).contains("It replaces Piped gas and electricity, half each: about");
+        assertThat(t).contains("It replaces: what you said heats your water now, piped gas and electricity, half each.");
+        assertThat(t).contains("The heaters’ efficiency and your own prices: piped gas 83%,").contains("; electricity 95%,");
+    }
+
+    @Test
+    @DisplayName("KAN-349: a solar water heater already there: not offered again, with what tops it up named")
+    void alreadyHas() {
+        Result alone = run(said("solarWater"), 1220);
+        assertThat(alone.status()).isEqualTo(Status.ALREADY_HAS);
+        assertThat(page(alone)).contains("Not needed: you already have a solar water heater.").doesNotContain("covers");
+
+        Result withGas = run(said("solarWater", "pipedGas"), 1220);
+        assertThat(withGas.status()).isEqualTo(Status.ALREADY_HAS);
+        assertThat(withGas.topUp()).containsExactly(Energy.GAS);
+        assertThat(page(withGas)).contains("Not needed: you already have a solar water heater. "
+                + "Piped gas covers what the sun cannot, mostly in winter.");
     }
 }

@@ -180,7 +180,9 @@ Since then:
     have yet). The old "Where does the energy come from?" follows from `powers` (`sources`). Nothing is
     assumed any more about which source does what where `powers` is given (`report/Powers.java`): the gas
     bill's heating and hot water (Baseline), the cooking's fuel (OtherOptions), the fuel a solar water heater
-    saves (SolarWaterHeater); answers from before keep the old assumptions. Gas bottles: a winter and a
+    saves (SolarWaterHeater; KAN-349, 2026-12-20: all the sources said, in equal shares, and the page says so;
+    a solar water heater already ticked is `ALREADY_HAS`, not offered again); answers from before keep the old
+    assumptions. Gas bottles: a winter and a
     summer month only when they heat, otherwise one average month (sent as both). "Heating or cooling" is now
     "Heating"; cooling and pool heating are their own rows (pool: electricity, solar water heater, heat pump,
     piped gas or bottles). Still to come: cooling and pool heating in the calculations.

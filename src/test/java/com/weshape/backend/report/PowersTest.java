@@ -44,9 +44,14 @@ class PowersTest {
         Line gas = new Line(Energy.GAS, 800, "m3", Range.exactly(8000), 400, 0.05, Range.exactly(1600));
         Line elec = new Line(Energy.ELECTRICITY, 3000, "kWh", Range.exactly(3000), 600, 0.2, Range.exactly(900));
         var baseline = new Baseline.Result(List.of(gas, elec), 1000, Range.exactly(11000), Range.exactly(2500), Set.of());
-        assertThat(SolarWaterHeater.replaced(baseline).orElseThrow().energy()).isEqualTo(Energy.GAS);
-        assertThat(SolarWaterHeater.replaced(baseline, Set.of("mains")).orElseThrow().energy())
-                .isEqualTo(Energy.ELECTRICITY);
+        var guessed = SolarWaterHeater.replaced(baseline).orElseThrow();
+        assertThat(guessed.said()).isFalse();
+        assertThat(guessed.lines()).extracting(Line::energy).containsExactly(Energy.GAS);
+        var said = SolarWaterHeater.replaced(baseline, Set.of("mains")).orElseThrow();
+        assertThat(said.said()).isTrue();
+        assertThat(said.lines()).extracting(Line::energy).containsExactly(Energy.ELECTRICITY);
+        assertThat(SolarWaterHeater.replaced(baseline, new java.util.LinkedHashSet<>(List.of("pipedGas", "mains")))
+                .orElseThrow().lines()).extracting(Line::energy).containsExactly(Energy.GAS, Energy.ELECTRICITY);
     }
 
     @Test

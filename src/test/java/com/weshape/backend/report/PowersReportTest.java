@@ -96,8 +96,8 @@ class PowersReportTest {
         Line gas = new Line(Energy.GAS, 800, "m3", Range.exactly(8000), 400, 0.05, Range.exactly(1600));
         Line bottles = new Line(Energy.GAS_BOTTLES, 24, "bottle", Range.exactly(3400), 1200, 0.35, Range.exactly(800));
         var baseline = new Baseline.Result(List.of(gas, bottles), 1600, Range.exactly(11400), Range.exactly(2400), Set.of());
-        assertThat(SolarWaterHeater.replaced(baseline, Powers.of(a, "hotWater")).orElseThrow().energy())
-                .isEqualTo(Energy.GAS_BOTTLES);
+        assertThat(SolarWaterHeater.replaced(baseline, Powers.of(a, "hotWater")).orElseThrow().lines())
+                .extracting(Line::energy).containsExactly(Energy.GAS_BOTTLES);
     }
 
     @Test

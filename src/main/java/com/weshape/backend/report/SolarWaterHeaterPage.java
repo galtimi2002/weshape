@@ -2,6 +2,7 @@ package com.weshape.backend.report;
 
 import com.weshape.backend.calc.Payback;
 import com.weshape.backend.prices.CountryTable;
+import com.weshape.backend.report.Baseline.Energy;
 import com.weshape.backend.report.SolarWaterHeater.Result;
 
 import java.util.ArrayList;
@@ -65,6 +66,10 @@ public final class SolarWaterHeaterPage {
     private String notShown() {
         return switch (r.status()) {
             case NO_HOT_WATER -> "Not assessed: hot water was not among what you want to power.";
+            case ALREADY_HAS -> r.topUp().isEmpty()
+                    ? "Not needed: you already have a solar water heater."
+                    : "Not needed: you already have a solar water heater. " + and(r.topUp(), true)
+                      + (r.topUp().size() == 1 ? " covers" : " cover") + " what the sun cannot, mostly in winter.";
             case NO_PEOPLE -> "Not assessed: the number of people is needed.";
             case NO_PLACE -> "Not possible: it needs room on the roof or in the garden, and neither was offered.";
             case NOT_OWNER -> "Not shown: it needs the owner’s agreement, and you said the home is rented or shared.";
@@ -74,8 +79,31 @@ public final class SolarWaterHeaterPage {
         };
     }
 
+    /** "Piped gas", or "Piped gas and electricity, half each". */
     private String replaces() {
-        return switch (r.replaces()) {
+        List<Energy> es = r.parts().stream().map(SolarWaterHeater.Part::energy).toList();
+        return and(es, true) + shares();
+    }
+
+    private String shares() {
+        return switch (r.parts().size()) {
+            case 1 -> "";
+            case 2 -> ", half each";
+            case 3 -> ", a third each";
+            default -> ", an equal share each";
+        };
+    }
+
+    /** "piped gas", "piped gas and electricity", "piped gas, electricity and bottled gas". */
+    static String and(List<Energy> es, boolean capital) {
+        List<String> names = es.stream().map(e -> name(e).toLowerCase()).toList();
+        String s = names.size() == 1 ? names.get(0)
+                : String.join(", ", names.subList(0, names.size() - 1)) + " and " + names.get(names.size() - 1);
+        return capital ? Character.toUpperCase(s.charAt(0)) + s.substring(1) : s;
+    }
+
+    static String name(Energy e) {
+        return switch (e) {
             case GAS -> "Piped gas";
             case DISTRICT_HEAT -> "District heat";
             case GAS_BOTTLES -> "Bottled gas";
@@ -94,10 +122,7 @@ public final class SolarWaterHeaterPage {
                 + "(expert); here in proportion to the sun at your place (PVGIS), at most "
                 + f.whole(SolarWaterHeater.MAX_COVER * 100) + "% (our estimate). In winter the sun covers less, in summer "
                 + "nearly all.");
-        out.add("It replaces: we take what heats the water now as " + replaces().toLowerCase()
-                + " (the questions do not ask; we take piped gas first, then district heat, bottled gas, electricity, "
-                + "firewood, pellets). The heater’s efficiency is " + f.whole(r.efficiency() * 100) + "%, and your own price, "
-                + f.price(r.pricePerKwh()).replace(NBSP, " ") + "/kWh.");
+        out.add(replacesNote());
         String rate = "";
         if (money == f && !"EUR".equals(r.currency())) {
             double perEur = table.perUsd("EUR").orElse(0.0);
@@ -117,5 +142,23 @@ public final class SolarWaterHeaterPage {
         out.add("Upkeep, not counted in the money: about an hour a year, a check every 1–2 years; hard water can leave "
                 + "scale. If you also put solar panels on the roof, the two share its room.");
         return out;
+    }
+
+    /** KAN-349 (Gál Timea, 2026-12-20): what the person said heats the water, or why we chose. */
+    String replacesNote() {
+        String which = and(r.parts().stream().map(SolarWaterHeater.Part::energy).toList(), false);
+        String head = r.said()
+                ? "It replaces: what you said heats your water now, " + which + shares() + "."
+                : "It replaces: you did not tell us what heats your water, so we take " + which
+                  + " (piped gas first, then district heat, bottled gas, electricity, firewood, pellets, whichever "
+                  + "you pay for).";
+        if (r.parts().size() == 1) {
+            SolarWaterHeater.Part p = r.parts().get(0);
+            return head + " The heater’s efficiency is " + f.whole(p.efficiency() * 100) + "%, and your own price, "
+                    + f.price(p.pricePerKwh()).replace(NBSP, " ") + "/kWh.";
+        }
+        List<String> each = r.parts().stream().map(p -> name(p.energy()).toLowerCase() + " " + f.whole(p.efficiency() * 100)
+                + "%, " + f.price(p.pricePerKwh()).replace(NBSP, " ") + "/kWh").toList();
+        return head + " The heaters’ efficiency and your own prices: " + String.join("; ", each) + ".";
     }
 }

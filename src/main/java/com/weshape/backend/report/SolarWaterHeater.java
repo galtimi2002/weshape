@@ -54,15 +54,35 @@ public final class SolarWaterHeater {
     /** An electric water heater's efficiency, with its standing losses [Judgement, WeShape]. */
     public static final double ELECTRIC_EFFICIENCY = 0.95;
 
-    public enum Status { SHOWN, NO_HOT_WATER, NO_PEOPLE, NO_PLACE, NOT_OWNER, NOTHING_TO_REPLACE, NO_SOLAR_DATA }
+    /** ALREADY_HAS: the person said a solar water heater already heats their water (KAN-349, Gál Timea, 2026-12-20). */
+    public enum Status { SHOWN, NO_HOT_WATER, ALREADY_HAS, NO_PEOPLE, NO_PLACE, NOT_OWNER, NOTHING_TO_REPLACE, NO_SOLAR_DATA }
 
     /**
-     * @param replaces     what it saves (the baseline line it takes from)
+     * One energy the heater takes from. When the person said several heat the water, each gets an equal
+     * share of the heat (half each for two; Gál Timea, 2026-12-20).
+     *
+     * @param share        of the heat the sun takes over, 0–1
      * @param efficiency   of the heater it relieves
      * @param fuelSavedKwh the fuel (or electricity) not bought any more, kWh a year
      */
-    public record Result(Status status, int people, double heatKwh, double cover, Range areaM2, Energy replaces,
-                         double efficiency, double fuelSavedKwh, double pricePerKwh, double savingFirstYear, Range price,
+    public record Part(Energy energy, double share, double efficiency, double fuelSavedKwh, double pricePerKwh) {
+    }
+
+    /**
+     * What heats the water now. {@code said}: the person told us (step 6); otherwise the first of gas, district
+     * heat, bottles, electricity, wood, pellets they pay for.
+     */
+    public record Replaced(List<Line> lines, boolean said) {
+    }
+
+    /**
+     * @param parts        what it saves (the baseline lines it takes from), with equal shares
+     * @param said         the person said what heats their water
+     * @param fuelSavedKwh the fuel (or electricity) not bought any more, kWh a year, all parts together
+     * @param topUp        with ALREADY_HAS: what else the person said heats the water (it covers what the sun cannot)
+     */
+    public record Result(Status status, int people, double heatKwh, double cover, Range areaM2, List<Part> parts,
+                         boolean said, double fuelSavedKwh, List<Energy> topUp, double savingFirstYear, Range price,
                          String currency, InstalledPrice.Basis basis, Range simplePayback, Range paybackYears,
                          double netCash20, double co2SavedKg) {
     }
@@ -78,6 +98,11 @@ public final class SolarWaterHeater {
         Set<String> spaces = texts(a, "spaces");
         String ownership = a.path("ownership").asText("");
         if (!uses.contains("hotWater")) return empty(Status.NO_HOT_WATER, people, currency);
+        Set<String> powers = Powers.of(a, "hotWater");
+        if (powers.contains("solarWater")) {
+            return new Result(Status.ALREADY_HAS, people, 0, 0, null, List.of(), true, 0, energies(powers), 0, null,
+                    currency, null, null, null, 0, 0);
+        }
         if (people <= 0) return empty(Status.NO_PEOPLE, people, currency);
         boolean garden = (spaces.contains("garden") || spaces.contains("notSure"))
                 && !"none".equals(a.path("sizes").path("garden").path("size").asText());
@@ -87,16 +112,24 @@ public final class SolarWaterHeater {
             return empty(Status.NO_PLACE, people, currency);
         }
         if ("rent".equals(ownership) || "shared".equals(ownership)) return empty(Status.NOT_OWNER, people, currency);
-        Optional<Line> replaced = replaced(baseline, Powers.of(a, "hotWater"));
+        Optional<Replaced> replaced = replaced(baseline, powers);
         if (replaced.isEmpty()) return empty(Status.NOTHING_TO_REPLACE, people, currency);
         if (!(pvout > 0)) return empty(Status.NO_SOLAR_DATA, people, currency);
 
-        Line line = replaced.get();
         double heat = people * KWH_PER_PERSON;
         double cover = Math.min(MAX_COVER, CENTRAL_EUROPE_COVER * pvout / CENTRAL_EUROPE_PVOUT);
-        double efficiency = efficiency(line.energy());
-        double fuel = heat * cover / efficiency;
-        double saving = fuel * line.pricePerKwh();
+        List<Line> lines = replaced.get().lines();
+        double share = 1.0 / lines.size();
+        List<Part> parts = new ArrayList<>();
+        double fuel = 0, saving = 0, co2 = 0;
+        for (Line line : lines) {
+            double efficiency = efficiency(line.energy());
+            double f = heat * cover * share / efficiency;
+            parts.add(new Part(line.energy(), share, efficiency, f, line.pricePerKwh()));
+            fuel += f;
+            saving += f * line.pricePerKwh();
+            co2 += f * gPerKwh(line, country) / 1000;
+        }
         Range area = M2_PER_PERSON.times(people);
 
         CountryTable.Income income = table.income(country);
@@ -117,22 +150,35 @@ public final class SolarWaterHeater {
             if (typ != null) payback = new Range(lo == null ? typ : lo, typ, hi == null ? Payback.YEARS : hi);
             net = Payback.netCash(price.typical(), saving, 0, 0, 0);
         }
-        double co2 = fuel * gPerKwh(line, country) / 1000;
-        return new Result(Status.SHOWN, people, heat, cover, area, line.energy(), efficiency, fuel, line.pricePerKwh(),
-                saving, price, inCurrency, basis, simple, payback, net, co2);
+        return new Result(Status.SHOWN, people, heat, cover, area, List.copyOf(parts), replaced.get().said(), fuel,
+                List.of(), saving, price, inCurrency, basis, simple, payback, net, co2);
     }
 
-    /** What heats the water now: the first of piped gas, district heat, bottled gas, electricity, firewood, pellets. */
-    static Optional<Line> replaced(Baseline.Result baseline) {
+    /** What heats the water now when the person did not say: the first of the order below they pay for. */
+    static Optional<Replaced> replaced(Baseline.Result baseline) {
         return replaced(baseline, Set.of());
     }
 
     /**
-     * The energy the hot water is made with now: what the person said heats it (Powers, Gál Timea,
-     * 2026-12-04), else the first of gas, district heat, bottles, electricity, wood, pellets they pay for.
+     * The energies the hot water is made with now: all the person said heats it (Powers, Gál Timea, 2026-12-04;
+     * all of them, in equal shares, 2026-12-20) that are on their bills with a price; else the first of gas,
+     * district heat, bottles, electricity, wood, pellets they pay for.
      */
-    static Optional<Line> replaced(Baseline.Result baseline, Set<String> hotWaterPowers) {
-        List<Energy> order = new ArrayList<>();
+    static Optional<Replaced> replaced(Baseline.Result baseline, Set<String> hotWaterPowers) {
+        List<Line> said = new ArrayList<>();
+        for (Energy e : energies(hotWaterPowers)) priced(baseline, e).ifPresent(said::add);
+        if (!said.isEmpty()) return Optional.of(new Replaced(List.copyOf(said), true));
+        for (Energy e : List.of(Energy.GAS, Energy.DISTRICT_HEAT, Energy.GAS_BOTTLES, Energy.ELECTRICITY,
+                Energy.FIREWOOD, Energy.PELLETS)) {
+            Optional<Line> l = priced(baseline, e);
+            if (l.isPresent()) return Optional.of(new Replaced(List.of(l.get()), false));
+        }
+        return Optional.empty();
+    }
+
+    /** The energies behind what the person said heats the water, in their order, each once. */
+    static List<Energy> energies(Set<String> hotWaterPowers) {
+        List<Energy> out = new ArrayList<>();
         for (String p : hotWaterPowers) {
             Energy e = switch (p) {
                 case "mains", "heatPump" -> Energy.ELECTRICITY;
@@ -143,16 +189,14 @@ public final class SolarWaterHeater {
                 case "district" -> Energy.DISTRICT_HEAT;
                 default -> null;
             };
-            if (e != null) order.add(e);
+            if (e != null && !out.contains(e)) out.add(e);
         }
-        order.addAll(List.of(Energy.GAS, Energy.DISTRICT_HEAT, Energy.GAS_BOTTLES, Energy.ELECTRICITY,
-                Energy.FIREWOOD, Energy.PELLETS));
-        for (Energy e : order) {
-            Optional<Line> l = baseline.lines().stream()
-                    .filter(x -> x.energy() == e && x.pricePerKwh() != null && x.pricePerKwh() > 0).findFirst();
-            if (l.isPresent()) return l;
-        }
-        return Optional.empty();
+        return out;
+    }
+
+    private static Optional<Line> priced(Baseline.Result baseline, Energy e) {
+        return baseline.lines().stream()
+                .filter(x -> x.energy() == e && x.pricePerKwh() != null && x.pricePerKwh() > 0).findFirst();
     }
 
     static double efficiency(Energy e) {
@@ -181,7 +225,7 @@ public final class SolarWaterHeater {
     }
 
     private static Result empty(Status s, int people, String currency) {
-        return new Result(s, people, 0, 0, null, null, 0, 0, 0, 0, null, currency, null, null, null, 0, 0);
+        return new Result(s, people, 0, 0, null, List.of(), false, 0, List.of(), 0, null, currency, null, null, null, 0, 0);
     }
 
     private static Set<String> texts(JsonNode a, String field) {
