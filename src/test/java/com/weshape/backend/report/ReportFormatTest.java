@@ -16,6 +16,16 @@ class ReportFormatTest {
     }
 
     @Test
+    @DisplayName("KAN-350: page 1 payback years with one decimal, dropped when it is 0")
+    void years() {
+        ReportFormat f = new ReportFormat("RO", UnitSystem.METRIC, "RON");
+        assertThat(f.years(4.0)).isEqualTo("4");
+        assertThat(f.years(4.04)).isEqualTo("4");
+        assertThat(f.years(4.5)).isEqualTo("4.5");
+        assertThat(f.years(1.94)).isEqualTo("1.9");
+    }
+
+    @Test
     @DisplayName("Romania: international English, day first; RON after the number")
     void romania() {
         ReportFormat f = new ReportFormat("RO", UnitSystem.METRIC, "RON");

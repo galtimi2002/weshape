@@ -70,6 +70,18 @@ public final class ReportFormat {
         return s.matches("-0([.,]0+)?") ? s.substring(1) : s;
     }
 
+    /**
+     * Payback years on page 1: one decimal, dropped when it is 0 ("4", "4.5"; KAN-350, Gál Timea, 2026-12-20).
+     */
+    public String years(double v) {
+        NumberFormat f = NumberFormat.getNumberInstance(locale);
+        f.setRoundingMode(RoundingMode.HALF_UP);
+        f.setMinimumFractionDigits(0);
+        f.setMaximumFractionDigits(1);
+        String s = f.format(v);
+        return s.matches("-0([.,]0+)?") ? s.substring(1) : s;
+    }
+
     /** A whole number: "4,675". */
     public String whole(double v) {
         return number(v, 0);

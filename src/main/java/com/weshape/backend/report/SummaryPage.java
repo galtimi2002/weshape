@@ -130,7 +130,7 @@ public final class SummaryPage {
         }
         kpi(b, "Saves a year", c.savingRange() == null ? "–" : range(c.savingRange()),
                 "central " + f.money(ReportFormat.rounded(c.savingFirstYear())));
-        kpi(b, "Pays back in", c.paybackYears() == null ? "–" : f.number(c.paybackYears(), 1) + " years",
+        kpi(b, "Pays back in", c.paybackYears() == null ? "–" : f.years(c.paybackYears()) + " years",
                 c.paybackRange() == null ? "" : "range " + years(c.paybackRange()));
         kpi(b, "Money after 20 years", c.netCash20() == null ? "–"
                 : (c.netCash20() < 0 ? "−" : "") + f.money(ReportFormat.rounded(Math.abs(c.netCash20()))), "central case");
@@ -167,7 +167,7 @@ public final class SummaryPage {
             b.append("</td><td class=\"r\">").append(esc(f.moneyRange(c.price().low(), c.price().high())))
                     .append("</td><td class=\"r\">").append(esc(c.savingRange() == null ? "–" : range(c.savingRange())))
                     .append("</td><td class=\"r\">").append(esc(c.paybackYears() == null ? "–"
-                            : f.number(c.paybackYears(), 1) + (c.paybackRange() == null ? "" : " (" + years(c.paybackRange()) + ")")))
+                            : f.years(c.paybackYears()) + (c.paybackRange() == null ? "" : " (" + years(c.paybackRange()) + ")")))
                     .append("</td><td class=\"r\">").append(esc(c.netCash20() == null ? "–"
                             : (c.netCash20() < 0 ? "−" : "") + f.money(ReportFormat.rounded(Math.abs(c.netCash20())))))
                     .append("</td><td class=\"r\">").append(esc(f.mass(c.co2SavedKg())))
@@ -294,7 +294,7 @@ public final class SummaryPage {
         Optional<Scored> cheapest = all.stream().min(Comparator.comparingDouble((Scored s) -> s.candidate().price().typical()));
         cheapest.ifPresent(s -> out.add(s.candidate().name() + " is the cheapest way to start: about "
                 + f.money(ReportFormat.rounded(s.candidate().price().typical())) + (s.candidate().paybackYears() == null ? ""
-                : ", paying back in about " + f.number(s.candidate().paybackYears(), 1) + " years") + "."));
+                : ", paying back in about " + f.years(s.candidate().paybackYears()) + " years") + "."));
         Optional<Scored> saver = all.stream().max(Comparator.comparingDouble((Scored s) -> s.candidate().savingFirstYear()));
         saver.filter(s -> cheapest.isEmpty() || s != cheapest.get()).ifPresent(s -> out.add(s.candidate().name()
                 + " saves the most: about " + f.money(ReportFormat.rounded(s.candidate().savingFirstYear())) + " a year"
@@ -406,6 +406,6 @@ public final class SummaryPage {
     }
 
     private String years(Range v) {
-        return f.number(v.low(), 1) + "–" + (v.high() >= 20 ? "20+" : f.number(v.high(), 1));
+        return f.years(v.low()) + "–" + (v.high() >= 20 ? "20+" : f.years(v.high()));
     }
 }
