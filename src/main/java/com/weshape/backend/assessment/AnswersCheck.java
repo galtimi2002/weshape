@@ -157,11 +157,13 @@ public final class AnswersCheck {
         Set<String> spaces = set("spaces", SPACE, true);
         boolean heating = uses.contains("heating");
         boolean hotWater = uses.contains("hotWater");
+        // The number of people: for hot water and for cooking (KAN-341, Gál Timea, 2026-12-15).
+        boolean asksPeople = hotWater || uses.contains("cooking");
         boolean roofInPlay = spaces.contains("roof") || spaces.contains("notSure");
 
         // The building's pages: for heating, and for the roof's load when the roof may be used.
         String type = null;
-        if (heating || roofInPlay) type = building(hotWater);
+        if (heating || roofInPlay) type = building(asksPeople);
         if (heating) {
             one("wallInsulation", INSULATION, true);
             one("roofInsulation", INSULATION, true);
@@ -170,7 +172,7 @@ public final class AnswersCheck {
             one("floorInsulation", FLOOR_INSULATION, !noCellar);
             one("windows", WINDOWS, true);
         }
-        if (hotWater && !(heating || roofInPlay)) number("people", 1, 30, true);
+        if (asksPeople && !(heating || roofInPlay)) number("people", 1, 30, true);
 
         powers();
         Set<String> sources = set("sources", SOURCE, true);
@@ -204,7 +206,7 @@ public final class AnswersCheck {
     }
 
     /** Type, size, floors and people; age, material and renovations. Returns the type. */
-    private String building(boolean hotWater) {
+    private String building(boolean asksPeople) {
         String type = one("type", BUILDING_TYPE, true);
         number("area", 10, 2_000, true);
         if ("house".equals(type)) number("floors", 1, 3, true);
@@ -218,7 +220,7 @@ public final class AnswersCheck {
         number("livingM2", 1, 4_000, false);
         number("cellarM2", 1, 2_000, false);
         number("atticAreaM2", 0, 2_000, false);
-        if (hotWater) number("people", 1, 30, true);
+        if (asksPeople) number("people", 1, 30, true);
         String era = one("era", ERA, true);
         one("material", MATERIAL, true);
         boolean old = "before1960".equals(era) || "from1960".equals(era) || "unknown".equals(era);

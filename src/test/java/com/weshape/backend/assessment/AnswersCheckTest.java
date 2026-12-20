@@ -158,14 +158,14 @@ class AnswersCheckTest {
         }
 
         @Test
-        @DisplayName("without heating and without the roof: no building questions at all")
+        @DisplayName("without heating and without the roof: no building questions, only the people for cooking")
         void notAsked() {
             var a = SampleAnswers.answers();
             a.set("uses", list("appliances", "cooking"));
             a.set("spaces", list("balcony"));
             a.remove("sizes");
             a.set("sizes", F.objectNode().set("balcony", F.objectNode().put("size", "small")));
-            for (String f : new String[] {"type", "area", "floors", "era", "material", "renovations", "wallInsulation", "windows", "people"}) {
+            for (String f : new String[] {"type", "area", "floors", "era", "material", "renovations", "wallInsulation", "windows"}) {
                 a.remove(f);
             }
             a.put("excludeSomewhere", false);
@@ -220,6 +220,21 @@ class AnswersCheckTest {
             a.put("excludeSomewhere", false);
             a.remove("people");
             assertThat(check(a).errors()).containsKey("people");
+        }
+
+        @Test
+        @DisplayName("KAN-341: cooking needs the number of people too, from 1 to 30")
+        void peopleForCooking() {
+            var a = SampleAnswers.answers();
+            a.set("uses", list("cooking"));
+            a.set("spaces", list("balcony"));
+            a.put("excludeSomewhere", false);
+            a.remove("people");
+            assertThat(check(a).errors()).containsKey("people");
+            a.put("people", 31);
+            assertThat(check(a).errors()).containsEntry("people", "a number from 1 to 30");
+            a.put("people", 30);
+            assertThat(check(a).errors()).doesNotContainKey("people");
         }
     }
 
