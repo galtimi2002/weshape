@@ -416,8 +416,11 @@ public final class Baseline {
         for (JsonNode b : a.path("balconies")) {
             if (b.path("corner").asBoolean(false)) corner = true;
         }
+        // The real floor area from the contract, when given (KAN-346).
+        double floorM2 = a.path("flatFloorAreaUnknown").asBoolean(false) ? Double.NaN
+                : a.path("flatFloorAreaM2").asDouble(Double.NaN);
         return FlatPosition.factor(length, depth, corner, floors > 0 && level >= floors, level == 1,
-                windowCount > 0 ? windowsM2 : Double.NaN);
+                windowCount > 0 ? windowsM2 : Double.NaN, floorM2);
     }
 
     /** The expert's climate zone from the heating degree days of a year. */

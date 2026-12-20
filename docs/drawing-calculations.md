@@ -97,7 +97,7 @@ what share of a house's heating, same size and age, the flat needs.
 | Where | Share | What the flat keeps |
 |---|---|---|
 | fresh air (airing, gaps) | 22% | all of it |
-| windows | 24% | its drawn windows' share of the floor against a house's usual 15% *[Approved]*, at most twice that; without drawn windows, the usual share |
+| windows | 24% | its drawn windows' share of the floor against a house's usual 15% *[Approved]*, at most twice that; without drawn windows, the usual share. The floor is the flat's real area from the contract when given, else A × B (KAN-346, 2026-12-20) |
 | walls | 40% | outside wall length ÷ 2 × (A + B); a flat: A, a corner flat: A + B |
 | roof | 7% | only on the top floor |
 | floor | 7% | only on the ground floor |
@@ -112,6 +112,11 @@ it is on the ground floor.
 **Example.** A 10 × 8 m flat on a middle floor with 6 m² of windows:
 22% + 40% × 10/36 + 24% × (6/80 ÷ 0.15) = 22 + 11.1 + 12 ≈ **45%** of the same house's heating.
 As a corner flat on the top floor: 22 + 40 × 18/36 + 12 + 7 ≈ **61%**.
+
+**Not rectangular (KAN-346, decided with Gál Timea, 2026-12-20):** A and B are the flat's largest length
+and width, and its real floor area is asked apart. The windows are weighed against the real area: 6 m² on a
+60 m² L-shaped flat is 10%, not 7.5% of 80 m². The walls stay against a house on A × B, as where the missing
+corner is (inside, or a recess in the outside wall) is not known.
 
 **Where it counts now:** where the heating has to be estimated from the building because the gas
 bills do not show it (only summer bills, say).

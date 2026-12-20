@@ -42,4 +42,14 @@ class FlatPositionTest {
         assertThat(FlatPosition.factor(10, 8, false, false, false, Double.NaN))
                 .isCloseTo(FlatPosition.AIR + FlatPosition.WALLS * 10 / 36 + FlatPosition.WINDOWS, within(1e-12));
     }
+
+    @Test
+    @DisplayName("KAN-346: the windows against the real floor area (12 m² on 60 m² is 20%, not 15% of 10 × 8)")
+    void realFloorArea() {
+        double box = FlatPosition.factor(10, 8, false, false, false, 12);
+        double real = FlatPosition.factor(10, 8, false, false, false, 12, 60);
+        assertThat(real - box).isCloseTo(FlatPosition.WINDOWS * (12.0 / 60 - 12.0 / 80) / FlatPosition.HOUSE_WINDOW_SHARE,
+                within(1e-12));
+        assertThat(FlatPosition.factor(10, 8, false, false, false, 12, Double.NaN)).isEqualTo(box);
+    }
 }

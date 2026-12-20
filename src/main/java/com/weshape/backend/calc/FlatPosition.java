@@ -16,7 +16,8 @@ package com.weshape.backend.calc;
  *   <li>walls: the length of its outside walls against a detached house's four (2 × (A + B));
  *       a corner flat has two outside walls;</li>
  *   <li>windows: its own window area against a house's usual {@link #HOUSE_WINDOW_SHARE} of the
- *       floor, at most twice that;</li>
+ *       floor, at most twice that; the floor is the flat's real area when given (KAN-346: a flat that is not a
+ *       rectangle has less floor than A × B);</li>
  *   <li>roof: only on the top floor; floor: only on the ground floor (over a cellar or the
  *       ground).</li>
  * </ul>
@@ -53,10 +54,23 @@ public final class FlatPosition {
      */
     public static double factor(double lengthM, double depthM, boolean corner, boolean topFloor, boolean groundFloor,
                                 double windowsM2) {
+        return factor(lengthM, depthM, corner, topFloor, groundFloor, windowsM2, Double.NaN);
+    }
+
+    /**
+     * As above, with the flat's real floor area (KAN-346, Gál Timea, 2026-12-20): the windows are weighed
+     * against it rather than A × B. The walls stay against a house on A × B: where an L-shaped flat's cut-out
+     * corner is (inside, or a recess in the outside wall) is not known.
+     *
+     * @param floorM2 the floor area from the contract; NaN when not given (A × B)
+     */
+    public static double factor(double lengthM, double depthM, boolean corner, boolean topFloor, boolean groundFloor,
+                                double windowsM2, double floorM2) {
         if (!(lengthM > 0) || !(depthM > 0)) return 1;
+        double floor = floorM2 > 0 ? floorM2 : lengthM * depthM;
         double outsideWall = corner ? lengthM + depthM : lengthM;
         double walls = WALLS * Math.min(1, outsideWall / (2 * (lengthM + depthM)));
-        double windowShare = Double.isNaN(windowsM2) ? HOUSE_WINDOW_SHARE : windowsM2 / (lengthM * depthM);
+        double windowShare = Double.isNaN(windowsM2) ? HOUSE_WINDOW_SHARE : windowsM2 / floor;
         double windows = WINDOWS * Math.min(2, windowShare / HOUSE_WINDOW_SHARE);
         double f = AIR + walls + windows + (topFloor ? ROOF : 0) + (groundFloor ? FLOOR : 0);
         return Math.max(MIN_FACTOR, Math.min(1, f));

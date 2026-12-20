@@ -242,6 +242,19 @@ class BaselineTest {
     }
 
     @Test
+    @DisplayName("KAN-346: the flat's real floor area from the contract weighs its windows; not known: A × B")
+    void flatRealArea() {
+        ObjectNode given = flat(3, 5);
+        given.put("flatFloorAreaM2", 60);
+        assertThat(factor(given)).isCloseTo(com.weshape.backend.calc.FlatPosition.factor(10, 8, false, false, false, 6, 60),
+                within(1e-12));
+        ObjectNode unknown = flat(3, 5);
+        unknown.put("flatFloorAreaUnknown", true);
+        assertThat(factor(unknown)).isCloseTo(com.weshape.backend.calc.FlatPosition.factor(10, 8, false, false, false, 6),
+                within(1e-12));
+    }
+
+    @Test
     @DisplayName("a house, or a flat without its sizes: heated as a house")
     void notAFlat() {
         assertThat(factor(SampleAnswers.answers())).isEqualTo(1);
