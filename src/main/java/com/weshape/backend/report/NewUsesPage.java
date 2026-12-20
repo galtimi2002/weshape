@@ -33,19 +33,58 @@ public final class NewUsesPage {
         this.f = format;
     }
 
-    /** Null when neither a car nor pumping is a use. */
+    /** Null when no car, pumping or new cooking is a use. */
     public String html() {
         Set<String> uses = new HashSet<>();
         for (JsonNode u : a.path("uses")) uses.add(u.asText());
         boolean car = uses.contains("car") && a.path("carHave").asBoolean(false);
         boolean pump = uses.contains("pumping");
-        if (!car && !pump) return null;
-        StringBuilder b = new StringBuilder("<h1>Charging the car and pumping water</h1>");
+        double cookKwh = OtherOptions.newCookingKwh(a, f.country());
+        boolean cook = cookKwh > 0;
+        if (!car && !pump && !cook) return null;
+        List<String> parts = new ArrayList<>();
+        if (car) parts.add("charging the car");
+        if (pump) parts.add("pumping water");
+        if (cook) parts.add("cooking");
+        String title = parts.size() == 1 ? parts.get(0)
+                : String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.get(parts.size() - 1);
+        StringBuilder b = new StringBuilder("<h1>").append(esc(Character.toUpperCase(title.charAt(0)) + title.substring(1)))
+                .append("</h1>");
         b.append("<p class=\"sub\">New uses you told us about. What we can already work out is shown; the rest ")
                 .append("comes with the next update of the calculations.</p>");
         if (car) car(b);
         if (pump) pump(b);
+        if (cook) cook(b, cookKwh);
         return b.toString();
+    }
+
+    /** Cooking ticked as new (KAN-340, Gál Timea, 2026-12-20): its electricity, added to what the solar options cover. */
+    private void cook(StringBuilder b, double kwh) {
+        b.append("<h2>Cooking</h2>");
+        List<String[]> rows = new ArrayList<>();
+        String often = switch (a.path("cookOften").asText("")) {
+            case "rarely" -> "rarely";
+            case "once" -> "once a day";
+            case "more" -> "twice a day or more";
+            default -> null;
+        };
+        if (often != null) rows.add(new String[]{"How often", often});
+        int people = a.path("people").asInt(0);
+        rows.add(new String[]{"People", String.valueOf(people)});
+        rows.add(new String[]{"Electricity a year", "about " + f.whole(Math.round(kwh / 10) * 10) + " kWh"});
+        table(b, rows);
+        b.append("<p class=\"small\">").append(esc(often == null || !"EU".equals(region())
+                ? "Worked out from the number of people (expert: about 150 kWh a person a year in Europe, 400 in the "
+                  + "USA and Canada, 300–350 elsewhere). "
+                : "By how often you cook and how many you are: rarely 250 kWh; once a day or more, 1–3 people 600, "
+                  + "4 people 700, 5–10 people 1,000, 11–18 people 1,500, more 2,000 (our estimate from measured "
+                  + "European homes: about 475–570 kWh a year in the UK and France; new electric hobs 231 and ovens "
+                  + "84 kWh a year, European Commission). "))
+                .append("It is added to the electricity the solar options are sized for.</p>");
+    }
+
+    private String region() {
+        return OtherOptions.region(f.country()) == com.weshape.backend.calc.Household.Region.EUROPE ? "EU" : "";
     }
 
     private void car(StringBuilder b) {

@@ -23,6 +23,21 @@ class NewUsesPageTest {
     }
 
     @Test
+    @DisplayName("KAN-340: cooking ticked as new: how often, the people and its electricity a year")
+    void cooking() {
+        ObjectNode a = M.createObjectNode();
+        a.putArray("uses").add("cooking");
+        a.putObject("powers").putArray("cooking");
+        a.with("powers").putArray("appliances").add("mains");
+        a.put("people", 4).put("cookOften", "once");
+        String html = new NewUsesPage(a, f).html();
+        assertThat(html).contains("<h1>Cooking</h1>").contains("once a day").contains("700 kWh")
+                .contains("added to the electricity the solar options are sized for");
+        a.with("powers").putArray("cooking").add("mains");
+        assertThat(new NewUsesPage(a, f).html()).isNull();
+    }
+
+    @Test
     @DisplayName("pumping: the water a day, a tank for three days, the pump's electricity from its power and hours")
     void pump() {
         ObjectNode a = M.createObjectNode();

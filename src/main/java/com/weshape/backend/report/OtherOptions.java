@@ -115,9 +115,10 @@ public final class OtherOptions {
      * @param gasKwh          gas for cooking now, a year; null when the number of people is not known
      * @param electricKwh     electricity for the same cooking on induction
      * @param savingYear      the gas not bought − the electricity; null without both prices or the people
+     * @param byHousehold     worked out from how often they cook and how many they are (KAN-340), not a person's value
      */
     public record CookingResult(CookingStatus status, Today today, Range gasKwh, Range electricKwh, Double savingYear,
-                                Double co2SavedKg) {
+                                Double co2SavedKg, boolean byHousehold) {
     }
 
     public record Result(WindResult wind, HydroResult hydro, BiogasResult biogas, CookingResult cooking) {
@@ -344,7 +345,10 @@ public final class OtherOptions {
         String in = currency;
 
         int people = a.path("people").asInt(0);
-        Range need = people > 0 ? Household.cookingKwhPerPerson(region(country), Household.CookingFuel.GAS).times(people) : null;
+        // By how often they cook and how many they are (KAN-340).
+        Range need = people > 0
+                ? Household.cookingKwh(region(country), Household.CookingFuel.GAS, people, a.path("cookOften").asText(null))
+                : null;
         Line gas = line(baseline, Energy.GAS);
         Line bottles = line(baseline, Energy.GAS_BOTTLES);
         Line elec = line(baseline, Energy.ELECTRICITY);
@@ -386,7 +390,7 @@ public final class OtherOptions {
 
     static CookingResult cooking(JsonNode a, Set<String> uses, Baseline.Result baseline, String country,
                                  double[] monthlyMeanC, double gPerKwh) {
-        if (!uses.contains("cooking")) return new CookingResult(CookingStatus.NO_COOKING, Today.OTHER, null, null, null, null);
+        if (!uses.contains("cooking")) return new CookingResult(CookingStatus.NO_COOKING, Today.OTHER, null, null, null, null, false);
         // What the cooking runs on, as the person said it (Powers); before that was asked, any gas or wood.
         Set<String> sources = Powers.known(a) ? Powers.of(a, "cooking") : texts(a, "sources");
         boolean gasNow = sources.contains("pipedGas") || sources.contains("gasBottles");
@@ -396,19 +400,38 @@ public final class OtherOptions {
             hot = zone == HeatDemand.Zone.HOT_HUMID || zone == HeatDemand.Zone.HOT_ARID;
         }
         Today today = gasNow ? Today.GAS : sources.contains("wood") && hot ? Today.FIREWOOD_HOT : Today.OTHER;
-        if (today != Today.GAS) return new CookingResult(CookingStatus.SHOWN, today, null, null, null, null);
+        if (today != Today.GAS) return new CookingResult(CookingStatus.SHOWN, today, null, null, null, null, false);
         int people = a.path("people").asInt(0);
-        if (people <= 0) return new CookingResult(CookingStatus.SHOWN, today, null, null, null, null);
+        if (people <= 0) return new CookingResult(CookingStatus.SHOWN, today, null, null, null, null, false);
         Household.Region region = region(country);
-        Range gasKwh = Household.cookingKwhPerPerson(region, Household.CookingFuel.GAS).times(people);
-        Range elecKwh = Household.cookingKwhPerPerson(region, Household.CookingFuel.ELECTRIC).times(people);
+        // By how often they cook and how many they are (KAN-340, Gál Timea, 2026-12-20).
+        String often = a.path("cookOften").asText(null);
+        Range gasKwh = Household.cookingKwh(region, Household.CookingFuel.GAS, people, often);
+        Range elecKwh = Household.cookingKwh(region, Household.CookingFuel.ELECTRIC, people, often);
         Line gas = sources.contains("pipedGas") ? line(baseline, Energy.GAS) : line(baseline, Energy.GAS_BOTTLES);
         Line elec = line(baseline, Energy.ELECTRICITY);
         Co2.Fuel fuel = sources.contains("pipedGas") ? Co2.Fuel.NATURAL_GAS : Co2.Fuel.LPG;
         double co2 = gasKwh.typical() * Co2.perKwh(fuel).typical() / 1000 - elecKwh.typical() * gPerKwh / 1000;
         Double saving = gas == null || gas.pricePerKwh() == null || elec == null || elec.pricePerKwh() == null ? null
                 : gasKwh.typical() * gas.pricePerKwh() - elecKwh.typical() * elec.pricePerKwh();
-        return new CookingResult(CookingStatus.SHOWN, today, gasKwh, elecKwh, saving, co2);
+        boolean byHousehold = region == Household.Region.EUROPE
+                && ("rarely".equals(often) || "once".equals(often) || "more".equals(often));
+        return new CookingResult(CookingStatus.SHOWN, today, gasKwh, elecKwh, saving, co2, byHousehold);
+    }
+
+    /**
+     * Electricity a year for cooking ticked as a new use (nothing cooks today; KAN-340, Gál Timea, 2026-12-20):
+     * added to the electricity the solar options are sized for. 0 when cooking is not new or the number of
+     * people is not known.
+     */
+    static double newCookingKwh(JsonNode a, String country) {
+        boolean cooking = false;
+        for (JsonNode u : a.path("uses")) cooking |= "cooking".equals(u.asText());
+        if (!cooking || !Powers.known(a) || !Powers.of(a, "cooking").isEmpty()) return 0;
+        int people = a.path("people").asInt(0);
+        if (people <= 0) return 0;
+        return Household.cookingKwh(region(country), Household.CookingFuel.ELECTRIC, people,
+                a.path("cookOften").asText(null)).typical();
     }
 
     // ------------------------------------------------------------------ shared

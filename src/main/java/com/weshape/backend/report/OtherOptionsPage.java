@@ -326,7 +326,10 @@ public final class OtherOptionsPage {
         }
         if (r.biogas().status() == OtherOptions.BiogasStatus.SHOWN) {
             out.add("Biogas: gas from each animal’s manure, about " + f.number(Biogas.KWH_PER_M3.typical(), 0) + NBSP
-                    + "kWh per m³; it replaces the gas for cooking only (about 200 kWh per person a year, expert), the rest "
+                    + "kWh per m³; it replaces the gas for cooking only ("
+                    + (r.biogas().cookingNeedKwh() == null ? "about 200 kWh per person a year, expert"
+                        : "about " + f.whole(r.biogas().cookingNeedKwh().typical()) + NBSP + "kWh a year for your household")
+                    + "), the rest "
                     + "is not counted. The digester is building work, so its price is not in this report. "
                     + "We do not give an estimate of our own: its cost depends on the size, the "
                     + "ground, the local materials and wages, and whether you build part of it yourself, and can differ "
@@ -334,7 +337,13 @@ public final class OtherOptionsPage {
                     + "winters it gives less gas unless kept warm.");
         }
         if (r.cooking().gasKwh() != null) {
-            out.add("Cooking: about 200 kWh of gas or 150 kWh of electricity per person a year (expert), at your own prices.");
+            out.add(r.cooking().byHousehold()
+                    // KAN-340 (Gál Timea, 2026-12-20): the household bands, gas × 200 ÷ 150.
+                    ? "Cooking: about " + f.whole(r.cooking().electricKwh().typical()) + NBSP + "kWh of electricity or "
+                      + f.whole(r.cooking().gasKwh().typical()) + NBSP + "kWh of gas a year, by how often you cook and how "
+                      + "many you are (our estimate from measured European homes, about 475–570 kWh of electricity a year "
+                      + "in the UK and France; gas a third more, as the expert's 200 kWh against 150 a person), at your own prices."
+                    : "Cooking: about 200 kWh of gas or 150 kWh of electricity per person a year (expert), at your own prices.");
         }
         if (usedUsd()) out.add("There is no exchange rate for your currency, so prices are in US dollars.");
         out.add("Upkeep is described, not counted in the money. Prices rise " + f.whole(Payback.PRICE_GROWTH * 100)

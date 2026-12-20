@@ -55,6 +55,7 @@ public final class AnswersCheck {
             "metal", "plant", "mixed", "unknown", "stoneAdobe");
     private static final Set<String> RENOVATION = Set.of("walls", "roof", "windows", "heating", "none", "unknown");
     private static final Set<String> RENOVATION_AGE = Set.of("recent", "middle", "old");
+    private static final Set<String> COOK_OFTEN = Set.of("rarely", "once", "more");
     private static final Set<String> INSULATION = Set.of("none", "thin", "medium", "thick", "unknown");
     private static final Set<String> FLOOR_INSULATION = Set.of("none", "insulated", "unknown");
     private static final Set<String> WINDOWS = Set.of("single", "doubleOld", "doubleNew", "triple", "mix", "unknown");
@@ -173,6 +174,8 @@ public final class AnswersCheck {
             one("windows", WINDOWS, true);
         }
         if (asksPeople && !(heating || roofInPlay)) number("people", 1, 30, true);
+        // How often they cook: asked for every cooking (KAN-340, Gál Timea, 2026-12-20); answers from before have none.
+        if (uses.contains("cooking")) one("cookOften", COOK_OFTEN, false);
 
         powers();
         Set<String> sources = set("sources", SOURCE, true);

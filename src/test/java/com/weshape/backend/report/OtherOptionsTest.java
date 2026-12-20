@@ -348,6 +348,31 @@ class OtherOptionsTest {
     }
 
     @Test
+    @DisplayName("KAN-340: cooking once a day for 4 in Europe: 700 kWh of electricity against 700 × 200 ÷ 150 of gas")
+    void cookingByHousehold() {
+        ObjectNode a = SampleAnswers.answers();
+        a.put("cookOften", "once");
+        OtherOptions.CookingResult c = run(a, null).cooking();
+        assertThat(c.electricKwh().typical()).isCloseTo(700, within(1e-6));
+        assertThat(c.gasKwh().typical()).isCloseTo(700 * 200.0 / 150, within(1e-6));
+        a.put("cookOften", "rarely");
+        assertThat(run(a, null).cooking().electricKwh().typical()).isCloseTo(250, within(1e-6));
+    }
+
+    @Test
+    @DisplayName("KAN-340: cooking ticked as new adds its electricity for the solar options; cooking today adds none")
+    void newCooking() {
+        ObjectNode a = SampleAnswers.answers();
+        a.put("cookOften", "once");
+        var powers = a.putObject("powers");
+        powers.putArray("appliances").add("mains");
+        powers.putArray("cooking");
+        assertThat(OtherOptions.newCookingKwh(a, "RO")).isCloseTo(700, within(1e-6));
+        powers.putArray("cooking").add("pipedGas");
+        assertThat(OtherOptions.newCookingKwh(a, "RO")).isZero();
+    }
+
+    @Test
     @DisplayName("the wind equipment price, the same for every country, in euros per kW")
     void bands() {
         assertThat(OtherOptions.windBand(CountryTable.Income.LOW).price()).isEqualTo(com.weshape.backend.calc.Range.of(700, 2400));

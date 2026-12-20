@@ -247,7 +247,8 @@ public class ReportService {
         pages.addAll(OptionPages.of(ranking, f, usd, table, roof, found == null || found.solar() == null ? null
                 : found.solar().pvoutMonthly(), balconyResult, country, water, heat, boilers, other,
                 Baseline.generatorCounted(baseline)));
-        // Charging the car and pumping water, when they are uses: what is known so far (Gál Timea, 2026-12-05).
+        // Charging the car, pumping water and cooking ticked as new: what is known so far (Gál Timea, 2026-12-05;
+        // cooking KAN-340, 2026-12-20).
         String newUses = new NewUsesPage(answers, f).html();
         if (newUses != null) pages.add(ReportHtml.FLOW + newUses);
         // No sensitivity page any more (Gál Timea, 2026-12-05).
@@ -276,7 +277,8 @@ public class ReportService {
                                              List<SolarPoint> upright, double[] diffuse) {
         // Mains and generator electricity together (Gál Timea, 2026-12-19).
         Baseline.HomeElectricity electricity = Baseline.homeElectricity(baseline);
-        double kwh = electricity.kwh();
+        // Cooking ticked as new comes on top (KAN-340, Gál Timea, 2026-12-20).
+        double kwh = electricity.kwh() + OtherOptions.newCookingKwh(answers, a.getCountry());
         double price = electricity.pricePerKwh() == null ? 0 : electricity.pricePerKwh();
         double yield = Double.NaN;
         double[] monthly = null;
@@ -305,7 +307,8 @@ public class ReportService {
                                              SolarPoint solar, double[] diffuse) {
         // Mains and generator electricity together (Gál Timea, 2026-12-19).
         Baseline.HomeElectricity electricity = Baseline.homeElectricity(baseline);
-        double kwh = electricity.kwh();
+        // Cooking ticked as new comes on top (KAN-340, Gál Timea, 2026-12-20).
+        double kwh = electricity.kwh() + OtherOptions.newCookingKwh(answers, a.getCountry());
         double price = electricity.pricePerKwh() == null ? 0 : electricity.pricePerKwh();
         double pvout = solar == null ? Double.NaN : solar.pvout();
         return RooftopSolar.of(answers, f, a.getCountry(), a.getCurrency(), a.getLatitude(), kwh, price, pvout,
