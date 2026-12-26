@@ -35,11 +35,26 @@ public class DataSourceConfig {
     @Value("${spring.datasource.hikari.maximum-pool-size:5}")
     private int maxPoolSize;
 
+    // This pool is built by hand, so Spring does not apply spring.datasource.hikari.* to it:
+    // every setting that matters has to be read and set here.
+    @Value("${spring.datasource.hikari.minimum-idle:0}")
+    private int minimumIdle;
+
+    @Value("${spring.datasource.hikari.idle-timeout:60000}")
+    private long idleTimeoutMs;
+
+    @Value("${spring.datasource.hikari.connection-timeout:30000}")
+    private long connectionTimeoutMs;
+
     @Bean
     public DataSource dataSource() {
         HikariDataSource ds = new HikariDataSource();
         ds.setPoolName("weshape-pool");
         ds.setMaximumPoolSize(maxPoolSize);
+        // No standing connections: Hikari reopens those every half hour, which kept waking Neon.
+        ds.setMinimumIdle(minimumIdle);
+        ds.setIdleTimeout(idleTimeoutMs);
+        ds.setConnectionTimeout(connectionTimeoutMs);
 
         if (url.startsWith("jdbc:")) {
             ds.setJdbcUrl(url);
